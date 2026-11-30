@@ -1673,8 +1673,8 @@
       }
     },
     {
-      "name": "a separator at the head of the remainder names the whole tail",
-      "family": "remainder",
+      "name": "a separator at the head of the remainder is dropped and the command opens behind it",
+      "family": "run",
       "files": {
         "wf.yml": {
           "b64": "bmFtZTogc3ludGhldGljIGdhdGUgcnVucwoKb246CiAgcHVzaDoKICBwdWxsX3JlcXVlc3Q6Cgpqb2JzOgogIHVuaXQtdGVzdHM6CiAgICBydW5zLW9uOiB1YnVudHUtbGF0ZXN0CiAgICBzdGVwczoKICAgICAgLSB1c2VzOiBhY3Rpb25zL2NoZWNrb3V0QHY0CiAgICAgIC0gcnVuOiBweXRob24gLW0gcHl0ZXN0CiAgZG9jcy1jaGVjazoKICAgIHJ1bnMtb246IHVidW50dS1sYXRlc3QKICAgIHN0ZXBzOgogICAgICAtIHVzZXM6IGFjdGlvbnMvY2hlY2tvdXRAdjQKICAgICAgLSBydW46IHB5dGhvbiB0b29scy9jaGVja19kb2NzLnB5Cg=="
@@ -1718,14 +1718,14 @@
         }
       ],
       "expect": {
-        "exit": 2,
-        "stdout_b64": "",
+        "exit": 0,
+        "stdout_b64": "c3ludGhldGljIHBheWxvYWQKYmxpbmRnYXRlIHJlcG9ydAo9PT09PT09PT09PT09PT09CgpjaGVjayAgICAgICAgICAgIHVuaXQgdGVzdHMKam9iICAgICAgICAgICAgICB1bml0LXRlc3RzCnZlcmRpY3QgICAgICAgICAgdW5wcm92ZW4KY2xhaW1lZCBzdXJmYWNlCiAgICBzcmMvKioKICAgIHRlc3RzLyoqCnJlYWQgc2V0CiAgICBwYXlsb2FkLnR4dApyZWFkcyBpbiBzdXJmYWNlCiAgICBub25lCgpjaGVjayAgICAgICAgICAgIGRvY3MgY2hlY2sKam9iICAgICAgICAgICAgICBkb2NzLWNoZWNrCnZlcmRpY3QgICAgICAgICAgdW5wcm92ZW4KY2xhaW1lZCBzdXJmYWNlCiAgICBkb2NzLyoubWQKcmVhZCBzZXQKICAgIHBheWxvYWQudHh0CnJlYWRzIGluIHN1cmZhY2UKICAgIG5vbmUKCg==",
         "stderr_b64": null
       }
     },
     {
-      "name": "two separators at the head of the remainder name the whole tail",
-      "family": "remainder",
+      "name": "a second separator at the head of the remainder stands as a command word",
+      "family": "run",
       "files": {
         "wf.yml": {
           "b64": "bmFtZTogc3ludGhldGljIGdhdGUgcnVucwoKb246CiAgcHVzaDoKICBwdWxsX3JlcXVlc3Q6Cgpqb2JzOgogIHVuaXQtdGVzdHM6CiAgICBydW5zLW9uOiB1YnVudHUtbGF0ZXN0CiAgICBzdGVwczoKICAgICAgLSB1c2VzOiBhY3Rpb25zL2NoZWNrb3V0QHY0CiAgICAgIC0gcnVuOiBweXRob24gLW0gcHl0ZXN0CiAgZG9jcy1jaGVjazoKICAgIHJ1bnMtb246IHVidW50dS1sYXRlc3QKICAgIHN0ZXBzOgogICAgICAtIHVzZXM6IGFjdGlvbnMvY2hlY2tvdXRAdjQKICAgICAgLSBydW46IHB5dGhvbiB0b29scy9jaGVja19kb2NzLnB5Cg=="
@@ -1772,8 +1772,8 @@
         }
       ],
       "expect": {
-        "exit": 2,
-        "stdout_b64": "",
+        "exit": 0,
+        "stdout_b64": "c3ludGhldGljIHBheWxvYWQKYmxpbmRnYXRlIHJlcG9ydAo9PT09PT09PT09PT09PT09CgpjaGVjayAgICAgICAgICAgIHVuaXQgdGVzdHMKam9iICAgICAgICAgICAgICB1bml0LXRlc3RzCnZlcmRpY3QgICAgICAgICAgdW5wcm92ZW4KY2xhaW1lZCBzdXJmYWNlCiAgICBzcmMvKioKICAgIHRlc3RzLyoqCnJlYWQgc2V0CiAgICBwYXlsb2FkLnR4dApyZWFkcyBpbiBzdXJmYWNlCiAgICBub25lCgpjaGVjayAgICAgICAgICAgIGRvY3MgY2hlY2sKam9iICAgICAgICAgICAgICBkb2NzLWNoZWNrCnZlcmRpY3QgICAgICAgICAgdW5wcm92ZW4KY2xhaW1lZCBzdXJmYWNlCiAgICBkb2NzLyoubWQKcmVhZCBzZXQKICAgIHBheWxvYWQudHh0CnJlYWRzIGluIHN1cmZhY2UKICAgIG5vbmUKCg==",
         "stderr_b64": null
       }
     },
@@ -1871,8 +1871,8 @@
       }
     },
     {
-      "name": "an ambiguous token inside the remainder refuses as an ambiguity",
-      "family": "remainder",
+      "name": "an ambiguous token inside the remainder is the child's own word",
+      "family": "run",
       "files": {
         "wf.yml": {
           "b64": "bmFtZTogc3ludGhldGljIGdhdGUgcnVucwoKb246CiAgcHVzaDoKICBwdWxsX3JlcXVlc3Q6Cgpqb2JzOgogIHVuaXQtdGVzdHM6CiAgICBydW5zLW9uOiB1YnVudHUtbGF0ZXN0CiAgICBzdGVwczoKICAgICAgLSB1c2VzOiBhY3Rpb25zL2NoZWNrb3V0QHY0CiAgICAgIC0gcnVuOiBweXRob24gLW0gcHl0ZXN0CiAgZG9jcy1jaGVjazoKICAgIHJ1bnMtb246IHVidW50dS1sYXRlc3QKICAgIHN0ZXBzOgogICAgICAtIHVzZXM6IGFjdGlvbnMvY2hlY2tvdXRAdjQKICAgICAgLSBydW46IHB5dGhvbiB0b29scy9jaGVja19kb2NzLnB5Cg=="
@@ -1913,14 +1913,14 @@
         }
       ],
       "expect": {
-        "exit": 2,
-        "stdout_b64": "",
+        "exit": 0,
+        "stdout_b64": "YmxpbmRnYXRlIHJlcG9ydAo9PT09PT09PT09PT09PT09CgpjaGVjayAgICAgICAgICAgIHVuaXQgdGVzdHMKam9iICAgICAgICAgICAgICB1bml0LXRlc3RzCnZlcmRpY3QgICAgICAgICAgZW1wdHkgcmVhZCBzZXQKY2xhaW1lZCBzdXJmYWNlCiAgICBzcmMvKioKICAgIHRlc3RzLyoqCnJlYWQgc2V0CiAgICBub25lCnJlYWRzIGluIHN1cmZhY2UKICAgIG5vbmUKCmNoZWNrICAgICAgICAgICAgZG9jcyBjaGVjawpqb2IgICAgICAgICAgICAgIGRvY3MtY2hlY2sKdmVyZGljdCAgICAgICAgICBlbXB0eSByZWFkIHNldApjbGFpbWVkIHN1cmZhY2UKICAgIGRvY3MvKi5tZApyZWFkIHNldAogICAgbm9uZQpyZWFkcyBpbiBzdXJmYWNlCiAgICBub25lCgo=",
         "stderr_b64": null
       }
     },
     {
-      "name": "a separator inside the remainder ends it and names the tail",
-      "family": "remainder",
+      "name": "a separator inside the remainder stands as a command word",
+      "family": "run",
       "files": {
         "wf.yml": {
           "b64": "bmFtZTogc3ludGhldGljIGdhdGUgcnVucwoKb246CiAgcHVzaDoKICBwdWxsX3JlcXVlc3Q6Cgpqb2JzOgogIHVuaXQtdGVzdHM6CiAgICBydW5zLW9uOiB1YnVudHUtbGF0ZXN0CiAgICBzdGVwczoKICAgICAgLSB1c2VzOiBhY3Rpb25zL2NoZWNrb3V0QHY0CiAgICAgIC0gcnVuOiBweXRob24gLW0gcHl0ZXN0CiAgZG9jcy1jaGVjazoKICAgIHJ1bnMtb246IHVidW50dS1sYXRlc3QKICAgIHN0ZXBzOgogICAgICAtIHVzZXM6IGFjdGlvbnMvY2hlY2tvdXRAdjQKICAgICAgLSBydW46IHB5dGhvbiB0b29scy9jaGVja19kb2NzLnB5Cg=="
@@ -1967,14 +1967,14 @@
         }
       ],
       "expect": {
-        "exit": 2,
-        "stdout_b64": "",
+        "exit": 0,
+        "stdout_b64": "aGVsbG8gLS0gd29ybGQKYmxpbmRnYXRlIHJlcG9ydAo9PT09PT09PT09PT09PT09CgpjaGVjayAgICAgICAgICAgIHVuaXQgdGVzdHMKam9iICAgICAgICAgICAgICB1bml0LXRlc3RzCnZlcmRpY3QgICAgICAgICAgZW1wdHkgcmVhZCBzZXQKY2xhaW1lZCBzdXJmYWNlCiAgICBzcmMvKioKICAgIHRlc3RzLyoqCnJlYWQgc2V0CiAgICBub25lCnJlYWRzIGluIHN1cmZhY2UKICAgIG5vbmUKCmNoZWNrICAgICAgICAgICAgZG9jcyBjaGVjawpqb2IgICAgICAgICAgICAgIGRvY3MtY2hlY2sKdmVyZGljdCAgICAgICAgICBlbXB0eSByZWFkIHNldApjbGFpbWVkIHN1cmZhY2UKICAgIGRvY3MvKi5tZApyZWFkIHNldAogICAgbm9uZQpyZWFkcyBpbiBzdXJmYWNlCiAgICBub25lCgo=",
         "stderr_b64": null
       }
     },
     {
-      "name": "a separator closing the remainder is named",
-      "family": "remainder",
+      "name": "a separator closing the remainder stands as a command word",
+      "family": "run",
       "files": {
         "wf.yml": {
           "b64": "bmFtZTogc3ludGhldGljIGdhdGUgcnVucwoKb246CiAgcHVzaDoKICBwdWxsX3JlcXVlc3Q6Cgpqb2JzOgogIHVuaXQtdGVzdHM6CiAgICBydW5zLW9uOiB1YnVudHUtbGF0ZXN0CiAgICBzdGVwczoKICAgICAgLSB1c2VzOiBhY3Rpb25zL2NoZWNrb3V0QHY0CiAgICAgIC0gcnVuOiBweXRob24gLW0gcHl0ZXN0CiAgZG9jcy1jaGVjazoKICAgIHJ1bnMtb246IHVidW50dS1sYXRlc3QKICAgIHN0ZXBzOgogICAgICAtIHVzZXM6IGFjdGlvbnMvY2hlY2tvdXRAdjQKICAgICAgLSBydW46IHB5dGhvbiB0b29scy9jaGVja19kb2NzLnB5Cg=="
@@ -2015,8 +2015,8 @@
         }
       ],
       "expect": {
-        "exit": 2,
-        "stdout_b64": "",
+        "exit": 0,
+        "stdout_b64": "YmxpbmRnYXRlIHJlcG9ydAo9PT09PT09PT09PT09PT09CgpjaGVjayAgICAgICAgICAgIHVuaXQgdGVzdHMKam9iICAgICAgICAgICAgICB1bml0LXRlc3RzCnZlcmRpY3QgICAgICAgICAgZW1wdHkgcmVhZCBzZXQKY2xhaW1lZCBzdXJmYWNlCiAgICBzcmMvKioKICAgIHRlc3RzLyoqCnJlYWQgc2V0CiAgICBub25lCnJlYWRzIGluIHN1cmZhY2UKICAgIG5vbmUKCmNoZWNrICAgICAgICAgICAgZG9jcyBjaGVjawpqb2IgICAgICAgICAgICAgIGRvY3MtY2hlY2sKdmVyZGljdCAgICAgICAgICBlbXB0eSByZWFkIHNldApjbGFpbWVkIHN1cmZhY2UKICAgIGRvY3MvKi5tZApyZWFkIHNldAogICAgbm9uZQpyZWFkcyBpbiBzdXJmYWNlCiAgICBub25lCgo=",
         "stderr_b64": null
       }
     },
