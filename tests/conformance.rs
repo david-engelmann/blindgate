@@ -310,7 +310,20 @@ fn substitute_trace(text: &str, base: &Path, root: &Path) -> String {
 /// the fold is the text unchanged.
 fn fold_separators(text: &str) -> String {
     if cfg!(windows) {
-        text.replace('\\', "/")
+        let mut folded = String::with_capacity(text.len());
+        let mut in_run = false;
+        for ch in text.chars() {
+            if ch == '\\' {
+                if !in_run {
+                    folded.push('/');
+                }
+                in_run = true;
+            } else {
+                folded.push(ch);
+                in_run = false;
+            }
+        }
+        folded
     } else {
         text.to_string()
     }
@@ -1271,7 +1284,11 @@ fn port_file_error_wording_cases_match_the_python_record() {
         } else {
             let err = read_trace_from_log_file(&log, &stood.root)
                 .expect_err(&format!("case {name} refuses"));
-            assert_eq!(fold_separators(err.message()), fold_separators(&want), "case {name}");
+            assert_eq!(
+                fold_separators(err.message()),
+                fold_separators(&want),
+                "case {name}"
+            );
             let err = read_set_from_log_file(&log, &stood.root)
                 .expect_err(&format!("case {name} refuses at the reads entry"));
             assert_eq!(
