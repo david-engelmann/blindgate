@@ -8,7 +8,8 @@ use crate::classify::{bare_pid_form, refuse_unshaped_trace, split_lines};
 use crate::errors::BlindgateError;
 use crate::model::TraceRead;
 use crate::scope::{
-    canonical_scoped_based, is_within, normpath, posix_join, realpath, relative_to,
+    canonical_scoped_based, domain_absolute, is_within, normpath, posix_join, realpath,
+    relative_to, slash_fold,
 };
 
 const READ_FLAGS: [&str; 2] = ["O_RDONLY", "O_RDWR"];
@@ -1422,11 +1423,12 @@ fn record_opened_descriptor(
     fd: Num,
     cloexec: bool,
 ) {
+    let raw_path = slash_fold(raw_path);
     if !raw_path.is_empty() {
-        let spelled = if raw_path.starts_with('/') {
-            raw_path.to_string()
+        let spelled = if domain_absolute(&raw_path) {
+            raw_path.clone()
         } else {
-            posix_join(base, raw_path)
+            posix_join(base, &raw_path)
         };
         let resolved = realpath(&spelled);
         if Path::new(&resolved).is_dir() {
@@ -1588,12 +1590,12 @@ fn clear_process_links(
 }
 
 fn absolute_root(root: &Path) -> String {
-    let text = root.to_string_lossy().into_owned();
-    if text.starts_with('/') {
+    let text = slash_fold(&root.to_string_lossy());
+    if domain_absolute(&text) {
         return text;
     }
     let cwd = std::env::current_dir()
-        .map(|path| path.to_string_lossy().into_owned())
+        .map(|path| slash_fold(&path.to_string_lossy()))
         .unwrap_or_default();
     format!("{}/{text}", cwd.trim_end_matches('/'))
 }
@@ -1833,10 +1835,10 @@ pub fn parse_trace_with_switch(
         if let Some((raw, end)) = match_chdir(&line) {
             if let Some(value) = find_return(&line[end..]) {
                 if !value.is_negative() {
-                    let target = unescape(raw);
+                    let target = slash_fold(&unescape(raw));
                     if !target.is_empty() {
                         let cell = cwd_cell(&mut cwd_by_pid, pid, &root_path);
-                        let candidate = if target.starts_with('/') {
+                        let candidate = if domain_absolute(&target) {
                             target
                         } else {
                             let standing = cell.borrow().clone();
@@ -1983,7 +1985,7 @@ fn judge_open_call(
     outside: &mut BTreeSet<String>,
 ) {
     let dirfd_token = matched.dirfd.trim_matches(is_ws);
-    let raw_path = unescape(matched.raw_path);
+    let raw_path = slash_fold(&unescape(matched.raw_path));
     let fds = fds_map(fds_by_pid, pid.clone());
     let mut entry: Option<FdEntry> = None;
     let base = if dirfd_token == "AT_FDCWD" {
@@ -2029,7 +2031,7 @@ fn judge_open_call(
         outside.insert(outside_path);
     } else if let Some(entry) = &entry {
         let through_inside_entry =
-            entry.inside && !raw_path.is_empty() && !raw_path.starts_with('/');
+            entry.inside && !raw_path.is_empty() && !domain_absolute(&raw_path);
         if through_inside_entry {
             let spelled = posix_join(&base, &raw_path);
             let resolved = realpath(&spelled);

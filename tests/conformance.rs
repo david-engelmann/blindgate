@@ -425,12 +425,6 @@ fn cases_of_kind(kind: &str) -> Vec<Json> {
 
 #[test]
 fn port_read_cases_match_the_python_record() {
-    if cfg!(windows) {
-        eprintln!(
-            "port_read_cases_match_the_python_record stands skipped on Windows, its recorded cases scope slash spelled roots"
-        );
-        return;
-    }
     let cases = cases_of_kind("parse");
     assert!(!cases.is_empty(), "the recordings hold parse cases");
     for case in &cases {
@@ -504,12 +498,6 @@ fn slice18_recordings() -> Vec<Json> {
 
 #[test]
 fn slice18_close_range_cases_match_the_contract() {
-    if cfg!(windows) {
-        eprintln!(
-            "slice18_close_range_cases_match_the_contract stands skipped on Windows, its recorded cases scope slash spelled roots"
-        );
-        return;
-    }
     let cases: Vec<Json> = slice18_recordings()
         .into_iter()
         .filter(|case| case.get("kind").map(|item| item.as_text()) == Some("close_range"))
@@ -825,12 +813,6 @@ fn slice19_block_scalar_cases_match_the_contract() {
 
 #[test]
 fn slice17_openat2_cases_match_the_contract() {
-    if cfg!(windows) {
-        eprintln!(
-            "slice17_openat2_cases_match_the_contract stands skipped on Windows, its recorded cases scope slash spelled roots"
-        );
-        return;
-    }
     let cases: Vec<Json> = slice17_recordings()
         .into_iter()
         .filter(|case| case.get("kind").map(|item| item.as_text()) == Some("openat2"))
@@ -857,12 +839,6 @@ fn slice17_openat2_cases_match_the_contract() {
 
 #[test]
 fn slice16_exit_state_cases_match_the_contract() {
-    if cfg!(windows) {
-        eprintln!(
-            "slice16_exit_state_cases_match_the_contract stands skipped on Windows, its recorded cases scope slash spelled roots"
-        );
-        return;
-    }
     let cases: Vec<Json> = slice16_recordings()
         .into_iter()
         .filter(|case| case.get("kind").map(|item| item.as_text()) == Some("exit_state"))
@@ -1026,67 +1002,31 @@ fn run_port2_kind(kind: &str) {
 
 #[test]
 fn port_directory_state_cases_match_the_python_record() {
-    if cfg!(windows) {
-        eprintln!(
-            "port_directory_state_cases_match_the_python_record stands skipped on Windows, its recorded cases scope slash spelled roots"
-        );
-        return;
-    }
     run_port2_kind("directory");
 }
 
 #[test]
 fn port_descriptor_state_cases_match_the_python_record() {
-    if cfg!(windows) {
-        eprintln!(
-            "port_descriptor_state_cases_match_the_python_record stands skipped on Windows, its recorded cases scope slash spelled roots"
-        );
-        return;
-    }
     run_port2_kind("descriptor");
 }
 
 #[test]
 fn port_dup_and_fcntl_cases_match_the_python_record() {
-    if cfg!(windows) {
-        eprintln!(
-            "port_dup_and_fcntl_cases_match_the_python_record stands skipped on Windows, its recorded cases scope slash spelled roots"
-        );
-        return;
-    }
     run_port2_kind("dup_fcntl");
 }
 
 #[test]
 fn port_fork_sharing_cases_match_the_python_record() {
-    if cfg!(windows) {
-        eprintln!(
-            "port_fork_sharing_cases_match_the_python_record stands skipped on Windows, its recorded cases scope slash spelled roots"
-        );
-        return;
-    }
     run_port2_kind("fork");
 }
 
 #[test]
 fn port_exec_closing_cases_match_the_python_record() {
-    if cfg!(windows) {
-        eprintln!(
-            "port_exec_closing_cases_match_the_python_record stands skipped on Windows, its recorded cases scope slash spelled roots"
-        );
-        return;
-    }
     run_port2_kind("exec");
 }
 
 #[test]
 fn port_split_line_cases_match_the_python_record() {
-    if cfg!(windows) {
-        eprintln!(
-            "port_split_line_cases_match_the_python_record stands skipped on Windows, its recorded cases scope slash spelled roots"
-        );
-        return;
-    }
     run_port2_kind("split");
 }
 
@@ -1214,12 +1154,6 @@ fn port_replacement_decoding_cases_match_the_python_record() {
 
 #[test]
 fn port_file_reading_cases_match_the_python_record() {
-    if cfg!(windows) {
-        eprintln!(
-            "port_file_reading_cases_match_the_python_record stands skipped on Windows, its recorded cases scope slash spelled roots"
-        );
-        return;
-    }
     let cases = cases_of_kind3("file");
     assert!(!cases.is_empty(), "the slice 3 recordings hold file cases");
     for case in &cases {

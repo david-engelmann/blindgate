@@ -86,9 +86,11 @@ pub fn read_set_from_log_file(path: &Path, root: &Path) -> Result<Vec<String>, B
 /// that no read set can be captured, and when the command is
 /// empty it refuses that no command was given. The traced
 /// command's own exit status is ignored, the trace temp file
-/// stands inside the resolved root while the capture runs and
-/// is removed in all paths, and the traced command inherits
-/// the caller's standard streams. The command words are
+/// stands in the platform temp directory while the capture
+/// runs and is removed in all paths, which slice 28 states,
+/// so a run against a read only root completes and a run
+/// inside a clean tree writes nothing inside the tree, and
+/// the traced command inherits the caller's standard streams. The command words are
 /// OsString since PORT5, so a word reaches the subprocess as
 /// the bytes typed rather than as a text conversion.
 pub fn run_traced(
@@ -104,7 +106,7 @@ pub fn run_traced(
         )
     })?;
     let root_path = resolve_root(root);
-    let trace_file = create_trace_file(&root_path)?;
+    let trace_file = create_trace_file()?;
     let result = run_capture(&strace, &trace_file, command, &root_path);
     let _ = fs::remove_file(&trace_file);
     result
@@ -137,9 +139,9 @@ fn run_capture(
 ///
 /// A root that stands on disk resolves through the filesystem,
 /// symlinks and all. One that does not stand keeps the lexical
-/// absolute form, so the capture's temp file creation meets
-/// the missing directory itself and surfaces its refusal, as
-/// the Python's unwrapped error does.
+/// absolute form, and the capture and the reading work against
+/// that form, the trace temp standing in the platform temp
+/// directory since slice 28.
 pub fn resolve_root(root: &Path) -> PathBuf {
     if let Ok(resolved) = fs::canonicalize(root) {
         return resolved;
@@ -166,7 +168,7 @@ pub fn resolve_root(root: &Path) -> PathBuf {
 
 static TRACE_COUNTER: AtomicU32 = AtomicU32::new(0);
 
-/// Create the capture's temp file inside the resolved root.
+/// Create the capture's temp file in the platform temp directory.
 ///
 /// The name carries the prefix the Python's mkstemp carries,
 /// and its uniqueness comes from the process number, a
@@ -175,8 +177,10 @@ static TRACE_COUNTER: AtomicU32 = AtomicU32::new(0);
 /// permissions mkstemp gives on Unix, and with the
 /// platform default where no mode stands. A creation failure surfaces
 /// the io error's own words, the stated asymmetry with the
-/// file entries' wrapped wording.
-fn create_trace_file(root_path: &Path) -> Result<PathBuf, BlindgateError> {
+/// file entries' wrapped wording. The place is the platform
+/// temp directory since slice 28, where the file stood
+/// inside the resolved root before it.
+fn create_trace_file() -> Result<PathBuf, BlindgateError> {
     let pid = std::process::id();
     let mut last_err: Option<io::Error> = None;
     for _ in 0..128 {
@@ -185,7 +189,8 @@ fn create_trace_file(root_path: &Path) -> Result<PathBuf, BlindgateError> {
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_nanos())
             .unwrap_or(0);
-        let candidate = root_path.join(format!(".blindgate-trace-{pid}-{n}-{nanos}"));
+        let candidate =
+            std::env::temp_dir().join(format!(".blindgate-trace-{pid}-{n}-{nanos}"));
         let mut options = fs::OpenOptions::new();
         options.write(true).create_new(true);
         #[cfg(unix)]
@@ -687,7 +692,7 @@ mod tests {
     }
 
     #[test]
-    fn run_traced_fails_the_capture_at_a_root_that_does_not_stand() {
+    fn run_traced_captures_at_a_root_that_does_not_stand() {
         let _guard = PATH_LOCK
             .lock()
             .unwrap_or_else(|poison| poison.into_inner());
@@ -697,17 +702,17 @@ mod tests {
         let root =
             std::env::temp_dir().join(format!("blindgate-entries-missing-{}", std::process::id()));
         let command = vec![std::ffi::OsString::from("/bin/true")];
-        let err = run_traced(&command, &root)
-            .expect_err("a root that does not stand fails the capture at the temp file");
+        let read = run_traced(&command, &root)
+            .expect("a root that does not stand captures against its lexical form");
         assert!(
-            err.message().contains("No such file or directory"),
-            "the failure carries the io refusal's own words for the temp file site, got {}",
-            err.message()
+            read.reads.is_empty(),
+            "no read lands inside a root that does not stand, found {:?}",
+            read.reads
         );
         assert!(
-            !err.message().contains("cannot read trace log"),
-            "the failure does not carry the PORT3-3 outer wording, got {}",
-            err.message()
+            read.outside_reads.is_empty(),
+            "no outside read is named against a root that does not stand, found {:?}",
+            read.outside_reads
         );
     }
 

@@ -16,6 +16,35 @@ pub fn normpath(path: &str) -> String {
     format!("/{}", stack.join("/"))
 }
 
+/// Fold a Windows spelled path into the slash domain.
+///
+/// A path that opens with a drive letter is a Windows
+/// spelling, and its backslashes are separators, so they
+/// fold to the slash the domain reads. Any other spelling
+/// stands exactly as it stands, so a slash platform's
+/// reading is byte for byte the reading it has today, a
+/// backslash inside a POSIX name among them.
+pub fn slash_fold(text: &str) -> String {
+    let bytes = text.as_bytes();
+    if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+        return text.replace('\\', "/");
+    }
+    text.to_string()
+}
+
+/// Whether a spelling stands absolute in the slash domain.
+///
+/// A spelling is absolute when it opens with the slash or
+/// with a drive letter and the separator behind it, the
+/// two absolute forms the domain reads.
+pub fn domain_absolute(text: &str) -> bool {
+    if text.starts_with('/') {
+        return true;
+    }
+    let bytes = text.as_bytes();
+    bytes.len() >= 3 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' && bytes[2] == b'/'
+}
+
 pub fn posix_join(first: &str, second: &str) -> String {
     if second.starts_with('/') {
         return second.to_string();
@@ -194,14 +223,19 @@ pub fn canonical_scoped_based(
     if raw.is_empty() {
         return (None, None);
     }
-    let candidate = if raw.starts_with('/') {
-        raw.to_string()
+    let raw = slash_fold(raw);
+    let root = slash_fold(root);
+    let base = base.map(slash_fold);
+    let candidate = if domain_absolute(&raw) {
+        raw.clone()
     } else {
-        match base {
-            Some(base) => posix_join(base, raw),
-            None => posix_join(root, raw),
+        match &base {
+            Some(base) => posix_join(base, &raw),
+            None => posix_join(&root, &raw),
         }
     };
+    let root = root.as_str();
+    let base = base.as_deref();
     let written = normpath(&candidate);
     let written_inside = is_within(&written, root);
     let resolved = realpath(&candidate);
