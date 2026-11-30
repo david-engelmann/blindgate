@@ -140,9 +140,8 @@ fn case_carries_byte_names(case: &Value) -> bool {
 fn case_carries_byte_words(case: &Value) -> bool {
     match field(case, "argv") {
         Some(Value::List(words)) => words.iter().any(|word| {
-            field(word, "b64").is_some_and(|encoded| {
-                std::str::from_utf8(&decode_base64(text(encoded))).is_err()
-            })
+            field(word, "b64")
+                .is_some_and(|encoded| std::str::from_utf8(&decode_base64(text(encoded))).is_err())
         }),
         _ => false,
     }

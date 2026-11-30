@@ -281,6 +281,25 @@ fn substitute(text: &str, base: &Path, root: &Path) -> String {
         .replace("{BASE}", &base.to_string_lossy())
 }
 
+/// Spell a path the way a trace log spells it.
+///
+/// A trace log quotes its path strings, and a backslash
+/// or a quote inside one stands escaped there, so a root
+/// spelled with backslashes enters the recorded trace
+/// text doubled, and the reading decodes it back to the
+/// path itself. On a slash platform the spelling is the
+/// path unchanged.
+fn escape_for_trace(path: &str) -> String {
+    path.replace('\\', "\\\\")
+        .replace('"', "\"")
+}
+
+/// Substitute the case paths into a recorded trace text.
+fn substitute_trace(text: &str, base: &Path, root: &Path) -> String {
+    text.replace("{ROOT}", &escape_for_trace(&root.to_string_lossy()))
+        .replace("{BASE}", &escape_for_trace(&base.to_string_lossy()))
+}
+
 fn build_setup(base: &Path, setup: &[Json]) {
     for op in setup {
         if let Some(rel) = op.get("mkdir") {
@@ -330,7 +349,7 @@ fn run_case(case: &Json) -> CaseRun {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(file.as_text());
         fs::read_to_string(&path).expect("the recorded trace file stands in the repo")
     } else {
-        substitute(
+        substitute_trace(
             case.get("trace").expect("case trace").as_text(),
             &base,
             &root,
