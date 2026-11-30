@@ -291,7 +291,7 @@ fn substitute(text: &str, base: &Path, root: &Path) -> String {
 /// path unchanged.
 fn escape_for_trace(path: &str) -> String {
     path.replace('\\', "\\\\")
-        .replace('"', "\"")
+        .replace('"', "\\\"")
 }
 
 /// Substitute the case paths into a recorded trace text.
