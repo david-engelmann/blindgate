@@ -1625,19 +1625,22 @@ mod tests {
             refuse(&[b"--json=x", b"--tr", b"T"]),
             "ambiguous option: --tr could match --trace, --trace-for"
         );
-        // The separator at the head of a remainder names the
-        // whole tail once the required flags stand.
-        assert_eq!(
-            refuse(&[
-                b"--workflow",
-                b"W",
-                b"--config",
-                b"C",
-                b"--run",
-                b"--",
-                b"/bin/cat",
-            ]),
-            "unrecognized arguments: -- /bin/cat"
-        );
+        // The separator at the head of a remainder is
+        // dropped since slice 28, and the command opens at
+        // the word behind it.
+        match scan(&[
+            b"--workflow".to_vec(),
+            b"W".to_vec(),
+            b"--config".to_vec(),
+            b"C".to_vec(),
+            b"--run".to_vec(),
+            b"--".to_vec(),
+            b"/bin/cat".to_vec(),
+        ]) {
+            ScanOutcome::Ready(scanned) => {
+                assert_eq!(scanned.run, Some(vec![b"/bin/cat".to_vec()]));
+            }
+            _ => panic!("the line scans ready under slice 28"),
+        }
     }
 }
