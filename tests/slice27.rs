@@ -13,7 +13,7 @@ use blindgate::entries::read_trace_from_log_file;
 
 static COUNTER: AtomicU32 = AtomicU32::new(0);
 
-const USAGE: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--check] [--root ROOT]\n";
+const USAGE: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--check] [--root ROOT] [--completions SHELL]\n";
 
 const VERSION_TEXT: &str = "blindgate 0.15.0\n";
 
@@ -149,7 +149,7 @@ fn test_the_c_spelling_is_ambiguous() {
     let (code, _, stderr) = run(&dir, &["--c".to_string()]);
     assert_eq!(code, 2);
     assert!(
-        stderr.contains("ambiguous option: --c could match --config, --check"),
+        stderr.contains("ambiguous option: --c could match --config, --check, --completions"),
         "the refusal names both matches, got {stderr}"
     );
 }
@@ -165,7 +165,7 @@ fn test_the_check_and_config_prefixes_resolve() {
     );
     let mut co_args = analysis_args(&dir, &[]);
     co_args[3] = dir.join("blindgate.yml").display().to_string();
-    co_args[2] = "--co".to_string();
+    co_args[2] = "--con".to_string();
     let (code, stdout, _) = run(&dir, &co_args);
     assert_eq!(code, 0);
     assert!(

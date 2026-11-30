@@ -1,0 +1,43 @@
+name: blindgate-audit
+
+on:
+  pull_request:
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install strace and pytest
+        run: |
+          sudo apt-get update && sudo apt-get install -y strace
+          python -m pip install pytest
+      - name: Write surface config for unit-tests job
+        run: |
+          cat > /tmp/blindgate-ci.yml <<'YAML'
+          checks:
+            - name: unit tests
+              job: unit-tests
+              surface:
+                - "src/**"
+                - "tests/**"
+          YAML
+      - name: Run tests under strace
+        run: |
+          strace -f -e trace=open,openat,openat2,chdir,fchdir,close,close_range,dup,dup2,dup3,fcntl,clone,fork,vfork,clone3,execve,execveat -o /tmp/unit.trace -- python -m pytest -q
+      - name: Install blindgate
+        run: cargo install --git https://github.com/david-engelmann/blindgate --locked
+      - name: Verify claimed surface was read
+        run: |
+          blindgate --workflow .github/workflows/blindgate-audit.yml --config /tmp/blindgate-ci.yml --trace-for unit-tests=/tmp/unit.trace --json > /tmp/blindgate.json
+          python - <<'PY'
+          import json, pathlib, sys
+          doc = json.loads(pathlib.Path("/tmp/blindgate.json").read_text())
+          bad = [c["name"] for c in doc["checks"] if c["verdict"] != "proven"]
+          if bad:
+              print("Unproven or empty-read-set checks", bad)
+              sys.exit(1)
+          PY

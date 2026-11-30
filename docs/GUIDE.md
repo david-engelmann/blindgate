@@ -24,8 +24,8 @@ Pin a specific release tag carrying release archives by setting `BLINDGATE_VERSI
 
 ## Platform Support and Capturing `strace` Logs
 
-- **Offline trace analysis (`--trace` and `--trace-for`)** Runs on both Linux and macOS without requiring `strace` locally, making it straightforward to download trace artifacts from Linux CI runners and inspect them on a developer workstation.
-- **Live capture (`--run`)** Requires Linux `strace` on `PATH` and writable access to `--root` (where Blindgate creates and removes a temporary `.blindgate-trace-*` capture file during execution).
+- **Offline trace analysis (`--trace` and `--trace-for`)** Runs on Linux, macOS, and Windows without requiring `strace` locally, making it straightforward to download trace artifacts from Linux CI runners and inspect them on a developer workstation.
+- **Live capture (`--run`)** Requires Linux `strace` on `PATH`. The temporary `.blindgate-trace-*` capture file stands in the platform temp directory during execution, so the capture asks no writable access to `--root`.
 
 When recording a trace file yourself inside a Linux CI job rather than invoking `--run`, always include `-f` (follow forked and cloned children) and the complete file, directory, descriptor, and process syscall filter so relative `openat` paths, duplicated directory descriptors, `chdir`/`fchdir`, and `O_CLOEXEC` closings across `execve` are tracked accurately.
 
@@ -36,25 +36,27 @@ strace -f -e trace=open,openat,openat2,chdir,fchdir,close,close_range,dup,dup2,d
 ## Command Line Interface
 
 ```
-blindgate [-h | --help] --workflow WORKFLOW --config CONFIG
-          [--trace TRACE] [--trace-for JOB=PATH] [--json] [--root ROOT]
-          [--run ...]
+usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]
+                 [--trace-for JOB=PATH] [--run ...] [--json] [--check] [--root ROOT] [--completions SHELL]
 ```
 
 Options
 
 - `-h`, `--help` Print help text to standard output and exit `0`.
+- `-V`, `--version` Print the version to standard output and exit `0`.
 - `--workflow WORKFLOW` Path to the GitHub Actions workflow YAML file declaring the jobs.
 - `--config CONFIG` Path to the Blindgate configuration file (`.yml`, `.yaml`, or `.json`) declaring the checks and claimed surfaces.
 - `--trace TRACE` Shared `strace` log file used by any check that carries neither a per-check `trace` field nor a `--trace-for` override.
 - `--trace-for JOB=PATH` Repeatable per-job `strace` log override (`relative` paths resolve against the directory holding `CONFIG`).
 - `--json` Render the report as sorted-key JSON instead of human-readable text.
+- `--check` Exit `1` when a check is unproven or its read set is empty, instead of `0`.
 - `--root ROOT` Repository root directory against which traced paths are canonically scoped (defaults to the current working directory).
-- `--run ...` Command words executed live under `strace` for checks using the shared source. Spaced `--run` consumes all remaining words to the end of the command line, so place `--json` and `--root` before `--run`. Because bare `--` anywhere after `--run` terminates the remainder and turns `--` and trailing words into unrecognized arguments, and because ambiguity prescanning rejects child flags before `--` whose prefix matches multiple `blindgate` flags (`--t` through `--trac` matching `--trace` and `--trace-for`, or `--r` matching `--run` and `--root`), wrap commands carrying bare `--` or those ambiguous prefixes inside `sh -c "..."` (for example `--run sh -c "myrunner --r fast"`).
+- `--run ...` Command words executed live under `strace` for checks using the shared source. Spaced `--run` consumes all remaining words to the end of the command line, so place `--json` and `--root` before `--run`. A bare `--` inside the remainder stands as a command word in its place, and one `--` at the head of the remainder, immediately after `--run`, is dropped. The ambiguity prescan stops where the remainder begins, so child flags whose prefixes match multiple `blindgate` flags are the child's own words there, while an ambiguous prefix ahead of `--run` still refuses the line.
+- `--completions SHELL` Print the completion script for `SHELL` (one of `bash`, `zsh`, `fish`, `powershell`) to standard output and exit `0`, asking neither `--workflow` nor `--config`.
 
 Exit codes
 
-- `0` Report rendered (or `--help` printed). Inspect check `verdict` values (`proven`, `unproven`, `empty read set`) in CI to fail builds when a gate misses its claimed surface.
+- `0` Report rendered (or `--help`, `--version`, or a completion script printed). Inspect check `verdict` values (`proven`, `unproven`, `empty read set`) in CI to fail builds when a gate misses its claimed surface.
 - `2` Argument refusal, missing or malformed config/workflow/trace file, unknown workflow job, or missing `strace` under `--run`.
 
 ## Configuration File (`blindgate.yml`)
@@ -97,6 +99,8 @@ checks:
 
 Downstream Gate Truth tools such as `tameshi` consume the pinned `blindgate-evidence/1` JSON format. Library callers can generate `blindgate-evidence/1` directly via `blindgate::render_evidence`.
 
+The document carries the `format` name `blindgate-evidence/1` and its `traces`, one entry per check per claimed surface pattern, each entry carrying the `check`, the `detail`, the `observation`, and the `surface`, as `docs/FORMATS.md` states the schema.
+
 ```rust
 use std::path::Path;
 use blindgate::{analyse, load_config, read_set_from_log_file, render_evidence};
@@ -109,7 +113,7 @@ let evidence_json = render_evidence(&results);
 
 ## Self-Contained GitHub Actions Workflow Example
 
-Save the workflow below at `.github/workflows/blindgate-audit.yml` in a repository with an existing `pytest` suite covering `src/**` and `tests/**`. It installs Python, `strace`, and your project's test dependencies, writes a matching single-job surface configuration, captures the `pytest` trace, and verifies that the check is `proven`.
+Save the workflow below at `.github/workflows/blindgate-audit.yml` in a repository with an existing `pytest` suite covering `src/**` and `tests/**`. It installs Python, `strace`, and your project's test dependencies, writes a matching single-job surface configuration, captures the `pytest` trace, and verifies that the check is `proven`. The same example stands in the examples tree as `examples/github-actions-blindgate.yml`.
 
 ```yaml
 name: blindgate-audit
