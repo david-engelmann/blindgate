@@ -13,7 +13,7 @@ use blindgate::entries::read_trace_from_log_file;
 
 static COUNTER: AtomicU32 = AtomicU32::new(0);
 
-const USAGE: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--check] [--root ROOT]\n";
+const USAGE: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--check] [--root ROOT] [--completions SHELL]\n";
 
 const VERSION_TEXT: &str = "blindgate 0.15.0\n";
 
