@@ -3,8 +3,12 @@ use std::fs;
 
 /// Settle the dot segments of an absolute path lexically.
 pub fn normpath(path: &str) -> String {
+    let (prefix, rest) = match path.as_bytes() {
+        [drive, b':', ..] if drive.is_ascii_alphabetic() => (&path[..2], &path[2..]),
+        _ => ("", path),
+    };
     let mut stack: Vec<&str> = Vec::new();
-    for part in path.split('/') {
+    for part in rest.split('/') {
         match part {
             "" | "." => {}
             ".." => {
@@ -13,7 +17,52 @@ pub fn normpath(path: &str) -> String {
             part => stack.push(part),
         }
     }
-    format!("/{}", stack.join("/"))
+    format!("{prefix}/{}", stack.join("/"))
+}
+
+/// Fold a Windows spelled path into the slash domain.
+///
+/// A path that opens with a drive letter is a Windows
+/// spelling, and its backslashes are separators, so they
+/// fold to the slash the domain reads. A verbatim prefix
+/// ahead of the drive it names folds away with the prefix,
+/// the prefix being a spelling of the same drive, which is
+/// the form a canonicalized root carries on Windows. Any
+/// other spelling stands exactly as it stands, so a slash
+/// platform's reading is byte for byte the reading it has
+/// today, a backslash inside a POSIX name among them.
+pub fn slash_fold(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let body = if bytes.len() >= 6
+        && bytes[0] == b'\\'
+        && bytes[1] == b'\\'
+        && (bytes[2] == b'?' || bytes[2] == b'.')
+        && bytes[3] == b'\\'
+        && bytes[4].is_ascii_alphabetic()
+        && bytes[5] == b':'
+    {
+        &text[4..]
+    } else {
+        text
+    };
+    let body_bytes = body.as_bytes();
+    if body_bytes.len() >= 2 && body_bytes[0].is_ascii_alphabetic() && body_bytes[1] == b':' {
+        return body.replace('\\', "/");
+    }
+    text.to_string()
+}
+
+/// Whether a spelling stands absolute in the slash domain.
+///
+/// A spelling is absolute when it opens with the slash or
+/// with a drive letter and the separator behind it, the
+/// two absolute forms the domain reads.
+pub fn domain_absolute(text: &str) -> bool {
+    if text.starts_with('/') {
+        return true;
+    }
+    let bytes = text.as_bytes();
+    bytes.len() >= 3 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' && bytes[2] == b'/'
 }
 
 pub fn posix_join(first: &str, second: &str) -> String {
@@ -194,14 +243,19 @@ pub fn canonical_scoped_based(
     if raw.is_empty() {
         return (None, None);
     }
-    let candidate = if raw.starts_with('/') {
-        raw.to_string()
+    let raw = slash_fold(raw);
+    let root = slash_fold(root);
+    let base = base.map(slash_fold);
+    let candidate = if domain_absolute(&raw) {
+        raw.clone()
     } else {
-        match base {
-            Some(base) => posix_join(base, raw),
-            None => posix_join(root, raw),
+        match &base {
+            Some(base) => posix_join(base, &raw),
+            None => posix_join(&root, &raw),
         }
     };
+    let root = root.as_str();
+    let base = base.as_deref();
     let written = normpath(&candidate);
     let written_inside = is_within(&written, root);
     let resolved = realpath(&candidate);

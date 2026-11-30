@@ -722,6 +722,11 @@ enum ScanOutcome {
 /// the first bare separator, so an ambiguous spelling
 /// refuses ahead of every other event on the line wherever
 /// it stands, as a flag, as a value, or as a remainder word.
+/// The classification also stops where the run remainder
+/// begins, at the first token that resolves to the run
+/// flag, because the words behind that token are the
+/// child's own and the Python's parser never classifies
+/// them, which slice 28 states.
 /// A token names a candidate when its long name part, the
 /// token up to its first equals sign, is a prefix of two or
 /// more long flags and stands as no flag's exact name. A
@@ -740,6 +745,9 @@ fn prescan_ambiguity(tokens: &[Vec<u8>]) -> Option<ScanOutcome> {
             Some(position) => &body[..position],
             None => body,
         };
+        if matches!(resolve_long(name), Resolution::One(Long::Run)) {
+            break;
+        }
         if LONGS.iter().any(|(spelled, _)| spelled.as_bytes() == name) {
             continue;
         }
@@ -780,11 +788,14 @@ fn prescan_ambiguity(tokens: &[Vec<u8>]) -> Option<ScanOutcome> {
 /// and every later token is an unknown, with the separator
 /// itself named first among the poisoned tail when any tail
 /// stands, and named at its slot when the tail stands empty
-/// and the required check lets the line stand. The spaced run flag collects the words up to
-/// the first bare separator, and the separator and every
-/// word behind it stand as unknowns in their places. The
-/// equals run takes exactly its equals word, and the scan
-/// continues behind it.
+/// and the required check lets the line stand. The spaced run flag takes every later
+/// token raw as the command, a bare separator among them
+/// standing as a command word in its place, and one
+/// separator standing at the head of the remainder is
+/// dropped and not carried, the command opening at the
+/// word behind it, which slice 28 states. The equals run
+/// takes exactly its equals word, and the scan continues
+/// behind it.
 fn scan(tokens: &[Vec<u8>]) -> ScanOutcome {
     if let Some(outcome) = prescan_ambiguity(tokens) {
         return outcome;
@@ -899,24 +910,17 @@ fn scan(tokens: &[Vec<u8>]) -> ScanOutcome {
                         }
                         None => {
                             let rest = &tokens[index + 1..];
-                            match rest.iter().position(|word| word == b"--") {
-                                Some(0) => {
-                                    note_unknown(&mut unknowns, &mut separator_slot, b"--");
-                                    for tail in &rest[1..] {
-                                        note_unknown(&mut unknowns, &mut separator_slot, tail);
-                                    }
-                                }
-                                Some(at) => {
-                                    scan.run = Some(rest[..at].to_vec());
-                                    note_unknown(&mut unknowns, &mut separator_slot, b"--");
-                                    for tail in &rest[at + 1..] {
-                                        note_unknown(&mut unknowns, &mut separator_slot, tail);
-                                    }
-                                }
-                                None => {
-                                    scan.run = Some(rest.to_vec());
-                                }
-                            }
+                            // One separator standing at the
+                            // head of the remainder is dropped,
+                            // and every later token is a command
+                            // word in its place, separators
+                            // among them.
+                            let words = if rest.first().is_some_and(|word| word == b"--") {
+                                &rest[1..]
+                            } else {
+                                rest
+                            };
+                            scan.run = Some(words.to_vec());
                             index = tokens.len();
                             continue;
                         }
@@ -1621,19 +1625,22 @@ mod tests {
             refuse(&[b"--json=x", b"--tr", b"T"]),
             "ambiguous option: --tr could match --trace, --trace-for"
         );
-        // The separator at the head of a remainder names the
-        // whole tail once the required flags stand.
-        assert_eq!(
-            refuse(&[
-                b"--workflow",
-                b"W",
-                b"--config",
-                b"C",
-                b"--run",
-                b"--",
-                b"/bin/cat",
-            ]),
-            "unrecognized arguments: -- /bin/cat"
-        );
+        // The separator at the head of a remainder is
+        // dropped since slice 28, and the command opens at
+        // the word behind it.
+        match scan(&[
+            b"--workflow".to_vec(),
+            b"W".to_vec(),
+            b"--config".to_vec(),
+            b"C".to_vec(),
+            b"--run".to_vec(),
+            b"--".to_vec(),
+            b"/bin/cat".to_vec(),
+        ]) {
+            ScanOutcome::Ready(scanned) => {
+                assert_eq!(scanned.run, Some(vec![b"/bin/cat".to_vec()]));
+            }
+            _ => panic!("the line scans ready under slice 28"),
+        }
     }
 }

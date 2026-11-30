@@ -354,8 +354,8 @@ fn battery_census_by_family() {
         ("bytes".to_string(), 29),
         ("examples".to_string(), 6),
         ("refusals".to_string(), 19),
-        ("remainder".to_string(), 12),
-        ("run".to_string(), 10),
+        ("remainder".to_string(), 7),
+        ("run".to_string(), 15),
     ]
     .into_iter()
     .collect();
