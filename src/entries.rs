@@ -189,8 +189,7 @@ fn create_trace_file() -> Result<PathBuf, BlindgateError> {
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_nanos())
             .unwrap_or(0);
-        let candidate =
-            std::env::temp_dir().join(format!(".blindgate-trace-{pid}-{n}-{nanos}"));
+        let candidate = std::env::temp_dir().join(format!(".blindgate-trace-{pid}-{n}-{nanos}"));
         let mut options = fs::OpenOptions::new();
         options.write(true).create_new(true);
         #[cfg(unix)]
