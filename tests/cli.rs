@@ -108,6 +108,16 @@ fn decode_base64(spelled: &str) -> Vec<u8> {
 }
 
 /// Stand one case's fixture tree in a fresh directory.
+/// Whether a case's fixtures carry a symlink that must stand.
+///
+/// One recorded case runs through a symlinked root, and a
+/// platform whose fixture helper cannot create the link
+/// cannot stand that case, so the runner names it and
+/// passes it by there.
+fn case_carries_symlinks(case: &Value) -> bool {
+    matches!(field(case, "symlinks"), Some(Value::Map(links)) if !links.is_empty())
+}
+
 fn stand_case(case: &Value) -> PathBuf {
     let n = COUNTER.fetch_add(1, Ordering::SeqCst);
     let base = std::env::temp_dir().join(format!("blindgate-cli-{}-{n}", std::process::id()));
@@ -292,6 +302,18 @@ fn cli_battery() {
     for (index, case) in list.iter().enumerate() {
         let name = text(field(case, "name").expect("a case holds its name"));
         let family = text(field(case, "family").expect("a case holds its family"));
+        if family == "run" && capture_state == "live" && !live_capture_possible {
+            eprintln!(
+                "case {index} ({name}) stands skipped, no strace capture can be written here"
+            );
+            continue;
+        }
+        if !cfg!(unix) && case_carries_symlinks(case) {
+            eprintln!(
+                "case {index} ({name}) stands skipped, its symlink fixtures cannot stand here"
+            );
+            continue;
+        }
         let base = stand_case(case);
         let output = Command::new(binary)
             .args(argv_of(case, &base))
