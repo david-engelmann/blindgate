@@ -172,29 +172,64 @@ fn symlink(_target: &str, _link: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Substitute the case directory into recorded output bytes.
-///
-/// Recordings spell the generator's case directory as the
-/// placeholder {DIR} wherever a wording carries it, and the
-/// harness puts its own case directory back before comparing.
-fn substitute_dir(recorded: &[u8], base: &Path) -> Vec<u8> {
-    let needle = b"{DIR}";
-    let replacement = base.as_os_str().as_encoded_bytes();
-    if recorded.len() < needle.len() {
-        return recorded.to_vec();
+/// Replace every occurrence of one byte string with another.
+fn replace_all(bytes: &[u8], needle: &[u8], replacement: &[u8]) -> Vec<u8> {
+    if bytes.len() < needle.len() || needle.is_empty() {
+        return bytes.to_vec();
     }
-    let mut out = Vec::with_capacity(recorded.len());
+    let mut out = Vec::with_capacity(bytes.len());
     let mut at = 0usize;
-    while at < recorded.len() {
-        if recorded[at..].starts_with(needle) {
+    while at < bytes.len() {
+        if bytes[at..].starts_with(needle) {
             out.extend_from_slice(replacement);
             at += needle.len();
         } else {
-            out.push(recorded[at]);
+            out.push(bytes[at]);
             at += 1;
         }
     }
     out
+}
+
+/// Substitute the case directory into recorded output bytes.
+///
+/// Recordings spell the generator's case directory as the
+/// placeholder {DIR} wherever a wording carries it, and the
+/// harness puts its own case directory back before comparing,
+/// resolved the way the tool resolves its root, so a platform
+/// whose temporary directory stands behind a link or a short
+/// name compares against the spelling the tool prints.
+fn substitute_dir(recorded: &[u8], base: &Path) -> Vec<u8> {
+    let resolved = fs::canonicalize(base).unwrap_or_else(|_| base.to_path_buf());
+    replace_all(recorded, b"{DIR}", resolved.as_os_str().as_encoded_bytes())
+}
+
+/// Fold the platform spellings of the case directory for a
+/// comparison on a platform whose path spellings differ
+/// from the recording's.
+///
+/// The recorded answers spell the case directory in the
+/// recording platform's form. A Windows answer spells the
+/// resolved directory with backslashes and doubles them
+/// where the wording repr spells the path, so both sides
+/// fold the directory back to its placeholder and the
+/// separator to the slash before they are compared. Every
+/// other byte still compares exactly.
+fn fold_path_spellings(bytes: &[u8], base: &Path) -> Vec<u8> {
+    let resolved = fs::canonicalize(base).unwrap_or_else(|_| base.to_path_buf());
+    let single = resolved.as_os_str().as_encoded_bytes().to_vec();
+    let mut doubled = Vec::with_capacity(single.len() * 2);
+    for byte in &single {
+        doubled.push(*byte);
+        if *byte == b'\\' {
+            doubled.push(b'\\');
+        }
+    }
+    let out = replace_all(bytes, &doubled, b"{DIR}");
+    let out = replace_all(&out, &single, b"{DIR}");
+    out.iter()
+        .map(|byte| if *byte == b'\\' { b'/' } else { *byte })
+        .collect()
 }
 
 /// The argv words of one case, with the case directory in.
@@ -368,7 +403,15 @@ fn cli_battery() {
             }
             Some(recorded) => {
                 let stderr = substitute_dir(&decode_base64(text(recorded)), &base);
-                assert_eq!(output.stderr, stderr, "case {index} ({name}) stderr");
+                if cfg!(unix) {
+                    assert_eq!(output.stderr, stderr, "case {index} ({name}) stderr");
+                } else {
+                    assert_eq!(
+                        fold_path_spellings(&output.stderr, &base),
+                        fold_path_spellings(&stderr, &base),
+                        "case {index} ({name}) stderr"
+                    );
+                }
             }
             None => panic!("case {index} ({name}) holds a stderr field"),
         }
