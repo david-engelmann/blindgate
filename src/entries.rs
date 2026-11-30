@@ -646,7 +646,8 @@ mod tests {
         // the entry therefore refuses that strace is missing.
         env::set_var("PATH", "");
         assert_eq!(which_strace(), None, "an empty PATH performs no lookup");
-        let err = run_traced(&[], Path::new("/")).expect_err("the entry refuses");
+        let err = run_traced(&[std::ffi::OsString::from("true")], Path::new("/"))
+            .expect_err("the entry refuses");
         assert_eq!(
             err.message(),
             "strace is not available on this machine, so no read set can be captured"
