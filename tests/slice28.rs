@@ -323,7 +323,7 @@ fn test_a_drive_letter_root_in_slash_spelling_scopes_its_trace() {
 }
 
 #[test]
-fn test_a_backslash_spelled_path_outside_the_root_reads_outside() {
+fn test_a_backslash_spelled_path_outside_the_root_is_dropped_unnamed() {
     let trace = "101 openat(AT_FDCWD, \"C:\\\\other\\\\place\\\\secret.txt\", O_RDONLY) = 3\n";
     let read = parse_trace(trace, Path::new("C:\\case\\root")).expect("the trace reads");
     assert!(
@@ -331,9 +331,9 @@ fn test_a_backslash_spelled_path_outside_the_root_reads_outside() {
         "nothing reads inside, found {:?}",
         read.reads
     );
-    assert_eq!(
-        read.outside_reads,
-        vec!["C:/other/place/secret.txt".to_string()],
-        "the outside read stands spelled in the slash domain"
+    assert!(
+        read.outside_reads.is_empty(),
+        "a path already outside in its written form and hanging from a directory outside the root is dropped unnamed, found {:?}",
+        read.outside_reads
     );
 }

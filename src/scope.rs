@@ -3,8 +3,12 @@ use std::fs;
 
 /// Settle the dot segments of an absolute path lexically.
 pub fn normpath(path: &str) -> String {
+    let (prefix, rest) = match path.as_bytes() {
+        [drive, b':', ..] if drive.is_ascii_alphabetic() => (&path[..2], &path[2..]),
+        _ => ("", path),
+    };
     let mut stack: Vec<&str> = Vec::new();
-    for part in path.split('/') {
+    for part in rest.split('/') {
         match part {
             "" | "." => {}
             ".." => {
@@ -13,21 +17,37 @@ pub fn normpath(path: &str) -> String {
             part => stack.push(part),
         }
     }
-    format!("/{}", stack.join("/"))
+    format!("{prefix}/{}", stack.join("/"))
 }
 
 /// Fold a Windows spelled path into the slash domain.
 ///
 /// A path that opens with a drive letter is a Windows
 /// spelling, and its backslashes are separators, so they
-/// fold to the slash the domain reads. Any other spelling
-/// stands exactly as it stands, so a slash platform's
-/// reading is byte for byte the reading it has today, a
-/// backslash inside a POSIX name among them.
+/// fold to the slash the domain reads. A verbatim prefix
+/// ahead of the drive it names folds away with the prefix,
+/// the prefix being a spelling of the same drive, which is
+/// the form a canonicalized root carries on Windows. Any
+/// other spelling stands exactly as it stands, so a slash
+/// platform's reading is byte for byte the reading it has
+/// today, a backslash inside a POSIX name among them.
 pub fn slash_fold(text: &str) -> String {
     let bytes = text.as_bytes();
-    if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
-        return text.replace('\\', "/");
+    let body = if bytes.len() >= 6
+        && bytes[0] == b'\\'
+        && bytes[1] == b'\\'
+        && (bytes[2] == b'?' || bytes[2] == b'.')
+        && bytes[3] == b'\\'
+        && bytes[4].is_ascii_alphabetic()
+        && bytes[5] == b':'
+    {
+        &text[4..]
+    } else {
+        text
+    };
+    let body_bytes = body.as_bytes();
+    if body_bytes.len() >= 2 && body_bytes[0].is_ascii_alphabetic() && body_bytes[1] == b':' {
+        return body.replace('\\', "/");
     }
     text.to_string()
 }
