@@ -1667,16 +1667,12 @@ fn case_carries_symlink(case: &Json) -> bool {
 /// form, and on Windows the port anchors such a path to
 /// the current drive instead of standing it as spelled.
 fn case_records_absolute_trace_path(case: &Json) -> bool {
-    case.get("expected_checks")
-        .map(|checks| {
-            checks.as_list().iter().any(|check| {
-                check
-                    .get("trace_path")
-                    .map(|path| path.as_text().starts_with('/'))
-                    .unwrap_or(false)
-            })
-        })
-        .unwrap_or(false)
+    let Some(checks) = case.get("expected_checks") else {
+        return false;
+    };
+    checks.as_list().iter().any(|check| {
+        matches!(check.get("trace_path"), Some(Json::Text(text)) if text.starts_with('/'))
+    })
 }
 
 #[test]
@@ -1690,7 +1686,9 @@ fn port_config_cases_match_the_python_record() {
             continue;
         }
         if cfg!(windows) && case_records_absolute_trace_path(case) {
-            eprintln!("case {name} stands skipped on Windows, its trace path stands spelled absolute");
+            eprintln!(
+                "case {name} stands skipped on Windows, its trace path stands spelled absolute"
+            );
             continue;
         }
         let base = stand4(case);
