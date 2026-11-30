@@ -294,6 +294,24 @@ fn escape_for_trace(path: &str) -> String {
 }
 
 /// Substitute the case paths into a recorded trace text.
+/// Fold the directory errno wording to the platform's own.
+///
+/// A directory handed over as a file is refused with the
+/// directory errno on a slash platform and with the access
+/// errno on Windows, where the operating system itself
+/// answers the read that way, so on Windows the recorded
+/// wording's directory errno folds to the access errno
+/// before the comparison. Every other byte still compares
+/// exactly, and on a slash platform the fold is the text
+/// unchanged.
+fn fold_directory_errno(text: &str) -> String {
+    if cfg!(windows) {
+        text.replace("[Errno 21] Is a directory", "[Errno 5] Access is denied.")
+    } else {
+        text.to_string()
+    }
+}
+
 fn substitute_trace(text: &str, base: &Path, root: &Path) -> String {
     text.replace("{ROOT}", &escape_for_trace(&root.to_string_lossy()))
         .replace("{BASE}", &escape_for_trace(&base.to_string_lossy()))
@@ -1286,14 +1304,14 @@ fn port_file_error_wording_cases_match_the_python_record() {
                 .expect_err(&format!("case {name} refuses"));
             assert_eq!(
                 fold_separators(err.message()),
-                fold_separators(&want),
+                fold_separators(&fold_directory_errno(&want)),
                 "case {name}"
             );
             let err = read_set_from_log_file(&log, &stood.root)
                 .expect_err(&format!("case {name} refuses at the reads entry"));
             assert_eq!(
                 fold_separators(err.message()),
-                fold_separators(&want),
+                fold_separators(&fold_directory_errno(&want)),
                 "case {name} reads entry"
             );
         }
@@ -1617,7 +1635,7 @@ fn assert_refusal4(message: &str, refusal: &Refusal, name: &str) {
         Refusal::Exact(expected) => {
             assert_eq!(
                 fold_separators(message),
-                fold_separators(expected),
+                fold_separators(&fold_directory_errno(expected)),
                 "case {name} refusal words differ"
             )
         }
