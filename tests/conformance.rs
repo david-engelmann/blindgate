@@ -411,9 +411,35 @@ fn expected(case: &Json, key: &str, run: &CaseRun) -> Vec<String> {
             item.text_list()
                 .iter()
                 .map(|text| substitute(text, &run.base, &run.root))
+                .map(|text| {
+                    if key == "expected_outside" {
+                        fold_outside_spelling(&text)
+                    } else {
+                        text
+                    }
+                })
                 .collect()
         })
         .unwrap_or_default()
+}
+
+/// Fold an expected outside read into the slash domain.
+///
+/// Since slice 28 the port spells an outside read in the
+/// slash domain on every platform, while the recordings
+/// spell the case directory in the platform's own form, so
+/// on Windows the expectation folds the way the port folds,
+/// a verbatim prefix dropping and every backslash becoming
+/// the slash. Off Windows the spelling stands as recorded.
+fn fold_outside_spelling(text: &str) -> String {
+    if !cfg!(windows) {
+        return text.to_string();
+    }
+    let body = text
+        .strip_prefix("\\\\?\\")
+        .or_else(|| text.strip_prefix("\\\\.\\"))
+        .unwrap_or(text);
+    body.replace('\\', "/")
 }
 
 fn cases_of_kind(kind: &str) -> Vec<Json> {
@@ -429,6 +455,10 @@ fn port_read_cases_match_the_python_record() {
     assert!(!cases.is_empty(), "the recordings hold parse cases");
     for case in &cases {
         let name = case.get("name").unwrap().as_text();
+        if !cfg!(unix) && case_carries_symlink(case) {
+            eprintln!("case {name} stands skipped off Unix, its fixtures stand through a symlink");
+            continue;
+        }
         let run = run_case(case);
         let result = parse_trace(&run.trace, &run.root);
         match case.get("expected_error") {
@@ -505,6 +535,10 @@ fn slice18_close_range_cases_match_the_contract() {
     assert!(!cases.is_empty(), "the recordings hold close_range cases");
     for case in &cases {
         let name = case.get("name").unwrap().as_text();
+        if !cfg!(unix) && case_carries_symlink(case) {
+            eprintln!("case {name} stands skipped off Unix, its fixtures stand through a symlink");
+            continue;
+        }
         let run = run_case(case);
         let read = parse_trace(&run.trace, &run.root)
             .unwrap_or_else(|err| panic!("case {name} errors: {err}"));
@@ -820,6 +854,10 @@ fn slice17_openat2_cases_match_the_contract() {
     assert!(!cases.is_empty(), "the recordings hold openat2 cases");
     for case in &cases {
         let name = case.get("name").unwrap().as_text();
+        if !cfg!(unix) && case_carries_symlink(case) {
+            eprintln!("case {name} stands skipped off Unix, its fixtures stand through a symlink");
+            continue;
+        }
         let run = run_case(case);
         let read = parse_trace(&run.trace, &run.root)
             .unwrap_or_else(|err| panic!("case {name} errors: {err}"));
@@ -846,6 +884,10 @@ fn slice16_exit_state_cases_match_the_contract() {
     assert!(!cases.is_empty(), "the recordings hold exit state cases");
     for case in &cases {
         let name = case.get("name").unwrap().as_text();
+        if !cfg!(unix) && case_carries_symlink(case) {
+            eprintln!("case {name} stands skipped off Unix, its fixtures stand through a symlink");
+            continue;
+        }
         let run = run_case(case);
         let read = parse_trace(&run.trace, &run.root)
             .unwrap_or_else(|err| panic!("case {name} errors: {err}"));
@@ -869,6 +911,10 @@ fn port_parse_strace_log_cases_match_the_python_record() {
     assert!(!cases.is_empty(), "the recordings hold slice 1 name cases");
     for case in &cases {
         let name = case.get("name").unwrap().as_text();
+        if !cfg!(unix) && case_carries_symlink(case) {
+            eprintln!("case {name} stands skipped off Unix, its fixtures stand through a symlink");
+            continue;
+        }
         let run = run_case(case);
         let result = parse_strace_log(&run.trace, &run.root);
         match case.get("expected_error") {
@@ -898,6 +944,10 @@ fn port_classification_cases_match_the_python_record() {
     );
     for case in &cases {
         let name = case.get("name").unwrap().as_text();
+        if !cfg!(unix) && case_carries_symlink(case) {
+            eprintln!("case {name} stands skipped off Unix, its fixtures stand through a symlink");
+            continue;
+        }
         let run = run_case(case);
         let expected = case
             .get("expected_looks")
@@ -968,6 +1018,10 @@ fn cases_of_kind2(kind: &str) -> Vec<Json> {
 
 fn assert_port2_case(case: &Json) {
     let name = case.get("name").unwrap().as_text();
+    if !cfg!(unix) && case_carries_symlink(case) {
+        eprintln!("case {name} stands skipped off Unix, its fixtures stand through a symlink");
+        return;
+    }
     assert!(
         case.get("python_error").is_none(),
         "case {name} records a Python error the slice does not sanction: {:?}",
