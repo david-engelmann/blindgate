@@ -122,11 +122,10 @@ fn decode_base64(spelled: &str) -> Vec<u8> {
 /// the runner names the case and passes it by there.
 fn case_carries_byte_names(case: &Value) -> bool {
     match field(case, "files") {
-        Some(Value::Map(files)) => files.keys().any(|rel| {
-            rel.strip_prefix("b64:")
-                .is_some_and(|encoded| {
-                    std::str::from_utf8(&decode_base64(encoded)).is_err()
-                })
+        Some(Value::Map(files)) => files.iter().any(|(rel, _)| {
+            text(rel)
+                .strip_prefix("b64:")
+                .is_some_and(|encoded| std::str::from_utf8(&decode_base64(encoded)).is_err())
         }),
         _ => false,
     }
