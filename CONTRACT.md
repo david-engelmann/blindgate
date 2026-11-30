@@ -1578,3 +1578,5 @@ Build amendment the ninth to slice 27. The conformance runner gains its Windows 
 Build amendment the tenth to slice 27. The ninth amendment's separator fold collapses a run of backslashes to the one slash the recording carries, the same collapse the seventh amendment gave the CLI battery's fold, because a repr spelled path doubles its backslashes before the fold reads it.
 
 Build amendment the eleventh to slice 27. The conformance wording comparisons fold the directory errno on Windows, where a directory handed over as a file is refused by the operating system with the access errno rather than the directory errno the recordings carry, and the fold moves that one bracketed wording on the recorded side with every other byte exact.
+
+Build amendment the twelfth to slice 27. The ninth amendment's folds also govern the conformance runner's remaining wording comparisons, the stated template check in the file error wording cases and the recorded prefix check in the refusal runner, which read constructed paths the same way.

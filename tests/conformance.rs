@@ -1293,10 +1293,10 @@ fn port_file_error_wording_cases_match_the_python_record() {
             // driven here.
             let spelled = log.to_string_lossy().into_owned();
             assert_eq!(
-                want,
-                format!(
+                fold_separators(&want),
+                fold_separators(&format!(
                     "cannot read trace log {spelled} ([Errno 13] Permission denied: '{spelled}')"
-                ),
+                )),
                 "case {name} recorded wording matches the stated template"
             );
         } else {
@@ -1640,8 +1640,10 @@ fn assert_refusal4(message: &str, refusal: &Refusal, name: &str) {
             )
         }
         Refusal::Prefix(prefix) => {
+            let folded_message = fold_separators(message);
+            let folded_prefix = fold_separators(&fold_directory_errno(prefix));
             assert!(
-                message.starts_with(prefix.as_str()) && message.ends_with(')'),
+                folded_message.starts_with(folded_prefix.as_str()) && message.ends_with(')'),
                 "case {name} refusal {message:?} does not stand under the recorded prefix"
             )
         }
