@@ -1580,3 +1580,5 @@ Build amendment the tenth to slice 27. The ninth amendment's separator fold coll
 Build amendment the eleventh to slice 27. The conformance wording comparisons fold the directory errno on Windows, where a directory handed over as a file is refused by the operating system with the access errno rather than the directory errno the recordings carry, and the fold moves that one bracketed wording on the recorded side with every other byte exact.
 
 Build amendment the twelfth to slice 27. The ninth amendment's folds also govern the conformance runner's remaining wording comparisons, the stated template check in the file error wording cases and the recorded prefix check in the refusal runner, which read constructed paths the same way.
+
+Build amendment the thirteenth to slice 27. The conformance config runner stands its one symlinked directory case skipped with a printed note off Unix, where the setup builder stands no symlink, the same standing the CLI battery gives its symlinked root case.

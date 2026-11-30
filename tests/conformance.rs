@@ -1651,12 +1651,28 @@ fn assert_refusal4(message: &str, refusal: &Refusal, name: &str) {
     }
 }
 
+/// Whether a case's fixtures stand through a symlink.
+///
+/// The setup builder stands a symlink only on Unix, so a
+/// case carrying one has no standing off Unix.
+fn case_carries_symlink(case: &Json) -> bool {
+    case.get("setup")
+        .map(|setup| setup.as_list().iter().any(|op| op.get("symlink").is_some()))
+        .unwrap_or(false)
+}
+
 #[test]
 fn port_config_cases_match_the_python_record() {
     let cases = cases_of_kind4("config");
     assert!(!cases.is_empty(), "the recordings hold config cases");
     for case in &cases {
         let name = case.get("name").unwrap().as_text().to_string();
+        if !cfg!(unix) && case_carries_symlink(case) {
+            eprintln!(
+                "case {name} stands skipped off Unix, its fixtures stand through a symlink"
+            );
+            continue;
+        }
         let base = stand4(case);
         let path = base.join(case.get("config_rel").unwrap().as_text());
         let refusal = refusal4(case, &base);
