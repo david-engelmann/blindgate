@@ -61,6 +61,7 @@ use blindgate::{
     analyse, analyse_judged, analyse_with_outside, load_config, load_workflow_jobs,
     read_trace_from_log_file, run_traced, unknown_jobs, BlindgateError, Check, CheckResult,
     Judgement, TraceSource, SOURCE_OWN_TRACE, SOURCE_SHARED_RUN, SOURCE_SHARED_TRACE,
+    VERDICT_EMPTY, VERDICT_UNPROVEN,
 };
 
 // The generated CPython printable table, shared with the
@@ -70,20 +71,17 @@ include!("repr_table.rs");
 
 /// The usage block every argparse refusal prints.
 ///
-/// The text stands verbatim from the probe record, two
-/// lines, 149 bytes with both newlines. The probe record
-/// and PORT5-1 name the block as 172 bytes, and the bytes
-/// the Python prints measure 149, which the unit tests in
-/// this file pin, so the text stands and the recorded count
-/// is the part that is off.
-const USAGE: &str = "usage: blindgate [-h] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--root ROOT]\n";
+/// The text stands verbatim from the probe record as
+/// slice 27 amends it, two lines, 164 bytes with both
+/// newlines, which the unit tests in this file pin.
+const USAGE: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--check] [--root ROOT]\n";
 
 /// The help text, printed to stdout with exit 0.
 ///
-/// The text stands verbatim from the probe record, the
-/// usage block and then the description and the options
-/// listing, 866 bytes whole.
-const HELP: &str = "usage: blindgate [-h] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--root ROOT]\n\nIt traces what a gate actually opened while it ran and diffs that against the\nsurface the gate claims to certify.\n\noptions:\n  -h, --help            show this help message and exit\n  --workflow WORKFLOW   GitHub Actions workflow file\n  --config CONFIG       config file declaring the checks\n  --trace TRACE         an existing strace openat log to analyse\n  --trace-for JOB=PATH  a per job strace log that overrides the config trace\n                        for that job, repeatable\n  --run ...             a command to run under strace and analyse\n  --json                render the report as JSON\n  --root ROOT           repo root the read set is scoped to, defaults to the\n                        working directory\n";
+/// The text stands verbatim from the probe record as
+/// slice 27 amends it, the usage block and then the
+/// description and the options listing, 997 bytes whole.
+const HELP: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--check] [--root ROOT]\n\nIt traces what a gate actually opened while it ran and diffs that against the\nsurface the gate claims to certify.\n\noptions:\n  -h, --help            show this help message and exit\n  -V, --version         print the version and exit\n  --workflow WORKFLOW   GitHub Actions workflow file\n  --config CONFIG       config file declaring the checks\n  --trace TRACE         an existing strace openat log to analyse\n  --trace-for JOB=PATH  a per job strace log that overrides the config trace\n                        for that job, repeatable\n  --run ...             a command to run under strace and analyse\n  --json                render the report as JSON\n  --check               exit 1 when a check is unproven or empty\n  --root ROOT           repo root the read set is scoped to, defaults to the\n                        working directory\n";
 
 /// The first placeholder character of the byte scheme.
 ///
@@ -548,6 +546,8 @@ enum Long {
     Run,
     Json,
     Root,
+    Version,
+    Check,
 }
 
 /// The long flags in the parser's declaration order.
@@ -555,7 +555,7 @@ enum Long {
 /// The help flag stands first because argparse adds it
 /// ahead of the declared flags, and the ambiguity wordings
 /// name their matches in this order.
-const LONGS: [(&str, Long); 8] = [
+const LONGS: [(&str, Long); 10] = [
     ("help", Long::Help),
     ("workflow", Long::Workflow),
     ("config", Long::Config),
@@ -564,6 +564,8 @@ const LONGS: [(&str, Long); 8] = [
     ("run", Long::Run),
     ("json", Long::Json),
     ("root", Long::Root),
+    ("version", Long::Version),
+    ("check", Long::Check),
 ];
 
 /// The long name of one flag, as the parser spells it.
@@ -697,6 +699,7 @@ struct Scan {
     trace_for: Vec<Vec<u8>>,
     run: Option<Vec<Vec<u8>>>,
     json: bool,
+    check: bool,
     root: Option<Vec<u8>>,
 }
 
@@ -706,6 +709,8 @@ enum ScanOutcome {
     Ready(Scan),
     /// The help text prints and the process exits 0.
     Help,
+    /// The version line prints and the process exits 0.
+    Version,
     /// An argparse refusal line, printed behind the usage.
     Refusal(String),
 }
@@ -851,6 +856,15 @@ fn scan(tokens: &[Vec<u8>]) -> ScanOutcome {
                     }
                     return ScanOutcome::Help;
                 }
+                Resolution::One(Long::Version) => {
+                    if let Some(value) = &explicit {
+                        return ScanOutcome::Refusal(format!(
+                            "argument --version: ignored explicit argument {}",
+                            decode_word(value).repr_spelling()
+                        ));
+                    }
+                    return ScanOutcome::Version;
+                }
                 Resolution::One(Long::Json) => {
                     if let Some(value) = &explicit {
                         return ScanOutcome::Refusal(format!(
@@ -859,6 +873,17 @@ fn scan(tokens: &[Vec<u8>]) -> ScanOutcome {
                         ));
                     }
                     scan.json = true;
+                    index += 1;
+                    continue;
+                }
+                Resolution::One(Long::Check) => {
+                    if let Some(value) = &explicit {
+                        return ScanOutcome::Refusal(format!(
+                            "argument --check: ignored explicit argument {}",
+                            decode_word(value).repr_spelling()
+                        ));
+                    }
+                    scan.check = true;
                     index += 1;
                     continue;
                 }
@@ -943,6 +968,24 @@ fn scan(tokens: &[Vec<u8>]) -> ScanOutcome {
                     ));
                 } else {
                     return ScanOutcome::Help;
+                }
+            }
+            if token[1] == b'V' {
+                let rest = &token[2..];
+                if rest.is_empty() {
+                    return ScanOutcome::Version;
+                } else if rest[0] == b'=' {
+                    return ScanOutcome::Refusal(format!(
+                        "argument -V/--version: ignored explicit argument {}",
+                        decode_word(&rest[1..]).repr_spelling()
+                    ));
+                } else if rest[0] == b'-' {
+                    return ScanOutcome::Refusal(format!(
+                        "argument -V/--version: ignored explicit argument {}",
+                        decode_word(rest).repr_spelling()
+                    ));
+                } else {
+                    return ScanOutcome::Version;
                 }
             }
             note_unknown(&mut unknowns, &mut separator_slot, token);
@@ -1230,7 +1273,7 @@ fn render_report(results: &mut [CheckResult], subs: &[DetailSub], json: bool) ->
 /// report's stdout bytes, render and one trailing newline
 /// included, and the failure value is the refusal's whole
 /// stderr bytes.
-fn compose(scan: &Scan) -> Result<Vec<u8>, Vec<u8>> {
+fn compose(scan: &Scan) -> Result<(Vec<u8>, bool), Vec<u8>> {
     let workflow = scan.workflow.as_deref().unwrap_or(&[]);
     let config = scan.config.as_deref().unwrap_or(&[]);
     let root: PathBuf = match &scan.root {
@@ -1418,17 +1461,21 @@ fn compose(scan: &Scan) -> Result<Vec<u8>, Vec<u8>> {
             .unwrap_or(&empty);
         analyse(&checks, read_set)
     };
+    let check_fails = results
+        .iter()
+        .any(|result| result.verdict == VERDICT_UNPROVEN || result.verdict == VERDICT_EMPTY);
     let mut out = render_report(&mut results, &subs, scan.json);
     out.push(b'\n');
-    Ok(out)
+    Ok((out, check_fails))
 }
 
 /// The process entry, scan and compose and print.
 ///
 /// The exit follows the probed standings, 0 for the help
-/// and for a completed report, and 2 for every refusal, the
-/// argparse shape on its own stderr and the tool shape on
-/// its own.
+/// and the version and for a completed report, 1 for a
+/// completed report the check switch fails on an unproven
+/// or empty verdict, and 2 for every refusal, the argparse
+/// shape on its own stderr and the tool shape on its own.
 fn main() -> ExitCode {
     let words: Vec<OsString> = env::args_os().skip(1).collect();
     let tokens: Vec<Vec<u8>> = words.iter().map(word_bytes).collect();
@@ -1437,14 +1484,23 @@ fn main() -> ExitCode {
             let _ = std::io::stdout().write_all(HELP.as_bytes());
             ExitCode::SUCCESS
         }
+        ScanOutcome::Version => {
+            let line = format!("blindgate {}\n", env!("CARGO_PKG_VERSION"));
+            let _ = std::io::stdout().write_all(line.as_bytes());
+            ExitCode::SUCCESS
+        }
         ScanOutcome::Refusal(line) => {
             let _ = std::io::stderr().write_all(&argparse_refusal(&line));
             ExitCode::from(2)
         }
         ScanOutcome::Ready(scan) => match compose(&scan) {
-            Ok(report) => {
+            Ok((report, check_fails)) => {
                 let _ = std::io::stdout().write_all(&report);
-                ExitCode::SUCCESS
+                if scan.check && check_fails {
+                    ExitCode::from(1)
+                } else {
+                    ExitCode::SUCCESS
+                }
             }
             Err(refusal) => {
                 let _ = std::io::stderr().write_all(&refusal);
@@ -1460,8 +1516,8 @@ mod tests {
 
     #[test]
     fn usage_and_help_stand_verbatim() {
-        assert_eq!(USAGE.len(), 149);
-        assert_eq!(HELP.len(), 866);
+        assert_eq!(USAGE.len(), 164);
+        assert_eq!(HELP.len(), 997);
         assert!(HELP.starts_with(USAGE));
         assert!(HELP.contains("defaults to the\n                        working directory\n"));
     }

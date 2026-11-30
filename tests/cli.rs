@@ -27,10 +27,10 @@ use blindgate::{parse_json, Value};
 ///
 /// The same text the shell holds, pinned here so the battery
 /// checks the binary's stderr against an independent copy.
-const USAGE: &str = "usage: blindgate [-h] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--root ROOT]\n";
+const USAGE: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--check] [--root ROOT]\n";
 
 /// The whole stderr of the binary run with no arguments.
-const NO_ARGS_STDERR: &str = "usage: blindgate [-h] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--root ROOT]\nblindgate: error: the following arguments are required: --workflow, --config\n";
+const NO_ARGS_STDERR: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--check] [--root ROOT]\nblindgate: error: the following arguments are required: --workflow, --config\n";
 
 static COUNTER: AtomicU32 = AtomicU32::new(0);
 
@@ -108,6 +108,49 @@ fn decode_base64(spelled: &str) -> Vec<u8> {
 }
 
 /// Stand one case's fixture tree in a fresh directory.
+/// Whether a case's fixtures carry a symlink that must stand.
+///
+/// One recorded case runs through a symlinked root, and a
+/// platform whose fixture helper cannot create the link
+/// cannot stand that case, so the runner names it and
+/// passes it by there.
+/// Whether a case's fixture file names carry raw bytes.
+///
+/// Two recorded cases name a trace file with a byte no
+/// text encoding holds, and a platform whose filesystem
+/// takes only encoded names cannot stand those files, so
+/// the runner names the case and passes it by there.
+fn case_carries_byte_names(case: &Value) -> bool {
+    match field(case, "files") {
+        Some(Value::Map(files)) => files.iter().any(|(rel, _)| {
+            text(rel)
+                .strip_prefix("b64:")
+                .is_some_and(|encoded| std::str::from_utf8(&decode_base64(encoded)).is_err())
+        }),
+        _ => false,
+    }
+}
+
+/// Whether a case's argv words carry raw bytes.
+///
+/// The raw byte cases spell a byte no text encoding
+/// holds inside an argument word, and a platform whose
+/// process arguments are text cannot pass those words,
+/// so the runner names the case and passes it by there.
+fn case_carries_byte_words(case: &Value) -> bool {
+    match field(case, "argv") {
+        Some(Value::List(words)) => words.iter().any(|word| {
+            field(word, "b64")
+                .is_some_and(|encoded| std::str::from_utf8(&decode_base64(text(encoded))).is_err())
+        }),
+        _ => false,
+    }
+}
+
+fn case_carries_symlinks(case: &Value) -> bool {
+    matches!(field(case, "symlinks"), Some(Value::Map(links)) if !links.is_empty())
+}
+
 fn stand_case(case: &Value) -> PathBuf {
     let n = COUNTER.fetch_add(1, Ordering::SeqCst);
     let base = std::env::temp_dir().join(format!("blindgate-cli-{}-{n}", std::process::id()));
@@ -147,6 +190,11 @@ fn path_from_bytes(bytes: &[u8]) -> PathBuf {
     PathBuf::from(std::ffi::OsString::from_vec(bytes.to_vec()))
 }
 
+#[cfg(not(unix))]
+fn path_from_bytes(bytes: &[u8]) -> PathBuf {
+    PathBuf::from(String::from_utf8_lossy(bytes).into_owned())
+}
+
 #[cfg(unix)]
 fn symlink(target: &str, link: &Path) -> std::io::Result<()> {
     std::os::unix::fs::symlink(target, link)
@@ -157,29 +205,75 @@ fn symlink(_target: &str, _link: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Substitute the case directory into recorded output bytes.
-///
-/// Recordings spell the generator's case directory as the
-/// placeholder {DIR} wherever a wording carries it, and the
-/// harness puts its own case directory back before comparing.
-fn substitute_dir(recorded: &[u8], base: &Path) -> Vec<u8> {
-    let needle = b"{DIR}";
-    let replacement = base.as_os_str().as_encoded_bytes();
-    if recorded.len() < needle.len() {
-        return recorded.to_vec();
+/// Replace every occurrence of one byte string with another.
+fn replace_all(bytes: &[u8], needle: &[u8], replacement: &[u8]) -> Vec<u8> {
+    if bytes.len() < needle.len() || needle.is_empty() {
+        return bytes.to_vec();
     }
-    let mut out = Vec::with_capacity(recorded.len());
+    let mut out = Vec::with_capacity(bytes.len());
     let mut at = 0usize;
-    while at < recorded.len() {
-        if recorded[at..].starts_with(needle) {
+    while at < bytes.len() {
+        if bytes[at..].starts_with(needle) {
             out.extend_from_slice(replacement);
             at += needle.len();
         } else {
-            out.push(recorded[at]);
+            out.push(bytes[at]);
             at += 1;
         }
     }
     out
+}
+
+/// Substitute the case directory into recorded output bytes.
+///
+/// Recordings spell the generator's case directory as the
+/// placeholder {DIR} wherever a wording carries it, and the
+/// harness puts its own case directory back before comparing,
+/// resolved the way the tool resolves its root, so a platform
+/// whose temporary directory stands behind a link or a short
+/// name compares against the spelling the tool prints.
+fn substitute_dir(recorded: &[u8], base: &Path) -> Vec<u8> {
+    let resolved = fs::canonicalize(base).unwrap_or_else(|_| base.to_path_buf());
+    replace_all(recorded, b"{DIR}", resolved.as_os_str().as_encoded_bytes())
+}
+
+/// Fold the platform spellings of the case directory for a
+/// comparison on a platform whose path spellings differ
+/// from the recording's.
+///
+/// The recorded answers spell the case directory in the
+/// recording platform's form. A Windows answer spells the
+/// resolved directory with backslashes and doubles them
+/// where the wording repr spells the path, so both sides
+/// fold the directory back to its placeholder and the
+/// separator to the slash before they are compared. Every
+/// other byte still compares exactly.
+fn fold_path_spellings(bytes: &[u8], base: &Path) -> Vec<u8> {
+    let resolved = fs::canonicalize(base).unwrap_or_else(|_| base.to_path_buf());
+    let single = resolved.as_os_str().as_encoded_bytes().to_vec();
+    let mut doubled = Vec::with_capacity(single.len() * 2);
+    for byte in &single {
+        doubled.push(*byte);
+        if *byte == b'\\' {
+            doubled.push(b'\\');
+        }
+    }
+    let out = replace_all(bytes, &doubled, b"{DIR}");
+    let out = replace_all(&out, &single, b"{DIR}");
+    let mut folded = Vec::with_capacity(out.len());
+    let mut in_run = false;
+    for byte in &out {
+        if *byte == b'\\' {
+            if !in_run {
+                folded.push(b'/');
+            }
+            in_run = true;
+        } else {
+            folded.push(*byte);
+            in_run = false;
+        }
+    }
+    folded
 }
 
 /// The argv words of one case, with the case directory in.
@@ -287,6 +381,30 @@ fn cli_battery() {
     for (index, case) in list.iter().enumerate() {
         let name = text(field(case, "name").expect("a case holds its name"));
         let family = text(field(case, "family").expect("a case holds its family"));
+        if family == "run" && capture_state == "live" && !live_capture_possible {
+            eprintln!(
+                "case {index} ({name}) stands skipped, no strace capture can be written here"
+            );
+            continue;
+        }
+        if !cfg!(target_os = "linux") && case_carries_byte_names(case) {
+            eprintln!(
+                "case {index} ({name}) stands skipped, its byte named fixtures cannot stand here"
+            );
+            continue;
+        }
+        if cfg!(windows) && case_carries_byte_words(case) {
+            eprintln!(
+                "case {index} ({name}) stands skipped, its byte carrying words cannot be passed here"
+            );
+            continue;
+        }
+        if !cfg!(unix) && case_carries_symlinks(case) {
+            eprintln!(
+                "case {index} ({name}) stands skipped, its symlink fixtures cannot stand here"
+            );
+            continue;
+        }
         let base = stand_case(case);
         let output = Command::new(binary)
             .args(argv_of(case, &base))
@@ -341,7 +459,15 @@ fn cli_battery() {
             }
             Some(recorded) => {
                 let stderr = substitute_dir(&decode_base64(text(recorded)), &base);
-                assert_eq!(output.stderr, stderr, "case {index} ({name}) stderr");
+                if cfg!(unix) {
+                    assert_eq!(output.stderr, stderr, "case {index} ({name}) stderr");
+                } else {
+                    assert_eq!(
+                        fold_path_spellings(&output.stderr, &base),
+                        fold_path_spellings(&stderr, &base),
+                        "case {index} ({name}) stderr"
+                    );
+                }
             }
             None => panic!("case {index} ({name}) holds a stderr field"),
         }

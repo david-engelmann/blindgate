@@ -95,14 +95,14 @@ pub fn run_traced(
     command: &[std::ffi::OsString],
     root: &Path,
 ) -> Result<TraceRead, BlindgateError> {
+    if command.is_empty() {
+        return Err(BlindgateError::new("no command was given to run"));
+    }
     let strace = which_strace().ok_or_else(|| {
         BlindgateError::new(
             "strace is not available on this machine, so no read set can be captured",
         )
     })?;
-    if command.is_empty() {
-        return Err(BlindgateError::new("no command was given to run"));
-    }
     let root_path = resolve_root(root);
     let trace_file = create_trace_file(&root_path)?;
     let result = run_capture(&strace, &trace_file, command, &root_path);
@@ -172,11 +172,11 @@ static TRACE_COUNTER: AtomicU32 = AtomicU32::new(0);
 /// and its uniqueness comes from the process number, a
 /// counter, and the nanosecond clock, retried against
 /// collision. The file is created with the owner only
-/// permissions mkstemp gives. A creation failure surfaces
+/// permissions mkstemp gives on Unix, and with the
+/// platform default where no mode stands. A creation failure surfaces
 /// the io error's own words, the stated asymmetry with the
 /// file entries' wrapped wording.
 fn create_trace_file(root_path: &Path) -> Result<PathBuf, BlindgateError> {
-    use std::os::unix::fs::OpenOptionsExt;
     let pid = std::process::id();
     let mut last_err: Option<io::Error> = None;
     for _ in 0..128 {
@@ -186,12 +186,14 @@ fn create_trace_file(root_path: &Path) -> Result<PathBuf, BlindgateError> {
             .map(|d| d.as_nanos())
             .unwrap_or(0);
         let candidate = root_path.join(format!(".blindgate-trace-{pid}-{n}-{nanos}"));
-        match fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(0o600)
-            .open(&candidate)
+        let mut options = fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
         {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        match options.open(&candidate) {
             Ok(_file) => return Ok(candidate),
             Err(err) if err.kind() == io::ErrorKind::AlreadyExists => {
                 last_err = Some(err);
@@ -215,6 +217,7 @@ fn create_trace_file(root_path: &Path) -> Result<PathBuf, BlindgateError> {
 /// shutil.which answers None for it. A candidate that is not
 /// executable and a directory named strace both miss, as they
 /// miss for the Python.
+#[cfg(unix)]
 fn which_strace() -> Option<PathBuf> {
     let path_var = match env::var_os("PATH") {
         Some(value) if value.is_empty() => return None,
@@ -234,6 +237,16 @@ fn which_strace() -> Option<PathBuf> {
     None
 }
 
+/// Find strace on a platform that carries none.
+///
+/// No strace stands on this platform, so the search answers
+/// None and a traced run refuses with the standing wording,
+/// while the log file reading works in full.
+#[cfg(not(unix))]
+fn which_strace() -> Option<PathBuf> {
+    None
+}
+
 /// Judge a candidate the way os.access judges execute access.
 ///
 /// A candidate is accepted when it is not a directory and its
@@ -248,6 +261,7 @@ fn which_strace() -> Option<PathBuf> {
 /// mode bits, so a candidate whose access rests on one is
 /// judged by its bits alone. When the process status cannot
 /// be read, the check falls back to any standing execute bit.
+#[cfg(unix)]
 fn is_executable_candidate(path: &Path) -> bool {
     use std::os::unix::fs::MetadataExt;
     use std::os::unix::fs::PermissionsExt;
@@ -281,6 +295,7 @@ fn is_executable_candidate(path: &Path) -> bool {
 /// effective user and group stand second on their lines.
 /// A status that cannot be read or parsed answers None and
 /// the caller falls back as its own comment states.
+#[cfg(unix)]
 fn effective_ids() -> Option<(u32, u32, Vec<u32>)> {
     let status = fs::read_to_string("/proc/self/status").ok()?;
     let mut uid = None;
@@ -593,6 +608,7 @@ mod tests {
     static PATH_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     #[test]
+    #[cfg(unix)]
     fn the_strace_lookup_mirrors_shutil_which_on_the_probed_shapes() {
         use std::os::unix::fs::PermissionsExt;
         let _guard = PATH_LOCK
@@ -630,7 +646,8 @@ mod tests {
         // the entry therefore refuses that strace is missing.
         env::set_var("PATH", "");
         assert_eq!(which_strace(), None, "an empty PATH performs no lookup");
-        let err = run_traced(&[], Path::new("/")).expect_err("the entry refuses");
+        let err = run_traced(&[std::ffi::OsString::from("true")], Path::new("/"))
+            .expect_err("the entry refuses");
         assert_eq!(
             err.message(),
             "strace is not available on this machine, so no read set can be captured"
@@ -720,6 +737,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)]
     fn the_file_entries_read_and_name_the_normalized_path() {
         let pid = std::process::id();
         let root = Path::new("/");
