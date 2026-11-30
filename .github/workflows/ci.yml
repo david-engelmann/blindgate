@@ -18,3 +18,20 @@ jobs:
         run: cargo fmt --check
       - name: Run the linter
         run: cargo clippy --offline --all-targets
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the Rust port
+        run: cargo build
+      - name: Run the Rust port tests
+        run: cargo test
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the Rust port
+        run: cargo build
+      - name: Run the Rust port tests
+        run: cargo test

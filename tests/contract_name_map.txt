@@ -456,3 +456,17 @@ test_a_carried_spelling_still_reads rust-test tests/slice26.rs
 test_a_hyphen_underscore_suffix_still_refuses_as_today rust-test tests/slice26.rs
 test_a_quotation_mark_still_ends_a_spelling rust-test tests/slice26.rs
 test_the_bare_mark_still_reads_as_no_tag rust-test tests/slice26.rs
+test_the_version_long_flag_answers rust-test tests/slice27.rs
+test_the_version_short_flag_answers rust-test tests/slice27.rs
+test_the_version_prefix_answers rust-test tests/slice27.rs
+test_the_version_with_a_value_refuses rust-test tests/slice27.rs
+test_the_version_answers_behind_an_unknown rust-test tests/slice27.rs
+test_an_ambiguity_ahead_of_the_version_refuses rust-test tests/slice27.rs
+test_the_c_spelling_is_ambiguous rust-test tests/slice27.rs
+test_the_check_and_config_prefixes_resolve rust-test tests/slice27.rs
+test_check_exits_zero_on_a_proven_run rust-test tests/slice27.rs
+test_check_exits_one_on_an_unproven_run rust-test tests/slice27.rs
+test_check_exits_one_on_an_empty_read_set rust-test tests/slice27.rs
+test_without_check_an_unproven_run_exits_zero rust-test tests/slice27.rs
+test_check_keeps_a_refusal_at_two rust-test tests/slice27.rs
+test_the_log_file_reading_stands_whole rust-test tests/slice27.rs
