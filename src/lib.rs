@@ -23,12 +23,13 @@
 //! those documents into checks and job ids, the judgements in
 //! `analysis` pair checks with read sets and decide verdicts,
 //! and the renderings in `report` produce the report and the
-//! blindgate-evidence/1 document. The command line stands
+//! blindgate-evidence/1 document. The static texts in `completions` are the shell completion scripts the binary shell's completions door prints. The command line stands
 //! in the binary shell since PORT5, composing this library
 //! whole, and the Python package it replaces is retired.
 
 pub mod analysis;
 pub mod classify;
+pub mod completions;
 pub mod config;
 pub mod entries;
 pub mod errors;

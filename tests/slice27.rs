@@ -149,7 +149,7 @@ fn test_the_c_spelling_is_ambiguous() {
     let (code, _, stderr) = run(&dir, &["--c".to_string()]);
     assert_eq!(code, 2);
     assert!(
-        stderr.contains("ambiguous option: --c could match --config, --check"),
+        stderr.contains("ambiguous option: --c could match --config, --check, --completions"),
         "the refusal names both matches, got {stderr}"
     );
 }
@@ -165,7 +165,7 @@ fn test_the_check_and_config_prefixes_resolve() {
     );
     let mut co_args = analysis_args(&dir, &[]);
     co_args[3] = dir.join("blindgate.yml").display().to_string();
-    co_args[2] = "--co".to_string();
+    co_args[2] = "--con".to_string();
     let (code, stdout, _) = run(&dir, &co_args);
     assert_eq!(code, 0);
     assert!(

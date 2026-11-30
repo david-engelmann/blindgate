@@ -74,14 +74,14 @@ include!("repr_table.rs");
 /// The text stands verbatim from the probe record as
 /// slice 27 amends it, two lines, 164 bytes with both
 /// newlines, which the unit tests in this file pin.
-const USAGE: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--check] [--root ROOT]\n";
+const USAGE: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--check] [--root ROOT] [--completions SHELL]\n";
 
 /// The help text, printed to stdout with exit 0.
 ///
 /// The text stands verbatim from the probe record as
 /// slice 27 amends it, the usage block and then the
-/// description and the options listing, 997 bytes whole.
-const HELP: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--check] [--root ROOT]\n\nIt traces what a gate actually opened while it ran and diffs that against the\nsurface the gate claims to certify.\n\noptions:\n  -h, --help            show this help message and exit\n  -V, --version         print the version and exit\n  --workflow WORKFLOW   GitHub Actions workflow file\n  --config CONFIG       config file declaring the checks\n  --trace TRACE         an existing strace openat log to analyse\n  --trace-for JOB=PATH  a per job strace log that overrides the config trace\n                        for that job, repeatable\n  --run ...             a command to run under strace and analyse\n  --json                render the report as JSON\n  --check               exit 1 when a check is unproven or empty\n  --root ROOT           repo root the read set is scoped to, defaults to the\n                        working directory\n";
+/// description and the options listing, 1084 bytes whole.
+const HELP: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--check] [--root ROOT] [--completions SHELL]\n\nIt traces what a gate actually opened while it ran and diffs that against the\nsurface the gate claims to certify.\n\noptions:\n  -h, --help            show this help message and exit\n  -V, --version         print the version and exit\n  --completions SHELL   print a shell completion script and exit\n  --workflow WORKFLOW   GitHub Actions workflow file\n  --config CONFIG       config file declaring the checks\n  --trace TRACE         an existing strace openat log to analyse\n  --trace-for JOB=PATH  a per job strace log that overrides the config trace\n                        for that job, repeatable\n  --run ...             a command to run under strace and analyse\n  --json                render the report as JSON\n  --check               exit 1 when a check is unproven or empty\n  --root ROOT           repo root the read set is scoped to, defaults to the\n                        working directory\n";
 
 /// The first placeholder character of the byte scheme.
 ///
@@ -548,6 +548,7 @@ enum Long {
     Root,
     Version,
     Check,
+    Completions,
 }
 
 /// The long flags in the parser's declaration order.
@@ -555,7 +556,7 @@ enum Long {
 /// The help flag stands first because argparse adds it
 /// ahead of the declared flags, and the ambiguity wordings
 /// name their matches in this order.
-const LONGS: [(&str, Long); 10] = [
+const LONGS: [(&str, Long); 11] = [
     ("help", Long::Help),
     ("workflow", Long::Workflow),
     ("config", Long::Config),
@@ -566,6 +567,7 @@ const LONGS: [(&str, Long); 10] = [
     ("root", Long::Root),
     ("version", Long::Version),
     ("check", Long::Check),
+    ("completions", Long::Completions),
 ];
 
 /// The long name of one flag, as the parser spells it.
@@ -711,6 +713,8 @@ enum ScanOutcome {
     Help,
     /// The version line prints and the process exits 0.
     Version,
+    /// A shell completion script prints and the process exits 0.
+    Completions(&'static str),
     /// An argparse refusal line, printed behind the usage.
     Refusal(String),
 }
@@ -897,6 +901,32 @@ fn scan(tokens: &[Vec<u8>]) -> ScanOutcome {
                     scan.check = true;
                     index += 1;
                     continue;
+                }
+                Resolution::One(Long::Completions) => {
+                    let value = match &explicit {
+                        Some(value) => value.clone(),
+                        None => match tokens.get(index + 1) {
+                            Some(next) if is_value_like(next) => next.clone(),
+                            _ => {
+                                return ScanOutcome::Refusal(
+                                    "argument --completions: expected one argument".to_string(),
+                                );
+                            }
+                        },
+                    };
+                    let word = decode_word(&value);
+                    match word.text.as_str() {
+                        "bash" => return ScanOutcome::Completions("bash"),
+                        "zsh" => return ScanOutcome::Completions("zsh"),
+                        "fish" => return ScanOutcome::Completions("fish"),
+                        "powershell" => return ScanOutcome::Completions("powershell"),
+                        _ => {
+                            return ScanOutcome::Refusal(format!(
+                                "argument --completions: invalid choice: {} (choose from 'bash', 'zsh', 'fish', 'powershell')",
+                                word.repr_spelling()
+                            ));
+                        }
+                    }
                 }
                 Resolution::One(Long::Run) => {
                     match &explicit {
@@ -1493,6 +1523,12 @@ fn main() -> ExitCode {
             let _ = std::io::stdout().write_all(line.as_bytes());
             ExitCode::SUCCESS
         }
+        ScanOutcome::Completions(shell) => {
+            let script = blindgate::completions::script(shell)
+                .expect("the completions door's shells carry their scripts");
+            let _ = std::io::stdout().write_all(script.as_bytes());
+            ExitCode::SUCCESS
+        }
         ScanOutcome::Refusal(line) => {
             let _ = std::io::stderr().write_all(&argparse_refusal(&line));
             ExitCode::from(2)
@@ -1520,8 +1556,8 @@ mod tests {
 
     #[test]
     fn usage_and_help_stand_verbatim() {
-        assert_eq!(USAGE.len(), 164);
-        assert_eq!(HELP.len(), 997);
+        assert_eq!(USAGE.len(), 186);
+        assert_eq!(HELP.len(), 1084);
         assert!(HELP.starts_with(USAGE));
         assert!(HELP.contains("defaults to the\n                        working directory\n"));
     }
