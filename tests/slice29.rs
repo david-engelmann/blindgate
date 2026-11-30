@@ -70,7 +70,12 @@ fn names_flag(script: &str, flag: &str) -> bool {
         script[at + spelled.len()..]
             .chars()
             .next()
-            .is_some_and(|next| matches!(next, ' ' | '\n' | '[' | ':' | '=' | '"' | '\'' | ')' | ';' | ','))
+            .is_some_and(|next| {
+                matches!(
+                    next,
+                    ' ' | '\n' | '[' | ':' | '=' | '"' | '\'' | ')' | ';' | ','
+                )
+            })
     })
 }
 
@@ -271,13 +276,19 @@ fn test_the_con_and_comp_prefixes_resolve() {
             &root,
         ],
     );
-    assert_eq!(code, 0, "the con prefix resolves to config, stderr {stderr}");
+    assert_eq!(
+        code, 0,
+        "the con prefix resolves to config, stderr {stderr}"
+    );
     assert!(
         stdout.contains("proven"),
         "the report prints, stdout {stdout}"
     );
     let (code, stdout, stderr) = run(&dir, &["--comp", "bash"]);
-    assert_eq!(code, 0, "the comp prefix resolves to completions, stderr {stderr}");
+    assert_eq!(
+        code, 0,
+        "the comp prefix resolves to completions, stderr {stderr}"
+    );
     assert!(
         stdout.contains("complete -F"),
         "the bash script prints, stdout {stdout}"
@@ -303,10 +314,7 @@ fn test_the_help_names_the_completions_flag() {
 
 #[test]
 fn test_a_completions_token_inside_the_run_remainder_is_a_command_word() {
-    let dir = stand(&[
-        ("workflow.yml", WORKFLOW),
-        ("bad.yml", CONFIG_UNKNOWN_JOB),
-    ]);
+    let dir = stand(&[("workflow.yml", WORKFLOW), ("bad.yml", CONFIG_UNKNOWN_JOB)]);
     let (code, stdout, stderr) = run(
         &dir,
         &[
