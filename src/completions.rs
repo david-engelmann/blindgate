@@ -30,7 +30,7 @@ _blindgate() {
     fi
     case \"$prev\" in
         --workflow|--config|--trace|--trace-for|--root)
-            COMPREPLY=( $(compgen -f -- \"$cur\") )
+            mapfile -t COMPREPLY < <(compgen -f -- \"$cur\")
             return 0
             ;;
         --completions)
@@ -42,7 +42,7 @@ _blindgate() {
         COMPREPLY=( $(compgen -W \"--help --workflow --config --trace --trace-for --run --json --root --version --check --completions\" -- \"$cur\") )
         return 0
     fi
-    COMPREPLY=( $(compgen -f -- \"$cur\") )
+    mapfile -t COMPREPLY < <(compgen -f -- \"$cur\")
     return 0
 }
 complete -F _blindgate blindgate
@@ -51,6 +51,11 @@ complete -F _blindgate blindgate
 const ZSH: &str = "\
 #compdef blindgate
 
+_blindgate_trace_for() {
+    compset -P '*='
+    _files
+}
+
 _blindgate() {
     _arguments \\
         '(-h --help)'{-h,--help}'[show this help message and exit]' \\
@@ -58,7 +63,7 @@ _blindgate() {
         '--workflow[GitHub Actions workflow file]:workflow file:_files' \\
         '--config[config file declaring the checks]:config file:_files' \\
         '--trace[an existing strace openat log to analyse]:trace file:_files' \\
-        '--trace-for[a per job strace log that overrides the config trace]:job path:_files' \\
+        '--trace-for[a per job strace log that overrides the config trace]:job path:_blindgate_trace_for' \\
         '--run[a command to run under strace and analyse]:command:_command_names' \\
         '--json[render the report as JSON]' \\
         '--check[exit 1 when a check is unproven or empty]' \\
@@ -108,6 +113,13 @@ Register-ArgumentCompleter -CommandName blindgate -ScriptBlock {
             Where-Object { $_ -like \"$wordToComplete*\" } |
             ForEach-Object {
                 [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)
+            }
+        return
+    }
+    if ($previous -and $previous.Extent.Text -in @('--workflow', '--config', '--trace', '--trace-for', '--root')) {
+        Get-ChildItem -Path \"$wordToComplete*\" -ErrorAction SilentlyContinue |
+            ForEach-Object {
+                [System.Management.Automation.CompletionResult]::new($_.FullName, $_.Name, 'ParameterValue', $_.FullName)
             }
         return
     }
