@@ -1582,3 +1582,5 @@ Build amendment the eleventh to slice 27. The conformance wording comparisons fo
 Build amendment the twelfth to slice 27. The ninth amendment's folds also govern the conformance runner's remaining wording comparisons, the stated template check in the file error wording cases and the recorded prefix check in the refusal runner, which read constructed paths the same way.
 
 Build amendment the thirteenth to slice 27. The conformance config runner stands its one symlinked directory case skipped with a printed note off Unix, where the setup builder stands no symlink, the same standing the CLI battery gives its symlinked root case.
+
+Build amendment the fourteenth to slice 27. The conformance config runner also stands its absolute trace path case skipped with a printed note on Windows, where the port anchors a slash spelled absolute path to the current drive and the recording stands it as spelled.

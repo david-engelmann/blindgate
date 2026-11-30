@@ -1661,6 +1661,24 @@ fn case_carries_symlink(case: &Json) -> bool {
         .unwrap_or(false)
 }
 
+/// Whether a case records a trace path spelled absolute.
+///
+/// The recorded spelling is the slash domain's absolute
+/// form, and on Windows the port anchors such a path to
+/// the current drive instead of standing it as spelled.
+fn case_records_absolute_trace_path(case: &Json) -> bool {
+    case.get("expected_checks")
+        .map(|checks| {
+            checks.as_list().iter().any(|check| {
+                check
+                    .get("trace_path")
+                    .map(|path| path.as_text().starts_with('/'))
+                    .unwrap_or(false)
+            })
+        })
+        .unwrap_or(false)
+}
+
 #[test]
 fn port_config_cases_match_the_python_record() {
     let cases = cases_of_kind4("config");
@@ -1668,9 +1686,11 @@ fn port_config_cases_match_the_python_record() {
     for case in &cases {
         let name = case.get("name").unwrap().as_text().to_string();
         if !cfg!(unix) && case_carries_symlink(case) {
-            eprintln!(
-                "case {name} stands skipped off Unix, its fixtures stand through a symlink"
-            );
+            eprintln!("case {name} stands skipped off Unix, its fixtures stand through a symlink");
+            continue;
+        }
+        if cfg!(windows) && case_records_absolute_trace_path(case) {
+            eprintln!("case {name} stands skipped on Windows, its trace path stands spelled absolute");
             continue;
         }
         let base = stand4(case);
