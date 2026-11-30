@@ -1670,9 +1670,9 @@ fn case_records_absolute_trace_path(case: &Json) -> bool {
     let Some(checks) = case.get("expected_checks") else {
         return false;
     };
-    checks.as_list().iter().any(|check| {
-        matches!(check.get("trace_path"), Some(Json::Text(text)) if text.starts_with('/'))
-    })
+    checks.as_list().iter().any(
+        |check| matches!(check.get("trace_path"), Some(Json::Text(text)) if text.starts_with('/')),
+    )
 }
 
 #[test]
