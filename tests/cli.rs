@@ -114,6 +114,41 @@ fn decode_base64(spelled: &str) -> Vec<u8> {
 /// platform whose fixture helper cannot create the link
 /// cannot stand that case, so the runner names it and
 /// passes it by there.
+/// Whether a case's fixture file names carry raw bytes.
+///
+/// Two recorded cases name a trace file with a byte no
+/// text encoding holds, and a platform whose filesystem
+/// takes only encoded names cannot stand those files, so
+/// the runner names the case and passes it by there.
+fn case_carries_byte_names(case: &Value) -> bool {
+    match field(case, "files") {
+        Some(Value::Map(files)) => files.keys().any(|rel| {
+            rel.strip_prefix("b64:")
+                .is_some_and(|encoded| {
+                    std::str::from_utf8(&decode_base64(encoded)).is_err()
+                })
+        }),
+        _ => false,
+    }
+}
+
+/// Whether a case's argv words carry raw bytes.
+///
+/// The raw byte cases spell a byte no text encoding
+/// holds inside an argument word, and a platform whose
+/// process arguments are text cannot pass those words,
+/// so the runner names the case and passes it by there.
+fn case_carries_byte_words(case: &Value) -> bool {
+    match field(case, "argv") {
+        Some(Value::List(words)) => words.iter().any(|word| {
+            field(word, "b64").is_some_and(|encoded| {
+                std::str::from_utf8(&decode_base64(text(encoded))).is_err()
+            })
+        }),
+        _ => false,
+    }
+}
+
 fn case_carries_symlinks(case: &Value) -> bool {
     matches!(field(case, "symlinks"), Some(Value::Map(links)) if !links.is_empty())
 }
@@ -227,9 +262,20 @@ fn fold_path_spellings(bytes: &[u8], base: &Path) -> Vec<u8> {
     }
     let out = replace_all(bytes, &doubled, b"{DIR}");
     let out = replace_all(&out, &single, b"{DIR}");
-    out.iter()
-        .map(|byte| if *byte == b'\\' { b'/' } else { *byte })
-        .collect()
+    let mut folded = Vec::with_capacity(out.len());
+    let mut in_run = false;
+    for byte in &out {
+        if *byte == b'\\' {
+            if !in_run {
+                folded.push(b'/');
+            }
+            in_run = true;
+        } else {
+            folded.push(*byte);
+            in_run = false;
+        }
+    }
+    folded
 }
 
 /// The argv words of one case, with the case directory in.
@@ -340,6 +386,18 @@ fn cli_battery() {
         if family == "run" && capture_state == "live" && !live_capture_possible {
             eprintln!(
                 "case {index} ({name}) stands skipped, no strace capture can be written here"
+            );
+            continue;
+        }
+        if !cfg!(target_os = "linux") && case_carries_byte_names(case) {
+            eprintln!(
+                "case {index} ({name}) stands skipped, its byte named fixtures cannot stand here"
+            );
+            continue;
+        }
+        if cfg!(windows) && case_carries_byte_words(case) {
+            eprintln!(
+                "case {index} ({name}) stands skipped, its byte carrying words cannot be passed here"
             );
             continue;
         }
