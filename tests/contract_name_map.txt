@@ -485,3 +485,8 @@ test_the_co_spelling_names_config_and_completions rust-test tests/slice29.rs
 test_the_con_and_comp_prefixes_resolve rust-test tests/slice29.rs
 test_the_help_names_the_completions_flag rust-test tests/slice29.rs
 test_a_completions_token_inside_the_run_remainder_is_a_command_word rust-test tests/slice29.rs
+test_the_changelog_names_the_sixteenth_release rust-test tests/slice30.rs
+test_the_changelog_names_the_seventeenth_release rust-test tests/slice30.rs
+test_the_changelog_names_the_eighteenth_release rust-test tests/slice30.rs
+test_the_ci_carries_a_cargo_deny_job rust-test tests/slice30.rs
+test_the_release_matrix_carries_the_windows_target rust-test tests/slice30.rs

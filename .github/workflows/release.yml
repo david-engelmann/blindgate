@@ -143,6 +143,9 @@ jobs:
           - os: macos-latest
             target: x86_64-apple-darwin
             archive: tar.gz
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            archive: zip
     steps:
       - uses: actions/checkout@v4
         with:
@@ -265,6 +268,7 @@ jobs:
         with:
           subject-path: |
             release-assets/*.tar.gz
+            release-assets/*.zip
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.resolve.outputs.tag }}
