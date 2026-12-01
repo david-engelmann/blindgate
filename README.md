@@ -35,44 +35,19 @@
 
 <p align="center"><sub>Every terminal line above comes from running the blindgate release binary against examples/.</sub></p>
 
-## What this is
+## Run it in 30 seconds
 
-Blindgate captures what a CI job actually opened at the filesystem and process level and pairs that read set with the surface the check claims to cover. A gate whose read set never touches its surface is reported as unproven, with the trace attached, and an empty read set is named outright. It is used by handing it a workflow file, a config that declares each check and the surface it claims, and either a trace recorded earlier or a command to run under strace. The boundary with its siblings is one sentence. Deadgate asks whether it ran, finaltree asks what it ran on, blindgate asks what it read.
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/david-engelmann/blindgate/main/docs/media/how-it-works-dark.svg">
-    <img src="https://raw.githubusercontent.com/david-engelmann/blindgate/main/docs/media/how-it-works-light.svg" alt="How blindgate reconstructs syscall read sets" width="900">
-  </picture>
-</p>
-
-## Install
-
-Install from source with Cargo (Rust 1.87 or newer) or via `cargo-binstall` and the checksum-verifying installer script on Linux and macOS (`x86_64` and `aarch64`) for releases carrying prebuilt archives (`v0.15.0` once release archives are attached and `v0.16.0` onward).
-
-```sh
-cargo install --git https://github.com/david-engelmann/blindgate --locked
-```
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/david-engelmann/blindgate/main/install.sh | sh
-export PATH="$HOME/.local/bin:$PATH"
-cargo binstall --git https://github.com/david-engelmann/blindgate blindgate
-```
-
-From a checkout of this repo, `cargo build --release --locked` leaves the release binary at `target/release/blindgate`.
-
-## Quickstart
-
-Clone this repository to run `blindgate` over the synthetic `examples/` inputs (`examples/trace.log` against the two checks declared in `examples/blindgate.yml`, scoped canonically to `examples/`).
+Clone the repo, install the prebuilt release binary, and point it at the synthetic inputs in `examples/` (a workflow with two jobs, a config naming the surface each check claims, and one recorded `strace -f` log).
 
 ```sh
 git clone https://github.com/david-engelmann/blindgate.git
 cd blindgate
+curl -fsSL https://raw.githubusercontent.com/david-engelmann/blindgate/main/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
 blindgate --workflow examples/workflow.yml --config examples/blindgate.yml --trace examples/trace.log --root examples
 ```
 
-It prints the deterministic report standing in `examples/report.txt`, proving `unit tests` (`src/app.py`, `src/util.py`, `tests/test_app.py`) and convicting `docs check` as `unproven` (`claimed surface` `docs/*.md`, `reads in surface` `none`).
+The installer prints one `installed blindgate (v0.18.0, aarch64-apple-darwin) to ...` line on an Apple silicon Mac, and the last command prints the report below, byte for byte the same as `examples/report.txt`.
 
 ```
 blindgate report
@@ -108,19 +83,63 @@ reads in surface
     none
 ```
 
-Pass `--json` on any invocation to render the sorted-key JSON document (`examples/report.json`), `--trace-for JOB=PATH` to override the trace for a specific job, or `--run <command...>` on Linux to capture a live run under `strace`.
+`unit tests` is proven because its run read files under `src/` and `tests/`. `docs check` is unproven because its run read four files and none of them match `docs/*.md`. The report exits `0`. Add `--check` to exit `1` when any check is unproven or has an empty read set, which is how a CI job fails on it.
 
-## Recording Traces in CI
+```sh
+blindgate --check --workflow examples/workflow.yml --config examples/blindgate.yml --trace examples/trace.log --root examples > /dev/null; echo "exit $?"
+```
 
-Live capture (`--run`) requires Linux `strace`, whereas offline trace inspection (`--trace` and `--trace-for`) runs on both Linux and macOS. When recording a trace file inside a Linux CI job for offline analysis, pass `-f` and the full descriptor and process syscall set so child processes and relative `openat` descriptors resolve accurately.
+```
+exit 1
+```
+
+Pass `--json` for the sorted-key JSON document (`examples/report.json`), `--trace-for JOB=PATH` to give one job its own trace, or `--run <command...>` on Linux to capture a live run under `strace`. A `trace` field on each check in the config does the same from the file, as `examples/per-job/` shows.
+
+## What it covers
+
+Blindgate captures what a CI job actually opened and pairs that read set with the surface the check claims to cover. A gate whose read set never touches its surface is reported as unproven, and an empty read set is named outright. The boundary with its siblings is one sentence. Deadgate asks whether it ran, finaltree asks what it ran on, blindgate asks what it read.
+
+| Area | In scope | Out of scope |
+| --- | --- | --- |
+| Inputs | A GitHub Actions workflow file, a YAML or JSON config naming each check, its job and its claimed surface, and a Linux `strace` log or a live `--run` command | Other CI systems' workflow formats and other tracers' log formats |
+| What counts as a read | Successful `O_RDONLY` or `O_RDWR` opens that resolve inside `--root`, followed across forked processes, relative `openat` descriptors, `chdir` and symlinks | Failed syscalls, `O_PATH` and `O_DIRECTORY` metadata opens, and paths written outside `--root`, which are dropped |
+| Symlink escapes | Reads that start inside `--root` and resolve outside it are listed as `outside_reads` | Escaped reads never satisfy a claimed surface |
+| Surfaces | Glob patterns (`*`, `?`, `[...]`) and directory prefixes, matched case-sensitively | Judging whether the check did anything useful with a file it read |
+| Verdicts | `proven`, `unproven`, `empty read set`, rendered as text or JSON, and as `blindgate-evidence/1` through the library | Whether the check ran at all (deadgate) or on which tree (finaltree) |
+| Platforms | Offline analysis of recorded traces (`--trace`, `--trace-for`) on Linux, macOS and Windows | Live capture (`--run`) anywhere but Linux with `strace` on `PATH` |
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/david-engelmann/blindgate/main/docs/media/how-it-works-dark.svg">
+    <img src="https://raw.githubusercontent.com/david-engelmann/blindgate/main/docs/media/how-it-works-light.svg" alt="How blindgate reconstructs syscall read sets" width="900">
+  </picture>
+</p>
+
+## Install
+
+Releases from `v0.15.0` on carry prebuilt archives for Linux and macOS on `x86_64` and `aarch64`. The installer used above downloads the archive for the latest release, checks its SHA-256 digest, and installs `blindgate` into `$HOME/.local/bin`. Set `BLINDGATE_INSTALL_DIR` to install somewhere else or `BLINDGATE_VERSION` to pin a tag.
+
+To build from source instead, use Cargo with Rust 1.87 or newer.
+
+```sh
+cargo install --git https://github.com/david-engelmann/blindgate --locked
+```
+
+From a checkout of this repo, `cargo build --release --locked` leaves the binary at `target/release/blindgate`.
+
+## Recording traces in CI
+
+When you record a trace yourself inside a Linux CI job for offline analysis, pass `-f` and the full descriptor and process syscall set so child processes and relative `openat` descriptors resolve.
 
 ```sh
 strace -f -e trace=open,openat,openat2,chdir,fchdir,close,close_range,dup,dup2,dup3,fcntl,clone,fork,vfork,clone3,execve,execveat -o trace.log -- pytest -q
 ```
 
-## Benchmarks and Verification
+`examples/github-actions-blindgate.yml` is a complete single-job workflow that records a `pytest` run this way and checks that the run read its claimed surface, and the [Operator Guide](https://github.com/david-engelmann/blindgate/blob/main/docs/GUIDE.md) walks through it. `blindgate --completions bash` (or `zsh`, `fish`, `powershell`) prints a shell completion script.
 
-Run the full local gate (matching Linux CI).
+## Verification
+
+The Linux CI job runs the test suite, the format check and the linter. The macOS and Windows jobs build and run the tests. To run the same checks locally, plus a packaging check, use these commands.
 
 ```sh
 cargo test --locked
@@ -128,13 +147,6 @@ cargo fmt --check
 cargo clippy --offline --all-targets
 cargo package --locked
 ```
-
-Measured with the `--release` binary on synthetic multi-process `strace` logs.
-
-| Workload | Input shape | Mean elapsed | Throughput |
-| --- | --- | --- | --- |
-| `examples/` surface audit | `2` workflow jobs, `examples/trace.log`, canonical `--root` scoping | `40.0 ms` | Instant CLI check |
-| `20k`-syscall `strace -f` log | `20,000` `openat`/`close`/`clone` lines (`841 KB`) across `8` PIDs and `50` files | `1.81 s` | `11,040 syscalls/s` (including OS `canonicalize`) |
 
 ## The Gate Truth Suite
 
@@ -148,20 +160,21 @@ Measured with the `--release` binary on synthetic multi-process `strace` logs.
 | Tool | Question answered | Primary evidence |
 | --- | --- | --- |
 | [deadgate](https://github.com/david-engelmann/deadgate) | Did the required check actually run? | Branch protection, workflow YAML, and job history |
-| [finaltree](https://github.com/david-engelmann/finaltree) | What tree did CI actually evaluate? | Commit and tree lineage across merge queues |
+| [finaltree](https://github.com/david-engelmann/finaltree) | What exact tree did the gate run on? | Working-tree SHA-256 fingerprint bound to stamped logs |
 | [blindgate](https://github.com/david-engelmann/blindgate) | What files did the gate actually read? | Linux `strace` descriptor and path reconstruction |
-| [ostensible](https://github.com/david-engelmann/ostensible) | Can the test actually fail? | Static tautology scan and 4-family `pytest` mutants |
-| [canaryfield](https://github.com/david-engelmann/canaryfield) | Does the harness catch planted defects? | 200+ seeded Python defect classes across real gates |
-| [greenharvest](https://github.com/david-engelmann/greenharvest) | Which tests earn their CI runtime? | Marginal defect-catch value per second of execution |
+| [ostensible](https://github.com/david-engelmann/ostensible) | Can the test actually fail? | Static tautology scan and `pytest` mutations |
+| [canaryfield](https://github.com/david-engelmann/canaryfield) | Does the harness catch planted defects? | Seeded defect classes scored across real gates |
+| [greenharvest](https://github.com/david-engelmann/greenharvest) | Which tests earn their CI runtime? | Exact rational value ranking and reversible quarantine |
 
 ## Documentation
 
 | If you want to... | Read |
 | --- | --- |
 | Browse the searchable handbook with diagrams | [Published documentation](https://david-engelmann.github.io/blindgate/) |
-| Install, configure CI workflows, and run day-two operations | [Operator Guide](https://github.com/david-engelmann/blindgate/blob/main/docs/GUIDE.md) |
+| Install, wire it into CI, and read every option and exit code | [Operator Guide](https://github.com/david-engelmann/blindgate/blob/main/docs/GUIDE.md) |
+| Run the inputs and reports behind the first run above | [Examples](https://github.com/david-engelmann/blindgate/tree/main/examples) |
 | Understand parser bounds, engine phases, and containment invariants | [Architecture](https://github.com/david-engelmann/blindgate/blob/main/docs/ARCHITECTURE.md) |
-| Integrate JSON or text schemas into downstream tooling | [Wire Formats](https://github.com/david-engelmann/blindgate/blob/main/docs/FORMATS.md) |
+| Integrate the text, JSON, or `blindgate-evidence/1` formats into other tools | [Wire Formats](https://github.com/david-engelmann/blindgate/blob/main/docs/FORMATS.md) |
 | Compare `blindgate` against existing linters, coverage, and mutators | [Comparison](https://github.com/david-engelmann/blindgate/blob/main/docs/COMPARISON.md) and [FAQ](https://github.com/david-engelmann/blindgate/blob/main/docs/FAQ.md) |
 | Review threat boundaries, vulnerability reporting, and contribution gates | [Security Policy](https://github.com/david-engelmann/blindgate/blob/main/SECURITY.md) and [Contributing](https://github.com/david-engelmann/blindgate/blob/main/CONTRIBUTING.md) |
 
