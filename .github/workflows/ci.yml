@@ -19,6 +19,15 @@ jobs:
       - name: Run the linter
         run: cargo clippy --offline --all-targets
 
+  deny:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run cargo deny check against deny.toml
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
+
   macos:
     runs-on: macos-latest
     steps:
