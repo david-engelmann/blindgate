@@ -47,7 +47,7 @@ export PATH="$HOME/.local/bin:$PATH"
 blindgate --workflow examples/workflow.yml --config examples/blindgate.yml --trace examples/trace.log --root examples
 ```
 
-The installer prints one `installed blindgate (v0.18.0, aarch64-apple-darwin) to ...` line on an Apple silicon Mac, and the last command prints the report below, byte for byte the same as `examples/report.txt`.
+The installer covers Linux and macOS. On Windows, build from source with the `cargo install` command under [Install](#install) and run the last command the same way. The installer prints one `installed blindgate (v0.18.0, aarch64-apple-darwin) to ...` line on an Apple silicon Mac, and the last command prints the report below, byte for byte the same as `examples/report.txt`.
 
 ```
 blindgate report
