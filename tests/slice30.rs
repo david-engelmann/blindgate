@@ -17,6 +17,10 @@ fn test_the_changelog_names_the_sixteenth_release() {
         changelog.contains("## 0.16.0 on 2026-11-30"),
         "the changelog names the sixteenth release"
     );
+    assert!(
+        changelog.contains("Complete slice 27"),
+        "the sixteenth entry names its slice"
+    );
 }
 
 #[test]
@@ -25,6 +29,10 @@ fn test_the_changelog_names_the_seventeenth_release() {
     assert!(
         changelog.contains("## 0.17.0 on 2026-11-30"),
         "the changelog names the seventeenth release"
+    );
+    assert!(
+        changelog.contains("Complete slice 28"),
+        "the seventeenth entry names its slice"
     );
 }
 
@@ -35,6 +43,17 @@ fn test_the_changelog_names_the_eighteenth_release() {
         changelog.contains("## 0.18.0 on 2026-11-30"),
         "the changelog names the eighteenth release"
     );
+    assert!(
+        changelog.contains("Complete slice 29"),
+        "the eighteenth entry names its slice"
+    );
+    let at = |heading: &str| changelog.find(heading).expect("the heading stands");
+    assert!(
+        at("## 0.18.0") < at("## 0.17.0")
+            && at("## 0.17.0") < at("## 0.16.0")
+            && at("## 0.16.0") < at("## 0.15.0"),
+        "the entries stand newest first"
+    );
 }
 
 #[test]
@@ -44,6 +63,14 @@ fn test_the_ci_carries_a_cargo_deny_job() {
         ci.contains("cargo deny check"),
         "the CI workflow carries a cargo deny job"
     );
+    assert!(
+        ci.contains("EmbarkStudios/cargo-deny-action"),
+        "the deny job runs the cargo deny action"
+    );
+    assert!(
+        ci.contains("command: check"),
+        "the deny job runs the check command"
+    );
 }
 
 #[test]
@@ -52,5 +79,16 @@ fn test_the_release_matrix_carries_the_windows_target() {
     assert!(
         release.contains("x86_64-pc-windows-msvc"),
         "the release matrix carries the windows target"
+    );
+    let at = release
+        .find("x86_64-pc-windows-msvc")
+        .expect("the windows target stands");
+    assert!(
+        release[at..].contains("archive: zip"),
+        "the windows entry carries the zip archive kind"
+    );
+    assert!(
+        release.contains("release-assets/*.zip"),
+        "the attestation names the zip archives"
     );
 }
