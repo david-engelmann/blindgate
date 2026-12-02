@@ -501,6 +501,148 @@
    "kind": "block_scalar_tab",
    "name": "a_tab_past_a_content_lines_first_non_space_character",
    "source": "S31-5"
+  },
+  {
+   "input": "k: |\n    \n  \tfoo\n",
+   "kind": "block_scalar_tab",
+   "name": "a_tabbed_first_content_line_short_of_a_wider_blank_line",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 31 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S31-3"
+  },
+  {
+   "input": "k: |\n      \n    \tfoo\n",
+   "kind": "block_scalar_tab",
+   "name": "a_tabbed_first_content_line_short_of_a_much_wider_blank_line",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 31 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S31-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\n\tfoo\n"
+      }
+     ]
+    ]
+   },
+   "input": "k: |\n    \n    \tfoo\n",
+   "kind": "block_scalar_tab",
+   "name": "a_tabbed_first_content_line_matching_a_wider_blank_line",
+   "source": "S31-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\n\tfoo\n"
+      }
+     ]
+    ]
+   },
+   "input": "k: |\n    \n      \tfoo\n",
+   "kind": "block_scalar_tab",
+   "name": "a_tabbed_first_content_line_passing_a_wider_blank_line",
+   "source": "S31-3"
+  },
+  {
+   "input": "k: |\n  \n      \n   \tfoo\n",
+   "kind": "block_scalar_tab",
+   "name": "a_tabbed_first_content_line_short_of_the_widest_of_two_blank_lines",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 31 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S31-3"
+  },
+  {
+   "input": "k: >\n    \n  \tfoo\n",
+   "kind": "block_scalar_tab",
+   "name": "a_tabbed_first_content_line_short_of_a_wider_blank_line_in_a_folded_block",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 31 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S31-3"
+  },
+  {
+   "input": "a:\n  k: |\n      \n    \tfoo\n",
+   "kind": "block_scalar_tab",
+   "name": "a_tabbed_first_content_line_short_of_a_wider_blank_line_in_a_nested_value",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 31 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S31-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "  \n\tfoo\n"
+      }
+     ]
+    ]
+   },
+   "input": "k: |2\n    \n  \tfoo\n",
+   "kind": "block_scalar_tab",
+   "name": "a_tabbed_first_content_line_under_an_indicator_past_a_wider_blank_line",
+   "source": "S31-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "a\n    \n\tb\n"
+      }
+     ]
+    ]
+   },
+   "input": "k: |\n  a\n      \n  \tb\n",
+   "kind": "block_scalar_tab",
+   "name": "a_tabbed_line_after_a_wide_blank_line_inside_a_block",
+   "source": "S31-3"
+  },
+  {
+   "input": "|\n\tfoo\n",
+   "kind": "block_scalar_tab",
+   "name": "a_tabbed_line_at_the_document_root_with_no_spaces_before_its_tab",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 31 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S31-3"
+  },
+  {
+   "expected_value": {
+    "t": "text",
+    "v": "\tfoo\n"
+   },
+   "input": "|\n \tfoo\n",
+   "kind": "block_scalar_tab",
+   "name": "a_tabbed_line_at_the_document_root_with_one_space_before_its_tab",
+   "source": "S31-3"
   }
  ],
  "generated_by": "tools/gen_slice31.py in this repo, run against PyYAML 6.0.1; regenerate by running it again, never by editing recordings by hand"

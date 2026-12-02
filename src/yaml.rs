@@ -1994,12 +1994,14 @@ impl Parser {
         }
         let mut block_indent: Option<usize> = digit.map(|d| parent_indent + d);
         let mut items: Vec<BlockLine> = Vec::new();
+        let mut lead_blank_max = 0usize;
         let mut at = self.pos;
         while at < phantom {
             let line = &self.lines[at];
             let blank = line.text.is_empty();
             if block_indent.is_none() {
                 if blank {
+                    lead_blank_max = lead_blank_max.max(line.indent);
                     items.push(BlockLine {
                         text: String::new(),
                         deep: false,
@@ -2012,6 +2014,15 @@ impl Parser {
                 if line.indent <= header_indent {
                     items.clear();
                     break;
+                }
+                // A first content line whose text begins
+                // with a tab and whose spaces fall short of
+                // the widest blank line standing before it
+                // stands before the block indentation the
+                // arbiter detects, so the reading refuses
+                // it in the standing words, under S31-3.
+                if line.text.starts_with('\t') && line.indent < lead_blank_max {
+                    return Err("the document is indented with a tab".to_string());
                 }
                 block_indent = Some(line.indent);
             }
