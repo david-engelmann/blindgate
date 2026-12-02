@@ -408,6 +408,72 @@
    ],
    "source": "S32-7",
    "trace": "100 openat2(AT_FDCWD, \"sub/inner.txt\", {flags=O_RDONLY, resolve=RESOLVE_NO_MAGICLINKS}, 24) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "sub/secret.txt"
+   ],
+   "kind": "openat2_resolve",
+   "name": "parent_step_after_a_symlink_component_settles_through_the_link",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/sub/deep/keep.txt",
+      "keep\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/secret.txt",
+      "sub secret\n"
+     ]
+    },
+    {
+     "write": [
+      "project/secret.txt",
+      "root secret\n"
+     ]
+    },
+    {
+     "symlink": [
+      "sub/deep",
+      "project/hop"
+     ]
+    }
+   ],
+   "source": "S32-3",
+   "trace": "100 openat2(AT_FDCWD, \"hop/../secret.txt\", {flags=O_RDONLY, resolve=RESOLVE_BENEATH}, 24) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [],
+   "kind": "openat2_resolve",
+   "name": "no_symlinks_read_landing_on_its_own_directory_names_no_file",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/src/app.py",
+      "print(1)\n"
+     ]
+    },
+    {
+     "write": [
+      "outside/secret.txt",
+      "outside\n"
+     ]
+    },
+    {
+     "symlink": [
+      "../outside",
+      "project/linkdir"
+     ]
+    }
+   ],
+   "source": "S32-5",
+   "trace": "100 openat2(AT_FDCWD, \"linkdir\", {flags=O_RDONLY|O_DIRECTORY, resolve=RESOLVE_NO_SYMLINKS}, 24) = 3\n100 openat2(3, \".\", {flags=O_RDONLY, resolve=RESOLVE_NO_SYMLINKS}, 24) = 4"
   }
  ],
  "generated_by": "the slice 32 obligations, authored from the contract text and the kernel probes and strace 6.8 captures taken on this machine at the round's scoping, no implementation read for the expected answers; regenerate with tools/gen_slice32.py, never by editing recordings by hand"

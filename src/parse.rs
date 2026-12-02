@@ -1036,11 +1036,12 @@ fn join_beneath(
 /// RESOLVE_IN_ROOT, an absolute spelling reading as standing
 /// under the base there, and where neither stands the
 /// settlement is the lexical settlement the standing reading
-/// makes. The landing resolves by the bounded walk, or
-/// stands as the settlement itself where RESOLVE_NO_SYMLINKS
-/// stands, the recorded success stating that no symlink
-/// stood in the traversal. Returns the settled absolute
-/// spelling and the landing it resolves to.
+/// makes. The landing resolves by the bounded walk over
+/// the spelling's own components in the order they stand,
+/// or stands as the settlement itself where
+/// RESOLVE_NO_SYMLINKS stands, the recorded success stating
+/// that no symlink stood in the traversal. Returns the
+/// settled absolute spelling and the landing it resolves to.
 fn modelled_landing(raw_path: &str, base: &str, rules: ResolveRules) -> (String, String) {
     let spelled = if rules.in_root {
         let rest = raw_path.strip_prefix('/').unwrap_or(raw_path);
@@ -1054,6 +1055,17 @@ fn modelled_landing(raw_path: &str, base: &str, rules: ResolveRules) -> (String,
     };
     let resolved = if rules.no_symlinks {
         spelled.clone()
+    } else if rules.beneath || rules.in_root {
+        // The landing comes from the bounded walk over the
+        // spelling's own components, in the order they stand,
+        // so a parent step applies to the directory the
+        // components standing before it settle in, the link
+        // it follows included. The settled spelling above
+        // serves the scoping alone.
+        let boundary = normpath(base);
+        let mut seen: HashMap<String, Option<String>> = HashMap::new();
+        let (walked, _) = join_beneath(&boundary, &boundary, raw_path, &mut seen);
+        normpath(&walked)
     } else {
         realpath_beneath(&spelled, base)
     };
@@ -1079,7 +1091,16 @@ fn modelled_scoped(
     base: &str,
     rules: ResolveRules,
 ) -> (Option<String>, Option<String>) {
-    if resolved == root || resolved == realpath(base) {
+    // The base the landing stands compared against stands in
+    // the landing's own domain, the lexical base where
+    // RESOLVE_NO_SYMLINKS recorded one and the resolved base
+    // where a symlink following rule stands.
+    let base_landing = if rules.no_symlinks {
+        normpath(base)
+    } else {
+        realpath(base)
+    };
+    if resolved == root || resolved == base_landing {
         return (None, None);
     }
     if let Some(relative) = relative_to(resolved, root) {
@@ -2395,8 +2416,12 @@ fn judge_open_call(
                 Some((_, resolved)) => resolved.clone(),
                 None => realpath(&posix_join(&base, &raw_path)),
             };
+            let base_landing = match &landing {
+                Some(_) if rules.no_symlinks => normpath(&base),
+                _ => realpath(&base),
+            };
             if resolved != root_path
-                && resolved != realpath(&base)
+                && resolved != base_landing
                 && relative_to(&resolved, root_path).is_none()
             {
                 outside.insert(resolved);

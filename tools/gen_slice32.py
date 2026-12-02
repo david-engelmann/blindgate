@@ -242,6 +242,24 @@ CASES = [
      "root": "project",
      "trace": "100 openat2(AT_FDCWD, \"sub/inner.txt\", {flags=O_RDONLY, resolve=RESOLVE_NO_MAGICLINKS}, 24) = 3",
      "expected_reads": ["sub/inner.txt"], "expected_outside": []},
+    {"name": "parent_step_after_a_symlink_component_settles_through_the_link",
+     "kind": "openat2_resolve", "source": "S32-3",
+     "setup": [write("project/sub/deep/keep.txt", "keep\n"),
+               write("project/sub/secret.txt", "sub secret\n"),
+               write("project/secret.txt", "root secret\n"),
+               symlink("sub/deep", "project/hop")],
+     "root": "project",
+     "trace": "100 openat2(AT_FDCWD, \"hop/../secret.txt\", {flags=O_RDONLY, resolve=RESOLVE_BENEATH}, 24) = 3",
+     "expected_reads": ["sub/secret.txt"], "expected_outside": []},
+    {"name": "no_symlinks_read_landing_on_its_own_directory_names_no_file",
+     "kind": "openat2_resolve", "source": "S32-5",
+     "setup": [write("project/src/app.py", "print(1)\n"),
+               write("outside/secret.txt", "outside\n"),
+               symlink("../outside", "project/linkdir")],
+     "root": "project",
+     "trace": "100 openat2(AT_FDCWD, \"linkdir\", {flags=O_RDONLY|O_DIRECTORY, resolve=RESOLVE_NO_SYMLINKS}, 24) = 3\n"
+              "100 openat2(3, \".\", {flags=O_RDONLY, resolve=RESOLVE_NO_SYMLINKS}, 24) = 4",
+     "expected_reads": [], "expected_outside": []},
 ]
 
 

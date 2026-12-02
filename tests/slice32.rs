@@ -243,3 +243,68 @@ fn test_an_openat2_with_no_xdev_alone_reads_as_it_reads_today() {
     assert_eq!(reads, strings(&["sub/inner.txt"]));
     assert_eq!(outside, strings(&[]));
 }
+
+#[test]
+fn test_an_openat2_beneath_parent_step_after_a_symlink_component_settles_through_the_link() {
+    if !cfg!(unix) {
+        return;
+    }
+    let tree = fresh_tree();
+    write(&tree, "project/sub/deep/keep.txt", "keep\n");
+    write(&tree, "project/sub/secret.txt", "sub secret\n");
+    write(&tree, "project/secret.txt", "root secret\n");
+    #[cfg(unix)]
+    link(&tree, "sub/deep", "project/hop");
+    let beneath = "100 openat2(AT_FDCWD, \"hop/../secret.txt\", {flags=O_RDONLY, resolve=RESOLVE_BENEATH}, 24) = 3";
+    let (reads, outside) = judge(&tree, beneath);
+    assert_eq!(reads, strings(&["sub/secret.txt"]));
+    assert_eq!(outside, strings(&[]));
+    let in_root = "100 openat2(AT_FDCWD, \"hop/../secret.txt\", {flags=O_RDONLY, resolve=RESOLVE_IN_ROOT}, 24) = 3";
+    let (reads, outside) = judge(&tree, in_root);
+    assert_eq!(reads, strings(&["sub/secret.txt"]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_an_openat2_no_symlinks_read_landing_on_its_own_directory_names_no_file() {
+    if !cfg!(unix) {
+        return;
+    }
+    let tree = fresh_tree();
+    write(&tree, "project/src/app.py", "print(1)\n");
+    write(&tree, "outside/secret.txt", "outside\n");
+    #[cfg(unix)]
+    link(&tree, "../outside", "project/linkdir");
+    let trace = "100 openat2(AT_FDCWD, \"linkdir\", {flags=O_RDONLY|O_DIRECTORY, resolve=RESOLVE_NO_SYMLINKS}, 24) = 3\n\
+                 100 openat2(3, \".\", {flags=O_RDONLY, resolve=RESOLVE_NO_SYMLINKS}, 24) = 4";
+    let (reads, outside) = judge(&tree, trace);
+    assert_eq!(reads, strings(&[]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_an_openat2_with_a_numeric_resolve_reads_by_its_bits() {
+    let tree = fresh_tree();
+    write(&tree, "project/secret.txt", "root secret\n");
+    write(&tree, "project/sub/secret.txt", "sub secret\n");
+    let decimal = "100 openat(AT_FDCWD, \".\", O_RDONLY|O_DIRECTORY) = 3\n\
+                   100 openat2(3, \"../secret.txt\", {flags=O_RDONLY, resolve=8}, 24) = 4";
+    let (reads, outside) = judge(&tree, decimal);
+    assert_eq!(reads, strings(&["secret.txt"]));
+    assert_eq!(outside, strings(&[]));
+    let hexadecimal = "100 openat(AT_FDCWD, \"sub\", O_RDONLY|O_DIRECTORY) = 3\n\
+                       100 openat2(3, \"/secret.txt\", {flags=O_RDONLY, resolve=0x10}, 24) = 4";
+    let (reads, outside) = judge(&tree, hexadecimal);
+    assert_eq!(reads, strings(&["sub/secret.txt"]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_an_openat2_with_an_unreadable_resolve_value_judges_nothing() {
+    let tree = fresh_tree();
+    write(&tree, "project/src/app.py", "print(1)\n");
+    let trace = "100 openat2(AT_FDCWD, \"src/app.py\", {flags=O_RDONLY, resolve=}, 24) = 3";
+    let (reads, outside) = judge(&tree, trace);
+    assert_eq!(reads, strings(&[]));
+    assert_eq!(outside, strings(&[]));
+}
