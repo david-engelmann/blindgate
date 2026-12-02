@@ -11,8 +11,10 @@
 //! 1.1 table as the round's probes recorded it. The refused
 //! family is the contract's stated port limit. Anchors and
 //! aliases, merge keys, the carried tags, and directives
-//! read under their slices, and multiple documents and
-//! tabs in indentation refuse. Nesting is bounded at four
+//! read under their slices, and multiple documents
+//! refuse, and tabs in indentation refuse outside a
+//! block scalar's content, which reads them under
+//! slice 31. Nesting is bounded at four
 //! thousand and the
 //! reading runs on a spawned thread with a 256 MiB stack.
 //! PyYAML's error texts are not reproduced, so a refusal
@@ -44,6 +46,15 @@ pub fn parse_yaml(text: &str) -> Result<Value, String> {
 struct RawLine {
     indent: usize,
     text: String,
+    /// The standing tab reading's judgement of the line,
+    /// recorded where the line is cut, under S31-1. A
+    /// line stands tabbed where a tab stands in its
+    /// leading whitespace and the line holds more than
+    /// blanks and does not open a comment. The judgement
+    /// fires where a reading takes the line up, never in
+    /// the scan, so a block scalar's content lines stand
+    /// judged by the block reading instead.
+    tabbed: bool,
     /// The wide break that opened this line, when a line
     /// separator or paragraph separator split it from the
     /// previous line. Inside a quoted scalar the character
@@ -739,24 +750,32 @@ impl Parser {
         pieces.push((current, wide_before));
         let mut lines = Vec::new();
         for (line, wide) in &pieces {
+            // The indentation counts the spaces standing
+            // before the line's first tab, and the text
+            // stands from that tab where one stands, so a
+            // block scalar's content line carries its tab
+            // in its text past the spaces that indent it.
             let mut indent = 0usize;
             let mut tabbed = false;
             for ch in line.chars() {
                 match ch {
                     ' ' => indent += 1,
-                    '\t' => tabbed = true,
+                    '\t' => {
+                        tabbed = true;
+                        break;
+                    }
                     _ => break,
                 }
             }
             let content = &line[indent..];
             let content = content.strip_prefix('\t').unwrap_or(content);
-            if tabbed && !content.trim().is_empty() && !content.trim_start().starts_with('#') {
-                return Err("the document is indented with a tab".to_string());
-            }
+            let tabbed =
+                tabbed && !content.trim().is_empty() && !content.trim_start().starts_with('#');
             lines.push(RawLine {
                 indent,
                 text: line[indent..].to_string(),
                 wide_before: *wide,
+                tabbed,
             });
         }
         Ok(Parser {
@@ -770,9 +789,9 @@ impl Parser {
         })
     }
 
-    fn peek(&self) -> Option<Pend> {
+    fn peek(&self) -> Result<Option<Pend>, String> {
         if let Some(pend) = &self.pending {
-            return Some(pend.clone());
+            return Ok(Some(pend.clone()));
         }
         let mut index = self.pos;
         while index < self.lines.len() {
@@ -781,13 +800,21 @@ impl Parser {
                 index += 1;
                 continue;
             }
-            return Some(Pend {
+            // A tabbed line taken up as structure refuses
+            // in the standing words, under S31-5. The
+            // block scalar reading takes its content
+            // lines raw from the line list and never
+            // reaches this judgement for them.
+            if line.tabbed {
+                return Err("the document is indented with a tab".to_string());
+            }
+            return Ok(Some(Pend {
                 indent: line.indent,
                 text: line.text.clone(),
                 raw: index,
-            });
+            }));
         }
-        None
+        Ok(None)
     }
 
     /// Consume the line peek last returned.
@@ -885,7 +912,7 @@ impl Parser {
         // itself.
         let mut marker_rest: Option<Pend> = None;
         let mut directives_stood = false;
-        while let Some(cur) = self.peek() {
+        while let Some(cur) = self.peek()? {
             if cur.indent != 0 || !cur.text.starts_with('%') {
                 break;
             }
@@ -894,7 +921,7 @@ impl Parser {
             directives_stood = true;
         }
         if directives_stood {
-            match self.peek() {
+            match self.peek()? {
                 Some(cur) if is_doc_start(cur.text.trim_end()) => {}
                 _ => {
                     return Err(
@@ -904,7 +931,7 @@ impl Parser {
                 }
             }
         }
-        if let Some(cur) = self.peek() {
+        if let Some(cur) = self.peek()? {
             let text = cur.text.trim_end();
             if text == "..." {
                 self.consume(&cur);
@@ -934,7 +961,7 @@ impl Parser {
                 self.parse_block(0, 0)?
             }
             None => {
-                if self.peek().is_none() {
+                if self.peek()?.is_none() {
                     Value::Null
                 } else {
                     self.parse_block(0, 0)?
@@ -943,7 +970,7 @@ impl Parser {
         };
         // The region after the document. An end marker may
         // close it, and nothing may follow either form.
-        match self.peek() {
+        match self.peek()? {
             None => Ok(value),
             Some(cur) => {
                 let text = cur.text.trim_end();
@@ -960,7 +987,7 @@ impl Parser {
     }
 
     fn after_end_marker(&mut self, value: Value) -> Result<Value, String> {
-        match self.peek() {
+        match self.peek()? {
             None => Ok(value),
             Some(_) => Err("the text holds more than one document".to_string()),
         }
@@ -970,7 +997,7 @@ impl Parser {
         if depth > YAML_DEPTH_BOUND {
             return Err("the document nests deeper than the subset carries".to_string());
         }
-        let cur = match self.peek() {
+        let cur = match self.peek()? {
             Some(cur) => cur,
             None => return Ok(Value::Null),
         };
@@ -989,7 +1016,7 @@ impl Parser {
                         self.anchors.begin(name)?;
                     }
                     self.consume(&cur);
-                    let followed = match self.peek() {
+                    let followed = match self.peek()? {
                         Some(next) if next.indent >= indent => Some(next),
                         _ => None,
                     };
@@ -1036,7 +1063,7 @@ impl Parser {
     /// own indentation is the value, and anything else
     /// leaves the value null.
     fn nested_value(&mut self, indent: usize, depth: usize) -> Result<Value, String> {
-        let next = match self.peek() {
+        let next = match self.peek()? {
             Some(next) => next,
             None => return Ok(Value::Null),
         };
@@ -1052,7 +1079,7 @@ impl Parser {
     fn parse_mapping(&mut self, indent: usize, depth: usize) -> Result<Value, String> {
         let mut entries: Vec<(Value, Value)> = Vec::new();
         let mut merge_groups: Vec<Vec<(Value, Value)>> = Vec::new();
-        while let Some(cur) = self.peek() {
+        while let Some(cur) = self.peek()? {
             if cur.indent < indent {
                 break;
             }
@@ -1135,7 +1162,7 @@ impl Parser {
         let rest = text[1..].trim_start_matches(' ').to_string();
         self.consume(cur);
         let key = if strip_comment(&rest).trim().is_empty() {
-            match self.peek() {
+            match self.peek()? {
                 Some(next) if next.indent > indent => self.parse_block(indent, depth + 1)?,
                 _ => Value::Null,
             }
@@ -1155,7 +1182,7 @@ impl Parser {
             );
         }
         let merge_key = key == Value::Text("<<".to_string());
-        let value = match self.peek() {
+        let value = match self.peek()? {
             Some(next) if next.indent == indent && is_value_line(next.text.trim_end()) => {
                 let next_text = next.text.trim_end().to_string();
                 let after = &next_text[1..];
@@ -1238,7 +1265,7 @@ impl Parser {
 
     fn parse_sequence(&mut self, indent: usize, depth: usize) -> Result<Value, String> {
         let mut items = Vec::new();
-        while let Some(cur) = self.peek() {
+        while let Some(cur) = self.peek()? {
             if cur.indent < indent {
                 break;
             }
@@ -1259,7 +1286,7 @@ impl Parser {
             let rest = after_dash.trim_start().to_string();
             if strip_comment(&rest).trim().is_empty() {
                 self.consume(&cur);
-                let next = self.peek();
+                let next = self.peek()?;
                 let item = match next {
                     Some(next) if next.indent > indent => self.parse_block(indent, depth + 1)?,
                     _ => Value::Null,
@@ -1278,7 +1305,7 @@ impl Parser {
                         // not, so the value is null there.
                         self.anchors.begin(name)?;
                         self.consume(&cur);
-                        let item = match self.peek() {
+                        let item = match self.peek()? {
                             Some(next) if next.indent > indent => {
                                 self.parse_block(indent, depth + 1)?
                             }
@@ -1778,7 +1805,7 @@ impl Parser {
                     // tag through the pending reading, and
                     // no following block leaves the empty
                     // plain scalar standing under the tag.
-                    let following = match self.peek() {
+                    let following = match self.peek()? {
                         Some(next) if next.indent > block_indent => {
                             let next_text = next.text.trim_end().to_string();
                             if is_seq_start(route_text(&next_text, &self.handles))
@@ -2013,7 +2040,10 @@ impl Parser {
             }
             items.push(BlockLine {
                 text: format!("{}{}", " ".repeat(line.indent - bound), line.text),
-                deep: line.indent > bound,
+                // A content line whose text begins with a
+                // tab stands as a deeper line to the folded
+                // reading, under S31-4.
+                deep: line.indent > bound || line.text.starts_with('\t'),
                 blank: false,
                 closing: closing(at),
             });
@@ -2133,6 +2163,13 @@ impl Parser {
             if line.text.trim_start().starts_with('#') {
                 break;
             }
+            // A tabbed continuation line refuses in the
+            // standing words under S31-6, ahead of the
+            // reading's own tab check, as the scan refused
+            // it before this slice.
+            if line.tabbed {
+                return Err("the document is indented with a tab".to_string());
+            }
             if before_comment(&line.text).contains('\t') {
                 return Err(
                     "a tab stands inside a plain scalar, which the subset does not carry"
@@ -2177,6 +2214,13 @@ impl Parser {
                     break;
                 };
                 let next = &self.lines[current_raw + 1];
+                // A tabbed piece taken into the scalar
+                // refuses in the standing words under
+                // S31-6, as the scan refused it before
+                // this slice.
+                if next.tabbed {
+                    return Err("the document is indented with a tab".to_string());
+                }
                 current.push(ch);
                 for _ in 0..next.indent {
                     current.push(' ');
@@ -2204,6 +2248,12 @@ impl Parser {
                     }
                     if probe >= self.lines.len() {
                         return Err("a quoted scalar is not closed".to_string());
+                    }
+                    // A tabbed continuation line refuses in
+                    // the standing words under S31-6, as the
+                    // scan refused it before this slice.
+                    if self.lines[probe].tabbed {
+                        return Err("the document is indented with a tab".to_string());
                     }
                     // The break run between this segment and
                     // the next stands from this logical
@@ -3298,6 +3348,18 @@ impl Parser {
         );
         let value = source.node(depth)?;
         let (end_raw, remainder) = source.remainder();
+        // A tabbed line standing in the flow reading's
+        // span refuses in the standing words under
+        // S31-5, as the scan refused it before this
+        // slice. Lines past the closing line stand
+        // outside the span and keep their own readings.
+        if end_raw > first.raw {
+            for line in &self.lines[first.raw + 1..=end_raw] {
+                if line.tabbed {
+                    return Err("the document is indented with a tab".to_string());
+                }
+            }
+        }
         self.pos = end_raw + 1;
         if !strip_comment(&remainder).trim().is_empty() {
             return Err("content stands after a value on its line".to_string());

@@ -1,0 +1,507 @@
+{
+ "cases": [
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "run"
+      },
+      {
+       "t": "text",
+       "v": "echo one\n\techo two\necho three\n"
+      }
+     ]
+    ]
+   },
+   "input": "run: |\n  echo one\n  \techo two\n  echo three\n",
+   "kind": "block_scalar_tab",
+   "name": "a_literal_block_with_a_tabbed_content_line",
+   "source": "S31-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "note"
+      },
+      {
+       "t": "text",
+       "v": "alpha beta\n\tgamma delta\nepsilon zeta\n"
+      }
+     ]
+    ]
+   },
+   "input": "note: >\n  alpha beta\n  \tgamma delta\n  epsilon zeta\n",
+   "kind": "block_scalar_tab",
+   "name": "a_folded_block_with_a_tabbed_content_line",
+   "source": "S31-4"
+  },
+  {
+   "expected_value": {
+    "t": "list",
+    "v": [
+     {
+      "t": "text",
+      "v": "first\n\tsecond\n"
+     }
+    ]
+   },
+   "input": "- |\n  first\n  \tsecond\n",
+   "kind": "block_scalar_tab",
+   "name": "a_block_scalar_as_a_sequence_entry",
+   "source": "S31-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "outer"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "inner"
+         },
+         {
+          "t": "text",
+          "v": "first\n\tsecond\n"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "outer:\n  inner: |\n    first\n    \tsecond\n",
+   "kind": "block_scalar_tab",
+   "name": "a_block_scalar_as_a_nested_mapping_value",
+   "source": "S31-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "run"
+      },
+      {
+       "t": "text",
+       "v": "\tfirst line\n  second line\n"
+      }
+     ]
+    ]
+   },
+   "input": "run: |\n  \tfirst line\n    second line\n",
+   "kind": "block_scalar_tab",
+   "name": "a_tabbed_first_content_line",
+   "source": "S31-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "run"
+      },
+      {
+       "t": "text",
+       "v": "first\n\n\tafter blank\n"
+      }
+     ]
+    ]
+   },
+   "input": "run: |\n  first\n\n  \tafter blank\n",
+   "kind": "block_scalar_tab",
+   "name": "a_tabbed_line_after_blank_lines",
+   "source": "S31-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "run"
+      },
+      {
+       "t": "text",
+       "v": " first\n \tsecond\n"
+      }
+     ]
+    ]
+   },
+   "input": "run: |2\n   first\n   \tsecond\n",
+   "kind": "block_scalar_tab",
+   "name": "an_explicit_indentation_indicator_with_tabbed_content",
+   "source": "S31-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "run"
+      },
+      {
+       "t": "text",
+       "v": "first\n\t  second\n"
+      }
+     ]
+    ]
+   },
+   "input": "run: |\n  first\n  \t  second\n",
+   "kind": "block_scalar_tab",
+   "name": "a_tab_then_spaces_in_content",
+   "source": "S31-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "run"
+      },
+      {
+       "t": "text",
+       "v": "first\n  \tdeep\nlast\n"
+      }
+     ]
+    ]
+   },
+   "input": "run: |\n  first\n    \tdeep\n  last\n",
+   "kind": "block_scalar_tab",
+   "name": "a_deeper_line_with_a_tab_after_its_excess_spaces",
+   "source": "S31-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "run"
+      },
+      {
+       "t": "text",
+       "v": "first\n\t\nsecond\n"
+      }
+     ]
+    ]
+   },
+   "input": "run: |\n  first\n  \t\n  second\n",
+   "kind": "block_scalar_tab",
+   "name": "a_whitespace_line_holding_a_tab_inside_a_block",
+   "source": "S31-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "run"
+      },
+      {
+       "t": "text",
+       "v": "\t\n first\n"
+      }
+     ]
+    ]
+   },
+   "input": "run: |2\n  \t\n   first\n",
+   "kind": "block_scalar_tab",
+   "name": "a_whitespace_line_holding_a_tab_before_the_first_content_line",
+   "source": "S31-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "run"
+      },
+      {
+       "t": "text",
+       "v": "first\n\t# not a comment\n"
+      }
+     ]
+    ]
+   },
+   "input": "run: |\n  first\n  \t# not a comment\n",
+   "kind": "block_scalar_tab",
+   "name": "a_comment_shaped_tabbed_content_line",
+   "source": "S31-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "run"
+      },
+      {
+       "t": "text",
+       "v": "first\n\tlast"
+      }
+     ]
+    ]
+   },
+   "input": "run: |-\n  first\n  \tlast\n",
+   "kind": "block_scalar_tab",
+   "name": "strip_chomping_with_a_tabbed_last_line",
+   "source": "S31-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "run"
+      },
+      {
+       "t": "text",
+       "v": "first\n\tlast\n\n\n"
+      }
+     ]
+    ]
+   },
+   "input": "run: |+\n  first\n  \tlast\n\n\n",
+   "kind": "block_scalar_tab",
+   "name": "keep_chomping_with_a_tabbed_last_line",
+   "source": "S31-2"
+  },
+  {
+   "expected_value": {
+    "t": "text",
+    "v": "first\n\tsecond\n"
+   },
+   "input": "|\n  first\n  \tsecond\n",
+   "kind": "block_scalar_tab",
+   "name": "a_block_scalar_at_the_document_root",
+   "source": "S31-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "note"
+      },
+      {
+       "t": "text",
+       "v": "alpha\n\tone\n\ttwo\nbeta\n"
+      }
+     ]
+    ]
+   },
+   "input": "note: >\n  alpha\n  \tone\n  \ttwo\n  beta\n",
+   "kind": "block_scalar_tab",
+   "name": "two_tabbed_lines_in_a_row_in_a_folded_block",
+   "source": "S31-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "note"
+      },
+      {
+       "t": "text",
+       "v": "alpha\n\t\nbeta\n"
+      }
+     ]
+    ]
+   },
+   "input": "note: >\n  alpha\n  \t\n  beta\n",
+   "kind": "block_scalar_tab",
+   "name": "a_tabbed_blank_shaped_line_in_a_folded_block",
+   "source": "S31-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "jobs"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "build"
+         },
+         {
+          "t": "map",
+          "v": [
+           [
+            {
+             "t": "text",
+             "v": "steps"
+            },
+            {
+             "t": "list",
+             "v": [
+              {
+               "t": "map",
+               "v": [
+                [
+                 {
+                  "t": "text",
+                  "v": "run"
+                 },
+                 {
+                  "t": "text",
+                  "v": "echo start\n\tmake thing\necho done\n"
+                 }
+                ]
+               ]
+              }
+             ]
+            }
+           ]
+          ]
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "jobs:\n  build:\n    steps:\n      - run: |\n          echo start\n          \tmake thing\n          echo done\n",
+   "kind": "block_scalar_tab",
+   "name": "a_workflow_run_step_with_a_tabbed_content_line",
+   "source": "S31-2"
+  },
+  {
+   "input": "run: |\n    first\n  \tsecond\n    third\n",
+   "kind": "block_scalar_tab",
+   "name": "a_tab_before_the_block_indentation_completes",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 31 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S31-5"
+  },
+  {
+   "input": "run: |\n    first\n\tsecond\n    third\n",
+   "kind": "block_scalar_tab",
+   "name": "a_tab_at_the_head_of_a_line_inside_a_block",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 31 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S31-5"
+  },
+  {
+   "input": "a: 1\n\tb: 2\n",
+   "kind": "block_scalar_tab",
+   "name": "a_tab_in_a_structural_line",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 31 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S31-5"
+  },
+  {
+   "input": "a:\n  \trun: |\n    x\n",
+   "kind": "block_scalar_tab",
+   "name": "a_tab_in_a_block_scalar_header_line",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 31 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S31-5"
+  },
+  {
+   "input": "a: one\n  \ttwo\n",
+   "kind": "block_scalar_tab",
+   "name": "a_tabbed_plain_scalar_continuation",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 31 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S31-6"
+  },
+  {
+   "input": "a: [1,\n  \t2]\n",
+   "kind": "block_scalar_tab",
+   "name": "a_tabbed_line_in_a_flow_collections_span",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 31 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S31-5"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "a"
+      },
+      {
+       "t": "text",
+       "v": "one two"
+      }
+     ]
+    ]
+   },
+   "input": "a: \"one\n  \ttwo\"\n",
+   "kind": "block_scalar_tab",
+   "name": "a_tabbed_quoted_scalar_continuation",
+   "port_refuses": true,
+   "provenance": "PyYAML reads the document and the port refuses it in its own words under the stated limit S31-6 records",
+   "source": "S31-6"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "run"
+      },
+      {
+       "t": "text",
+       "v": "echo a\tb\n"
+      }
+     ]
+    ]
+   },
+   "input": "run: |\n  echo a\tb\n",
+   "kind": "block_scalar_tab",
+   "name": "a_tab_past_a_content_lines_first_non_space_character",
+   "source": "S31-5"
+  }
+ ],
+ "generated_by": "tools/gen_slice31.py in this repo, run against PyYAML 6.0.1; regenerate by running it again, never by editing recordings by hand"
+}
