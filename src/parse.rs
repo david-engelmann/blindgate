@@ -1,6 +1,7 @@
 use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::fs;
 use std::path::Path;
 use std::rc::Rc;
 
@@ -648,6 +649,7 @@ struct OpenatMatch<'a> {
     dirfd: &'a str,
     raw_path: &'a str,
     flags: &'a str,
+    resolve: Option<&'a str>,
     end: usize,
 }
 
@@ -701,6 +703,7 @@ fn try_openat_at(line: &str, start: usize) -> Option<OpenatMatch<'_>> {
         dirfd: &line[start..comma],
         raw_path: &line[path_start..path_end],
         flags: &line[flags_start..index],
+        resolve: None,
         end: index,
     })
 }
@@ -725,12 +728,17 @@ fn find_openat(line: &str) -> Option<OpenatMatch<'_>> {
 /// in braces, and its flags field is read by name where the
 /// captures print it, first in the struct, its value running
 /// as the same run of flag characters openat carries. The
-/// mode and resolve fields are read past to the closing brace
-/// and never judged, the mode because the judgement has no
-/// use for it and the resolve under the limit S17-3 states,
-/// and the size argument after the struct is read past with
-/// nothing asked of its value. A struct with no readable
-/// flags field fails the shape, under S17-2.
+/// mode field is read past to the closing brace and never
+/// judged, the judgement having no use for it, and the resolve
+/// field is read by name where it stands in the struct under
+/// S32-2, its value running as the same run of flag characters
+/// the flags value runs as. A struct carrying no resolve field
+/// reads under a resolve of zero, and a resolve field standing
+/// with no readable value fails the shape on the footing
+/// S17-2 states for an unreadable flags field. The size
+/// argument after the struct is read past with nothing asked
+/// of its value. A struct with no readable flags field fails
+/// the shape, under S17-2.
 fn try_openat2_at(line: &str, start: usize) -> Option<OpenatMatch<'_>> {
     let bytes = line.as_bytes();
     let comma = line[start..].find(',').map(|at| start + at)?;
@@ -775,6 +783,20 @@ fn try_openat2_at(line: &str, start: usize) -> Option<OpenatMatch<'_>> {
     }
     let flags_end = index;
     let close = line[index..].find('}').map(|at| index + at)?;
+    let mut resolve = None;
+    for field in line[flags_end..close].split(',') {
+        let field = field.trim_matches(is_ws);
+        let Some(value) = field.strip_prefix("resolve=") else {
+            continue;
+        };
+        let value_end = value
+            .find(|ch: char| !(ch.is_ascii_alphanumeric() || ch == '_' || ch == '|'))
+            .unwrap_or(value.len());
+        if value_end == 0 {
+            return None;
+        }
+        resolve = Some(&value[..value_end]);
+    }
     index = skip_ws(line, close + 1);
     if bytes.get(index) != Some(&b',') {
         return None;
@@ -791,6 +813,7 @@ fn try_openat2_at(line: &str, start: usize) -> Option<OpenatMatch<'_>> {
         dirfd: &line[start..comma],
         raw_path: &line[path_start..path_end],
         flags: &line[flags_start..flags_end],
+        resolve,
         end: index,
     })
 }
@@ -805,6 +828,306 @@ fn find_openat2(line: &str) -> Option<OpenatMatch<'_>> {
         start = at + 1;
     }
     None
+}
+
+/// The resolve rules a slice 32 reading governs, read from
+/// one openat2 resolve value under S32-2.
+///
+/// The value names its rules joined by the bar, or stands as
+/// a number carrying the same rules in its bits. A name the
+/// reading does not govern is read past and spends nothing,
+/// the filesystem bound of RESOLVE_NO_XDEV and the magic
+/// link bound of RESOLVE_NO_MAGICLINKS among them, under
+/// the stated limit S32-7 records.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct ResolveRules {
+    beneath: bool,
+    in_root: bool,
+    no_symlinks: bool,
+}
+
+impl ResolveRules {
+    fn governs(self) -> bool {
+        self.beneath || self.in_root || self.no_symlinks
+    }
+}
+
+fn resolve_rules(text: Option<&str>) -> ResolveRules {
+    let mut rules = ResolveRules {
+        beneath: false,
+        in_root: false,
+        no_symlinks: false,
+    };
+    let Some(text) = text else {
+        return rules;
+    };
+    for token in text.split('|') {
+        let token = token.trim_matches(is_ws);
+        match token {
+            "RESOLVE_BENEATH" => rules.beneath = true,
+            "RESOLVE_IN_ROOT" => rules.in_root = true,
+            "RESOLVE_NO_SYMLINKS" => rules.no_symlinks = true,
+            _ => {
+                if let Some(bits) = parse_resolve_number(token) {
+                    rules.beneath = rules.beneath || bits & 0x08 != 0;
+                    rules.in_root = rules.in_root || bits & 0x10 != 0;
+                    rules.no_symlinks = rules.no_symlinks || bits & 0x04 != 0;
+                }
+            }
+        }
+    }
+    rules
+}
+
+/// Read a resolve token standing as a number, decimal or
+/// hex, the forms a value the captures do not name could
+/// stand in. Anything else reads as no number.
+fn parse_resolve_number(token: &str) -> Option<u64> {
+    if token.is_empty() {
+        return None;
+    }
+    if let Some(hex) = token.strip_prefix("0x") {
+        return u64::from_str_radix(hex, 16).ok();
+    }
+    if token.bytes().all(|byte| byte.is_ascii_digit()) {
+        return token.parse().ok();
+    }
+    None
+}
+
+/// Settle a path spelling against a base directory with the
+/// base standing as the floor of the settlement.
+///
+/// The dot segments settle as the lexical settlement settles
+/// them, except that a parent step that would rise above the
+/// base settles as standing at the base, under the clamp of
+/// S32-3 and the root standing of S32-4. The spelling comes
+/// back absolute, standing at or beneath the base.
+fn settle_clamped(base: &str, raw: &str) -> String {
+    let mut stack: Vec<&str> = Vec::new();
+    for part in raw.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                stack.pop();
+            }
+            part => stack.push(part),
+        }
+    }
+    if stack.is_empty() {
+        return base.to_string();
+    }
+    posix_join(base, &stack.join("/"))
+}
+
+/// The parent of a settled absolute spelling, lexically.
+///
+/// The spelling is already settled, so its parent is the
+/// text before its last separator, or the root where no
+/// parent stands above it.
+fn parent_spelling(path: &str) -> String {
+    let trimmed = path.trim_end_matches('/');
+    if trimmed.is_empty() {
+        return "/".to_string();
+    }
+    match trimmed.rfind('/') {
+        Some(0) | None => "/".to_string(),
+        Some(index) => trimmed[..index].to_string(),
+    }
+}
+
+/// Resolve a settled spelling the way the bounded walk
+/// resolves it, the base standing as the root of the walk.
+///
+/// The walk settles one component at a time against the
+/// filesystem, the way the standing realpath walk settles
+/// them, with the base standing where that walk's root
+/// stands. A component that is a symlink is followed by
+/// resolving its target under the same standing, an absolute
+/// target restarting the walk at the base and a parent step
+/// settling as standing at the base, so the walk never
+/// leaves the base's tree. A link met again while its own
+/// resolution is still open is a loop, and there the walk
+/// rests the way the standing walk rests, returning the link
+/// as it was spelled with the rest of the path joined
+/// unchanged behind it.
+fn realpath_beneath(spelled: &str, base: &str) -> String {
+    let boundary = normpath(base);
+    let tail = if boundary == "/" {
+        spelled.trim_start_matches('/')
+    } else if spelled == boundary {
+        ""
+    } else {
+        match spelled.strip_prefix(&format!("{boundary}/")) {
+            Some(tail) => tail,
+            None => return realpath(spelled),
+        }
+    };
+    let mut seen: HashMap<String, Option<String>> = HashMap::new();
+    let (resolved, _) = join_beneath(&boundary, &boundary, tail, &mut seen);
+    normpath(&resolved)
+}
+
+fn join_beneath(
+    boundary: &str,
+    path: &str,
+    rest: &str,
+    seen: &mut HashMap<String, Option<String>>,
+) -> (String, bool) {
+    let mut path = path.to_string();
+    let mut rest = rest;
+    if let Some(stripped) = rest.strip_prefix('/') {
+        rest = stripped;
+        path = boundary.to_string();
+    }
+    while !rest.is_empty() {
+        let (name, remainder) = match rest.find('/') {
+            Some(index) => (&rest[..index], &rest[index + 1..]),
+            None => (rest, ""),
+        };
+        rest = remainder;
+        if name.is_empty() || name == "." {
+            continue;
+        }
+        if name == ".." {
+            if path != boundary {
+                path = parent_spelling(&path);
+                if path != boundary && !is_within(&path, boundary) {
+                    path = boundary.to_string();
+                }
+            }
+            continue;
+        }
+        let newpath = posix_join(&path, name);
+        let is_link = fs::symlink_metadata(&newpath)
+            .map(|meta| meta.file_type().is_symlink())
+            .unwrap_or(false);
+        if !is_link {
+            path = newpath;
+            continue;
+        }
+        match seen.get(&newpath) {
+            Some(Some(resolved)) => {
+                path = resolved.clone();
+                continue;
+            }
+            Some(None) => return (posix_join(&newpath, rest), false),
+            None => {}
+        }
+        seen.insert(newpath.clone(), None);
+        let target = fs::read_link(&newpath)
+            .map(|target| target.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let target = slash_fold(&target);
+        let (resolved, ok) = join_beneath(boundary, &path, &target, seen);
+        if !ok {
+            return (posix_join(&resolved, rest), false);
+        }
+        seen.insert(newpath, Some(resolved.clone()));
+        path = resolved;
+    }
+    (path, true)
+}
+
+/// Settle one modelled open's path and resolve its landing.
+///
+/// The settlement stands clamped at the base under
+/// RESOLVE_BENEATH, under the base standing as root under
+/// RESOLVE_IN_ROOT, an absolute spelling reading as standing
+/// under the base there, and where neither stands the
+/// settlement is the lexical settlement the standing reading
+/// makes. The landing resolves by the bounded walk, or
+/// stands as the settlement itself where RESOLVE_NO_SYMLINKS
+/// stands, the recorded success stating that no symlink
+/// stood in the traversal. Returns the settled absolute
+/// spelling and the landing it resolves to.
+fn modelled_landing(raw_path: &str, base: &str, rules: ResolveRules) -> (String, String) {
+    let spelled = if rules.in_root {
+        let rest = raw_path.strip_prefix('/').unwrap_or(raw_path);
+        settle_clamped(base, rest)
+    } else if rules.beneath {
+        settle_clamped(base, raw_path)
+    } else if domain_absolute(raw_path) {
+        normpath(raw_path)
+    } else {
+        normpath(&posix_join(base, raw_path))
+    };
+    let resolved = if rules.no_symlinks {
+        spelled.clone()
+    } else {
+        realpath_beneath(&spelled, base)
+    };
+    (spelled, resolved)
+}
+
+/// Scope a modelled read to the root, on the scoping the
+/// standing reading states.
+///
+/// The pair stands as the standing scoping's pair stands.
+/// The first item is the landing relative to the root when
+/// the landing stands inside the root, else nothing. The
+/// second is the landing itself when the read is an outside
+/// read, the settled spelling standing inside the root or
+/// hanging from a parent the walk resolves inside it while
+/// the landing stands outside. A landing on the root itself
+/// or on the base itself names no file and lands in neither
+/// item.
+fn modelled_scoped(
+    spelled: &str,
+    resolved: &str,
+    root: &str,
+    base: &str,
+    rules: ResolveRules,
+) -> (Option<String>, Option<String>) {
+    if resolved == root || resolved == realpath(base) {
+        return (None, None);
+    }
+    if let Some(relative) = relative_to(resolved, root) {
+        return (Some(relative), None);
+    }
+    let parent = parent_spelling(spelled);
+    let parent_resolved = if rules.no_symlinks {
+        normpath(&parent)
+    } else {
+        realpath_beneath(&parent, base)
+    };
+    if is_within(spelled, root) || is_within(&parent_resolved, root) {
+        return (None, Some(resolved.to_string()));
+    }
+    (None, None)
+}
+
+/// Record what one successful modelled open made of a
+/// descriptor number, under S32-3 to S32-5.
+///
+/// The entry names the directory the modelled resolution
+/// lands on where that landing stands as a directory on
+/// disk, stored beside whether the settled spelling landed
+/// inside the root and beside the close on exec flag. Any
+/// other successful opening hands the number to something
+/// the map does not track, so any earlier entry for the
+/// number is dropped, as the standing recording drops it.
+fn record_modelled_descriptor(
+    fds: &FdMap,
+    spelled: &str,
+    resolved: &str,
+    root: &str,
+    fd: Num,
+    cloexec: bool,
+) {
+    if Path::new(resolved).is_dir() {
+        let inside = is_within(spelled, root);
+        fds.borrow_mut().insert(
+            fd,
+            FdEntry {
+                resolved: resolved.to_string(),
+                inside,
+                cloexec,
+            },
+        );
+        return;
+    }
+    fds.borrow_mut().remove(&fd);
 }
 
 /// Return the call name and text of a kept unfinished line.
@@ -1973,6 +2296,13 @@ pub fn parse_trace_with_switch(
 /// records a descriptor where the target stands as a
 /// directory, and a read the flags earn enters the read set
 /// or the outside set under the scoped canonical reading.
+/// An openat2 whose resolve value carries a rule the slice
+/// 32 reading governs is judged by the settlement that rule
+/// states instead, under S32-3 to S32-6, its descriptor
+/// recorded from the same settlement, while an absolute
+/// spelling under RESOLVE_BENEATH alone and any spelling
+/// the slash domain does not settle stand under the standing
+/// reading as those obligations state.
 #[allow(clippy::too_many_arguments)]
 fn judge_open_call(
     matched: &OpenatMatch<'_>,
@@ -2002,17 +2332,42 @@ fn judge_open_call(
     } else {
         cwd_cell(cwd_by_pid, pid, root_path).borrow().clone()
     };
+    let rules = resolve_rules(matched.resolve);
+    let absolute = domain_absolute(&raw_path);
+    let modelled = rules.governs()
+        && !(absolute && !raw_path.starts_with('/'))
+        && !(rules.beneath && !rules.in_root && absolute);
+    let landing = if modelled {
+        Some(modelled_landing(&raw_path, &base, rules))
+    } else {
+        None
+    };
     let returned = find_return(&line[matched.end..]);
     if let Some(value) = &returned {
         if !value.is_negative() {
-            record_opened_descriptor(
-                &fds,
-                &raw_path,
-                &base,
-                root_path,
-                value.clone(),
-                carries_cloexec(matched.flags),
-            );
+            let cloexec = carries_cloexec(matched.flags);
+            match &landing {
+                Some((spelled, resolved)) if !raw_path.is_empty() => {
+                    record_modelled_descriptor(
+                        &fds,
+                        spelled,
+                        resolved,
+                        root_path,
+                        value.clone(),
+                        cloexec,
+                    );
+                }
+                _ => {
+                    record_opened_descriptor(
+                        &fds,
+                        &raw_path,
+                        &base,
+                        root_path,
+                        value.clone(),
+                        cloexec,
+                    );
+                }
+            }
         }
     }
     if !is_read(matched.flags) {
@@ -2024,7 +2379,10 @@ fn judge_open_call(
     if value.is_negative() {
         return;
     }
-    let (relative, outside_path) = canonical_scoped_based(&raw_path, root_path, Some(&base));
+    let (relative, outside_path) = match &landing {
+        Some((spelled, resolved)) => modelled_scoped(spelled, resolved, root_path, &base, rules),
+        None => canonical_scoped_based(&raw_path, root_path, Some(&base)),
+    };
     if let Some(relative) = relative {
         reads.insert(relative);
     } else if let Some(outside_path) = outside_path {
@@ -2033,8 +2391,10 @@ fn judge_open_call(
         let through_inside_entry =
             entry.inside && !raw_path.is_empty() && !domain_absolute(&raw_path);
         if through_inside_entry {
-            let spelled = posix_join(&base, &raw_path);
-            let resolved = realpath(&spelled);
+            let resolved = match &landing {
+                Some((_, resolved)) => resolved.clone(),
+                None => realpath(&posix_join(&base, &raw_path)),
+            };
             if resolved != root_path
                 && resolved != realpath(&base)
                 && relative_to(&resolved, root_path).is_none()
