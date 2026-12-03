@@ -1263,19 +1263,19 @@ enum OutputMode {
 
 fn render_report(results: &mut [CheckResult], subs: &[DetailSub], mode: OutputMode) -> Vec<u8> {
     fn expected_carriers(results: &[CheckResult], carriers: &[usize], mode: OutputMode) -> usize {
+        let active = carriers
+            .iter()
+            .copied()
+            .filter(|&idx| results[idx].trace_source.is_some());
         match mode {
-            OutputMode::Text => carriers.len(),
-            OutputMode::Json => carriers.len() * 2,
-            OutputMode::Evidence => carriers
-                .iter()
-                .map(|&idx| results[idx].surface.len())
-                .sum(),
+            OutputMode::Text => active.count(),
+            OutputMode::Json => active.count() * 2,
+            OutputMode::Evidence => active.map(|idx| results[idx].surface.len()).sum(),
         }
     }
     let mut sentinels: Vec<String> = subs.iter().map(|sub| sub.sentinel.clone()).collect();
-    let mut rendered = String::new();
-    loop {
-        rendered = match mode {
+    let rendered = loop {
+        let candidate = match mode {
             OutputMode::Text => blindgate::render_text(results),
             OutputMode::Json => blindgate::render_json(results),
             OutputMode::Evidence => blindgate::render_evidence(results),
@@ -1285,7 +1285,7 @@ fn render_report(results: &mut [CheckResult], subs: &[DetailSub], mode: OutputMo
             if expected == 0 {
                 return false;
             }
-            if rendered.matches(sentinel.as_str()).count() != expected {
+            if candidate.matches(sentinel.as_str()).count() != expected {
                 return true;
             }
             let sb = sentinel.as_bytes();
@@ -1296,7 +1296,7 @@ fn render_report(results: &mut [CheckResult], subs: &[DetailSub], mode: OutputMo
             })
         });
         match unsettled {
-            None => break,
+            None => break candidate,
             Some((index, _)) => {
                 let longer = format!("{}x", sentinels[index]);
                 for &carrier_idx in &subs[index].carriers {
@@ -1307,7 +1307,7 @@ fn render_report(results: &mut [CheckResult], subs: &[DetailSub], mode: OutputMo
                 sentinels[index] = longer;
             }
         }
-    }
+    };
     if matches!(mode, OutputMode::Json | OutputMode::Evidence) {
         let mut text = rendered;
         for (index, sub) in subs.iter().enumerate() {
