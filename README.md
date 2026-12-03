@@ -172,7 +172,7 @@ cargo package --locked
 | --- | --- |
 | Browse the searchable handbook with diagrams | [Published documentation](https://david-engelmann.github.io/blindgate/) |
 | Install, wire it into CI, and read every option and exit code | [Operator Guide](https://github.com/david-engelmann/blindgate/blob/main/docs/GUIDE.md) |
-| Run the inputs and reports behind the first run above | [Examples](https://github.com/david-engelmann/blindgate/blob/main/examples/README.md) |
+| Run the inputs and reports behind the first run above | [Examples](examples/README.md) |
 | Understand parser bounds, engine phases, and containment invariants | [Architecture](https://github.com/david-engelmann/blindgate/blob/main/docs/ARCHITECTURE.md) |
 | Integrate the text, JSON, or `blindgate-evidence/1` formats into other tools | [Wire Formats](https://github.com/david-engelmann/blindgate/blob/main/docs/FORMATS.md) |
 | Compare `blindgate` against existing linters, coverage, and mutators | [Comparison](https://github.com/david-engelmann/blindgate/blob/main/docs/COMPARISON.md) and [FAQ](https://github.com/david-engelmann/blindgate/blob/main/docs/FAQ.md) |
