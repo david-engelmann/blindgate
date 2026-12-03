@@ -1301,7 +1301,7 @@ fn render_report(results: &mut [CheckResult], subs: &[DetailSub], mode: OutputMo
     }
     let mut sentinels: Vec<String> = subs.iter().map(|sub| sub.sentinel.clone()).collect();
     let mut rendered = String::new();
-    for _round in 0..32 {
+    loop {
         rendered = match mode {
             OutputMode::Text => blindgate::render_text(results),
             OutputMode::Json => blindgate::render_json(results),

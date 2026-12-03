@@ -339,6 +339,7 @@ fn test_an_evidence_token_inside_the_run_remainder_is_a_command_word() {
             "workflow.yml",
             "--config",
             "bad.yml",
+            "--json",
             "--run",
             "echo",
             "--evidence",
