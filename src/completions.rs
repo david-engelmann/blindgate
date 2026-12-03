@@ -21,8 +21,9 @@ pub fn script(shell: &str) -> Option<&'static str> {
 const BASH: &str = "\
 # bash completion for blindgate
 _blindgate() {
-    local cur prev line
+    local cur prev line eq_prefix
     COMPREPLY=()
+    eq_prefix=\"\"
     cur=\"${COMP_WORDS[COMP_CWORD]}\"
     if [ \"$COMP_CWORD\" -gt 0 ]; then
         prev=\"${COMP_WORDS[COMP_CWORD-1]}\"
@@ -36,21 +37,22 @@ _blindgate() {
         prev=\"${COMP_WORDS[COMP_CWORD-2]}\"
     elif [[ \"$cur\" == --*=* ]]; then
         prev=\"${cur%%=*}\"
+        eq_prefix=\"${prev}=\"
         cur=\"${cur#*=}\"
     fi
     case \"$prev\" in
         --workflow|--config|--trace|--trace-for)
-            while IFS= read -r line; do COMPREPLY+=(\"$line\"); done < <(compgen -f -- \"$cur\")
+            while IFS= read -r line; do COMPREPLY+=(\"${eq_prefix}${line}\"); done < <(compgen -f -- \"$cur\")
             compopt -o filenames 2>/dev/null || true
             return 0
             ;;
         --root)
-            while IFS= read -r line; do COMPREPLY+=(\"$line\"); done < <(compgen -d -- \"$cur\")
+            while IFS= read -r line; do COMPREPLY+=(\"${eq_prefix}${line}\"); done < <(compgen -d -- \"$cur\")
             compopt -o filenames 2>/dev/null || true
             return 0
             ;;
         --completions)
-            COMPREPLY=( $(compgen -W \"bash zsh fish powershell\" -- \"$cur\") )
+            while IFS= read -r line; do COMPREPLY+=(\"${eq_prefix}${line}\"); done < <(compgen -W \"bash zsh fish powershell\" -- \"$cur\")
             return 0
             ;;
     esac
