@@ -47,7 +47,7 @@ export PATH="$HOME/.local/bin:$PATH"
 blindgate --workflow examples/workflow.yml --config examples/blindgate.yml --trace examples/trace.log --root examples
 ```
 
-The installer covers Linux and macOS. On Windows, build from source with the `cargo install` command under [Install](#install) and run the last command the same way. The installer prints one `installed blindgate (v0.18.0, aarch64-apple-darwin) to ...` line on an Apple silicon Mac, and the last command prints the report below, byte for byte the same as `examples/report.txt`.
+The installer covers Linux and macOS. Releases from `v0.19.0` on also attach a Windows `x86_64` zip, which `install.sh` does not fetch. On Windows, download that zip from the release, or build from source with the `cargo install` command under [Install](#install), and run the last command the same way. The installer prints one `installed blindgate (v0.21.0, aarch64-apple-darwin) to ...` line on an Apple silicon Mac, and the last command prints the report below, byte for byte the same as `examples/report.txt`.
 
 ```
 blindgate report
@@ -117,7 +117,7 @@ Blindgate captures what a CI job actually opened and pairs that read set with th
 
 ## Install
 
-Releases from `v0.15.0` on carry prebuilt archives for Linux and macOS on `x86_64` and `aarch64`. The installer used above downloads the archive for the latest release, checks its SHA-256 digest, and installs `blindgate` into `$HOME/.local/bin`. Set `BLINDGATE_INSTALL_DIR` to install somewhere else or `BLINDGATE_VERSION` to pin a tag.
+Releases from `v0.15.0` on carry prebuilt archives for Linux and macOS on `x86_64` and `aarch64`. From `v0.19.0` on, a Windows `x86_64` zip is also attached. The installer used above downloads the Linux or macOS archive for the latest release, checks its SHA-256 digest, and installs `blindgate` into `$HOME/.local/bin`. Set `BLINDGATE_INSTALL_DIR` to install somewhere else or `BLINDGATE_VERSION` to pin a tag.
 
 To build from source instead, use Cargo with Rust 1.87 or newer.
 
