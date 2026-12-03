@@ -8,7 +8,7 @@
 //! unchanged past holding under S32-8.
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use blindgate::parse_trace;
@@ -50,7 +50,7 @@ fn judge(tree: &Tree, trace: &str) -> (Vec<String>, Vec<String>) {
     (read.reads, read.outside_reads)
 }
 
-fn outside_spelling(path: &PathBuf) -> String {
+fn outside_spelling(path: &Path) -> String {
     let text = path.to_string_lossy().into_owned();
     if cfg!(windows) {
         let body = text

@@ -27,10 +27,10 @@ use blindgate::{parse_json, Value};
 ///
 /// The same text the shell holds, pinned here so the battery
 /// checks the binary's stderr against an independent copy.
-const USAGE: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--check] [--root ROOT] [--completions SHELL]\n";
+const USAGE: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--evidence] [--check] [--root ROOT] [--completions SHELL]\n";
 
 /// The whole stderr of the binary run with no arguments.
-const NO_ARGS_STDERR: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--check] [--root ROOT] [--completions SHELL]\nblindgate: error: the following arguments are required: --workflow, --config\n";
+const NO_ARGS_STDERR: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--evidence] [--check] [--root ROOT] [--completions SHELL]\nblindgate: error: the following arguments are required: --workflow, --config\n";
 
 static COUNTER: AtomicU32 = AtomicU32::new(0);
 
