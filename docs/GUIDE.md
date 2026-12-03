@@ -14,13 +14,13 @@ cargo install --git https://github.com/david-engelmann/blindgate --locked
 
 ### Prebuilt Release Archive
 
-For releases cut from `v0.16.0` onward on Linux (`x86_64`, `aarch64`) and macOS (`aarch64`, `x86_64`), the installer downloads the matching GitHub Release archive, verifies its SHA-256 digest, and atomically installs `blindgate` into `$HOME/.local/bin` (or `$BLINDGATE_INSTALL_DIR`).
+Releases from `v0.15.0` on carry prebuilt archives for Linux and macOS on `x86_64` and `aarch64`. From `v0.19.0` on, a Windows `x86_64` zip is also attached. On Linux and macOS, the installer downloads the matching `.tar.gz` archive, verifies its SHA-256 digest, and installs `blindgate` into `$HOME/.local/bin` (or `$BLINDGATE_INSTALL_DIR`). `install.sh` does not fetch the Windows zip.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/david-engelmann/blindgate/main/install.sh | sh
 ```
 
-Pin a specific release tag carrying release archives by setting `BLINDGATE_VERSION` (for example `BLINDGATE_VERSION=v0.16.0`). Because `install.sh` does not edit shell profile files, ensure `$HOME/.local/bin` (or your custom `$BLINDGATE_INSTALL_DIR`) stands on `PATH` in your shell (`export PATH="$HOME/.local/bin:$PATH"`).
+Pin a specific release tag carrying release archives by setting `BLINDGATE_VERSION` (for example `BLINDGATE_VERSION=v0.21.0`). Because `install.sh` does not edit shell profile files, ensure `$HOME/.local/bin` (or your custom `$BLINDGATE_INSTALL_DIR`) stands on `PATH` in your shell (`export PATH="$HOME/.local/bin:$PATH"`).
 
 ## Platform Support and Capturing `strace` Logs
 
