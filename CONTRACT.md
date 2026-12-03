@@ -4,7 +4,7 @@ This contract is the executable spec for blindgate. Every obligation below maps 
 
 ## The boundary
 
-Deadgate asks whether it ran. Finaltree asks what it ran on. Blindgate asks what it read. Blindgate traces what a CI gate actually opened while it ran and diffs that against the surface the gate claims to certify.
+Stillgate asks whether it ran. Finaltree asks what it ran on. Blindgate asks what it read. Blindgate traces what a CI gate actually opened while it ran and diffs that against the surface the gate claims to certify.
 
 ## Setup obligations
 
@@ -917,7 +917,7 @@ probed for both (probe record J1 and D1).
 
 PORT4-2, the YAML subset reader. The reader produces the
 value model from a YAML text for the two consumers this slice
-ports, and its shape follows the house pattern deadgate set.
+ports, and its shape follows the house pattern stillgate set.
 It reads block mappings and block sequences at any nesting
 the bound allows, flow mappings and flow sequences, plain
 scalars, single quoted scalars, double quoted scalars with
@@ -943,7 +943,7 @@ aliases, merge keys, tags, block scalars, explicit keys,
 directives, multiple documents, and tabs in indentation all
 refuse, where PyYAML accepts several of them. Nesting is
 bounded at 4,000, and the reading runs on a spawned thread
-with a large stack (256 MiB, the deadgate discipline), so a
+with a large stack (256 MiB, the stillgate discipline), so a
 deeply nested flow document inside the bound cannot abort
 the process. PyYAML's own error message texts are not
 reproduced. A malformed document refuses, and the
