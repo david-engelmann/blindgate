@@ -28,7 +28,7 @@ Sorted-key, 2-space-indented JSON object carrying `checks` and `summary`
 
 ## 3. Pinned Evidence Schema (`blindgate-evidence/1`)
 
-Emitted by `blindgate::render_evidence(&results)` with one trace entry per check per claimed surface pattern
+Emitted on the CLI by `blindgate --evidence` and in Rust by `blindgate::render_evidence(&results)` with one trace entry per check per claimed surface pattern
 
 ```json
 {

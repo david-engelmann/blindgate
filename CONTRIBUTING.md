@@ -17,6 +17,6 @@ Run the full local gate on the exact final head of your branch (re-running after
 ```sh
 cargo test --locked
 cargo fmt --check
-cargo clippy --offline --all-targets
+cargo clippy --offline --all-targets -- -D warnings
 cargo package --locked --allow-dirty
 ```

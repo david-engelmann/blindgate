@@ -21,28 +21,47 @@ pub fn script(shell: &str) -> Option<&'static str> {
 const BASH: &str = "\
 # bash completion for blindgate
 _blindgate() {
-    local cur prev
+    local cur prev line eq_prefix
+    COMPREPLY=()
+    eq_prefix=\"\"
     cur=\"${COMP_WORDS[COMP_CWORD]}\"
     if [ \"$COMP_CWORD\" -gt 0 ]; then
         prev=\"${COMP_WORDS[COMP_CWORD-1]}\"
     else
         prev=\"\"
     fi
+    if [[ \"$cur\" == \"=\" && \"$COMP_CWORD\" -ge 1 ]]; then
+        prev=\"${COMP_WORDS[COMP_CWORD-1]}\"
+        cur=\"\"
+    elif [[ \"$prev\" == \"=\" && \"$COMP_CWORD\" -ge 2 ]]; then
+        prev=\"${COMP_WORDS[COMP_CWORD-2]}\"
+    elif [[ \"$cur\" == --*=* ]]; then
+        prev=\"${cur%%=*}\"
+        eq_prefix=\"${prev}=\"
+        cur=\"${cur#*=}\"
+    fi
     case \"$prev\" in
-        --workflow|--config|--trace|--trace-for|--root)
-            mapfile -t COMPREPLY < <(compgen -f -- \"$cur\")
+        --workflow|--config|--trace|--trace-for)
+            while IFS= read -r line; do COMPREPLY+=(\"${eq_prefix}${line}\"); done < <(compgen -f -- \"$cur\")
+            compopt -o filenames 2>/dev/null || true
+            return 0
+            ;;
+        --root)
+            while IFS= read -r line; do COMPREPLY+=(\"${eq_prefix}${line}\"); done < <(compgen -d -- \"$cur\")
+            compopt -o filenames 2>/dev/null || true
             return 0
             ;;
         --completions)
-            COMPREPLY=( $(compgen -W \"bash zsh fish powershell\" -- \"$cur\") )
+            while IFS= read -r line; do COMPREPLY+=(\"${eq_prefix}${line}\"); done < <(compgen -W \"bash zsh fish powershell\" -- \"$cur\")
             return 0
             ;;
     esac
     if [[ \"$cur\" == -* ]]; then
-        COMPREPLY=( $(compgen -W \"--help --workflow --config --trace --trace-for --run --json --root --version --check --completions\" -- \"$cur\") )
+        COMPREPLY=( $(compgen -W \"--help --workflow --config --trace --trace-for --run --json --evidence --root --version --check --completions\" -- \"$cur\") )
         return 0
     fi
-    mapfile -t COMPREPLY < <(compgen -f -- \"$cur\")
+    while IFS= read -r line; do COMPREPLY+=(\"$line\"); done < <(compgen -f -- \"$cur\")
+    compopt -o filenames 2>/dev/null || true
     return 0
 }
 complete -F _blindgate blindgate
@@ -60,15 +79,16 @@ _blindgate() {
     _arguments \\
         '(-h --help)'{-h,--help}'[show this help message and exit]' \\
         '(-V --version)'{-V,--version}'[print the version and exit]' \\
-        '--workflow[GitHub Actions workflow file]:workflow file:_files' \\
-        '--config[config file declaring the checks]:config file:_files' \\
-        '--trace[an existing strace openat log to analyse]:trace file:_files' \\
-        '--trace-for[a per job strace log that overrides the config trace]:job path:_blindgate_trace_for' \\
+        '--workflow=[GitHub Actions workflow file]:workflow file:_files' \\
+        '--config=[config file declaring the checks]:config file:_files' \\
+        '--trace=[an existing strace openat log to analyse]:trace file:_files' \\
+        '--trace-for=[a per job strace log that overrides the config trace]:job path:_blindgate_trace_for' \\
         '--run[a command to run under strace and analyse]:command:_command_names' \\
         '--json[render the report as JSON]' \\
+        '--evidence[render the blindgate-evidence/1 JSON document]' \\
         '--check[exit 1 when a check is unproven or empty]' \\
-        '--root[repo root the read set is scoped to]:root directory:_files -/' \\
-        '--completions[print a shell completion script and exit]:shell:(bash zsh fish powershell)'
+        '--root=[repo root the read set is scoped to]:root directory:_files -/' \\
+        '--completions=[print a shell completion script and exit]:shell:(bash zsh fish powershell)'
 }
 
 _blindgate \"$@\"
@@ -83,9 +103,10 @@ complete -c blindgate -l trace -r -d \"an existing strace openat log to analyse\
 complete -c blindgate -l trace-for -r -d \"a per job strace log that overrides the config trace\"
 complete -c blindgate -l run -d \"a command to run under strace and analyse\"
 complete -c blindgate -l json -d \"render the report as JSON\"
+complete -c blindgate -l evidence -d \"render the blindgate-evidence/1 JSON document\"
 complete -c blindgate -l check -d \"exit 1 when a check is unproven or empty\"
 complete -c blindgate -l root -r -d \"repo root the read set is scoped to\"
-complete -c blindgate -l completions -r -a \"bash zsh fish powershell\" -d \"print a shell completion script and exit\"
+complete -c blindgate -l completions -x -a \"bash zsh fish powershell\" -d \"print a shell completion script and exit\"
 ";
 
 const POWERSHELL: &str = "\
@@ -99,6 +120,7 @@ Register-ArgumentCompleter -CommandName blindgate -ScriptBlock {
         '--trace-for',
         '--run',
         '--json',
+        '--evidence',
         '--root',
         '--version',
         '--check',
@@ -119,7 +141,8 @@ Register-ArgumentCompleter -CommandName blindgate -ScriptBlock {
     if ($previous -and $previous.Extent.Text -in @('--workflow', '--config', '--trace', '--trace-for', '--root')) {
         Get-ChildItem -Path \"$wordToComplete*\" -ErrorAction SilentlyContinue |
             ForEach-Object {
-                [System.Management.Automation.CompletionResult]::new($_.FullName, $_.Name, 'ParameterValue', $_.FullName)
+                $val = if ($_.FullName -match \"[\\s']\") { \"'\" + ($_.FullName -replace \"'\", \"''\") + \"'\" } else { $_.FullName }
+                [System.Management.Automation.CompletionResult]::new($val, $_.Name, 'ParameterValue', $_.FullName)
             }
         return
     }

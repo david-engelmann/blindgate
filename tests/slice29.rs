@@ -20,7 +20,8 @@ const CONFIG_UNKNOWN_JOB: &str =
 
 const TRACE_PROVEN: &str = "101 openat(AT_FDCWD, \"src/app.py\", O_RDONLY) = 3\n";
 
-const FLAG_NAMES: [&str; 11] = [
+// Mechanical consequence of Slice 33 S33-1 and S33-5 adding --evidence to LONGS.
+const FLAG_NAMES: [&str; 12] = [
     "help",
     "workflow",
     "config",
@@ -28,6 +29,7 @@ const FLAG_NAMES: [&str; 11] = [
     "trace-for",
     "run",
     "json",
+    "evidence",
     "root",
     "version",
     "check",

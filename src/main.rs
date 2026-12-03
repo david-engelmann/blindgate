@@ -72,16 +72,16 @@ include!("repr_table.rs");
 /// The usage block every argparse refusal prints.
 ///
 /// The text stands verbatim from the probe record as
-/// slice 27 amends it, two lines, 164 bytes with both
+/// slice 33 amends it, two lines, 199 bytes with both
 /// newlines, which the unit tests in this file pin.
-const USAGE: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--check] [--root ROOT] [--completions SHELL]\n";
+const USAGE: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--evidence] [--check] [--root ROOT] [--completions SHELL]\n";
 
 /// The help text, printed to stdout with exit 0.
 ///
 /// The text stands verbatim from the probe record as
-/// slice 27 amends it, the usage block and then the
-/// description and the options listing, 1084 bytes whole.
-const HELP: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--check] [--root ROOT] [--completions SHELL]\n\nIt traces what a gate actually opened while it ran and diffs that against the\nsurface the gate claims to certify.\n\noptions:\n  -h, --help            show this help message and exit\n  -V, --version         print the version and exit\n  --completions SHELL   print a shell completion script and exit\n  --workflow WORKFLOW   GitHub Actions workflow file\n  --config CONFIG       config file declaring the checks\n  --trace TRACE         an existing strace openat log to analyse\n  --trace-for JOB=PATH  a per job strace log that overrides the config trace\n                        for that job, repeatable\n  --run ...             a command to run under strace and analyse\n  --json                render the report as JSON\n  --check               exit 1 when a check is unproven or empty\n  --root ROOT           repo root the read set is scoped to, defaults to the\n                        working directory\n";
+/// slice 33 amends it, the usage block and then the
+/// description and the options listing, 1167 bytes whole.
+const HELP: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--evidence] [--check] [--root ROOT] [--completions SHELL]\n\nIt traces what a gate actually opened while it ran and diffs that against the\nsurface the gate claims to certify.\n\noptions:\n  -h, --help            show this help message and exit\n  -V, --version         print the version and exit\n  --completions SHELL   print a shell completion script and exit\n  --workflow WORKFLOW   GitHub Actions workflow file\n  --config CONFIG       config file declaring the checks\n  --trace TRACE         an existing strace openat log to analyse\n  --trace-for JOB=PATH  a per job strace log that overrides the config trace\n                        for that job, repeatable\n  --run ...             a command to run under strace and analyse\n  --json                render the report as JSON\n  --evidence            render the blindgate-evidence/1 JSON document\n  --check               exit 1 when a check is unproven or empty\n  --root ROOT           repo root the read set is scoped to, defaults to the\n                        working directory\n";
 
 /// The first placeholder character of the byte scheme.
 ///
@@ -545,6 +545,7 @@ enum Long {
     TraceFor,
     Run,
     Json,
+    Evidence,
     Root,
     Version,
     Check,
@@ -556,7 +557,7 @@ enum Long {
 /// The help flag stands first because argparse adds it
 /// ahead of the declared flags, and the ambiguity wordings
 /// name their matches in this order.
-const LONGS: [(&str, Long); 11] = [
+const LONGS: [(&str, Long); 12] = [
     ("help", Long::Help),
     ("workflow", Long::Workflow),
     ("config", Long::Config),
@@ -564,6 +565,7 @@ const LONGS: [(&str, Long); 11] = [
     ("trace-for", Long::TraceFor),
     ("run", Long::Run),
     ("json", Long::Json),
+    ("evidence", Long::Evidence),
     ("root", Long::Root),
     ("version", Long::Version),
     ("check", Long::Check),
@@ -665,7 +667,7 @@ fn segments_into_option(bytes: &[u8]) -> bool {
             .iter()
             .any(|(spelled, _)| spelled.as_bytes().starts_with(name))
     } else if bytes.len() > 1 {
-        bytes[1] == b'h'
+        bytes[1] == b'h' || bytes[1] == b'V'
     } else {
         false
     }
@@ -701,6 +703,7 @@ struct Scan {
     trace_for: Vec<Vec<u8>>,
     run: Option<Vec<Vec<u8>>>,
     json: bool,
+    evidence: bool,
     check: bool,
     root: Option<Vec<u8>>,
 }
@@ -749,7 +752,7 @@ fn prescan_ambiguity(tokens: &[Vec<u8>]) -> Option<ScanOutcome> {
             Some(position) => &body[..position],
             None => body,
         };
-        if matches!(resolve_long(name), Resolution::One(Long::Run)) {
+        if !body.contains(&b'=') && matches!(resolve_long(name), Resolution::One(Long::Run)) {
             break;
         }
         if LONGS.iter().any(|(spelled, _)| spelled.as_bytes() == name) {
@@ -888,6 +891,17 @@ fn scan(tokens: &[Vec<u8>]) -> ScanOutcome {
                         ));
                     }
                     scan.json = true;
+                    index += 1;
+                    continue;
+                }
+                Resolution::One(Long::Evidence) => {
+                    if let Some(value) = &explicit {
+                        return ScanOutcome::Refusal(format!(
+                            "argument --evidence: ignored explicit argument {}",
+                            decode_word(value).repr_spelling()
+                        ));
+                    }
+                    scan.evidence = true;
                     index += 1;
                     continue;
                 }
@@ -1200,7 +1214,7 @@ fn build_shared(
                 .iter()
                 .map(word_bytes)
                 .collect::<Vec<Vec<u8>>>()
-                .join(&[b' '][..]);
+                .join(&b" "[..]);
             Ok(Shared {
                 read_set: read.reads,
                 kind: SOURCE_SHARED_RUN.to_string(),
@@ -1224,6 +1238,7 @@ struct DetailSub {
     sentinel: String,
     word: WordText,
     raw: Vec<u8>,
+    carriers: Vec<usize>,
 }
 
 /// Render the results with the shell held details restored.
@@ -1239,51 +1254,64 @@ struct DetailSub {
 /// JSON rendering takes the decoded word's JSON spelling,
 /// so no surface ever spells a shell held detail from a
 /// text it cannot tell apart from a real character.
-fn render_report(results: &mut [CheckResult], subs: &[DetailSub], json: bool) -> Vec<u8> {
-    fn carriers(results: &[CheckResult], sentinel: &str) -> usize {
-        results
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum OutputMode {
+    Text,
+    Json,
+    Evidence,
+}
+
+fn render_report(results: &mut [CheckResult], subs: &[DetailSub], mode: OutputMode) -> Vec<u8> {
+    fn expected_carriers(results: &[CheckResult], carriers: &[usize], mode: OutputMode) -> usize {
+        let active = carriers
             .iter()
-            .filter(|result| {
-                result
-                    .trace_source
-                    .as_ref()
-                    .map(|source| source.detail == sentinel)
-                    .unwrap_or(false)
-            })
-            .count()
+            .copied()
+            .filter(|&idx| results[idx].trace_source.is_some());
+        match mode {
+            OutputMode::Text => active.count(),
+            OutputMode::Json => active.count() * 2,
+            OutputMode::Evidence => active.map(|idx| results[idx].surface.len()).sum(),
+        }
     }
     let mut sentinels: Vec<String> = subs.iter().map(|sub| sub.sentinel.clone()).collect();
-    let mut rendered = String::new();
-    for _round in 0..32 {
-        rendered = if json {
-            blindgate::render_json(results)
-        } else {
-            blindgate::render_text(results)
+    let rendered = loop {
+        let candidate = match mode {
+            OutputMode::Text => blindgate::render_text(results),
+            OutputMode::Json => blindgate::render_json(results),
+            OutputMode::Evidence => blindgate::render_evidence(results),
         };
-        let unsettled = sentinels.iter().enumerate().find(|(_, sentinel)| {
-            let held = carriers(results, sentinel);
-            held > 0
-                && rendered.matches(sentinel.as_str()).count() != held * (if json { 2 } else { 1 })
+        let unsettled = sentinels.iter().enumerate().find(|(idx, sentinel)| {
+            let expected = expected_carriers(results, &subs[*idx].carriers, mode);
+            if expected == 0 {
+                return false;
+            }
+            if candidate.matches(sentinel.as_str()).count() != expected {
+                return true;
+            }
+            let sb = sentinel.as_bytes();
+            subs.iter().enumerate().any(|(other_idx, other_sub)| {
+                other_idx != *idx
+                    && (other_sub.word.json_spelling().contains(sentinel.as_str())
+                        || (!sb.is_empty() && other_sub.raw.windows(sb.len()).any(|w| w == sb)))
+            })
         });
         match unsettled {
-            None => break,
+            None => break candidate,
             Some((index, _)) => {
                 let longer = format!("{}x", sentinels[index]);
-                for result in results.iter_mut() {
-                    if let Some(source) = &mut result.trace_source {
-                        if source.detail == sentinels[index] {
-                            source.detail = longer.clone();
-                        }
+                for &carrier_idx in &subs[index].carriers {
+                    if let Some(source) = &mut results[carrier_idx].trace_source {
+                        source.detail = longer.clone();
                     }
                 }
                 sentinels[index] = longer;
             }
         }
-    }
-    if json {
+    };
+    if matches!(mode, OutputMode::Json | OutputMode::Evidence) {
         let mut text = rendered;
         for (index, sub) in subs.iter().enumerate() {
-            if carriers(results, &sentinels[index]) > 0 {
+            if expected_carriers(results, &sub.carriers, mode) > 0 {
                 text = text.replace(&sentinels[index], &sub.word.json_spelling());
             }
         }
@@ -1291,7 +1319,7 @@ fn render_report(results: &mut [CheckResult], subs: &[DetailSub], json: bool) ->
     } else {
         let mut bytes = rendered.into_bytes();
         for (index, sub) in subs.iter().enumerate() {
-            if carriers(results, &sentinels[index]) > 0 {
+            if expected_carriers(results, &sub.carriers, mode) > 0 {
                 bytes = replace_bytes(&bytes, sentinels[index].as_bytes(), &sub.raw);
             }
         }
@@ -1324,6 +1352,9 @@ fn compose(scan: &Scan) -> Result<(Vec<u8>, bool), Vec<u8>> {
         PathRepair::for_bytes(config),
     ];
 
+    if scan.json && scan.evidence {
+        return Err(plain_refusal("give at most one of --json or --evidence"));
+    }
     if trace.is_some() && run.is_some() {
         return Err(plain_refusal("give exactly one of --trace or --run"));
     }
@@ -1381,10 +1412,11 @@ fn compose(scan: &Scan) -> Result<(Vec<u8>, bool), Vec<u8>> {
     }
     let mut judgements: Vec<Judgement> = Vec::new();
     let mut subs: Vec<DetailSub> = Vec::new();
-    let mut override_sentinels: Vec<Option<String>> = vec![None; overrides.len()];
-    let mut shared_sentinel: Option<String> = None;
+    let mut override_sub_indices: Vec<Option<usize>> = vec![None; overrides.len()];
+    let mut shared_sub_index: Option<usize> = None;
     let mut any_own = false;
     for check in &checks {
+        let check_idx = judgements.len();
         if let Some((index, (_, over))) = overrides
             .iter()
             .enumerate()
@@ -1397,17 +1429,19 @@ fn compose(scan: &Scan) -> Result<(Vec<u8>, bool), Vec<u8>> {
                     &repairs,
                 )
             })?;
-            let sentinel = override_sentinels[index]
-                .get_or_insert_with(|| {
-                    let sentinel = format!("blindgate-shell-detail-{}", subs.len());
-                    subs.push(DetailSub {
-                        sentinel: sentinel.clone(),
-                        word: over.display.clone(),
-                        raw: over.display_raw.clone(),
-                    });
-                    sentinel
-                })
-                .clone();
+            let sub_idx = *override_sub_indices[index].get_or_insert_with(|| {
+                let idx = subs.len();
+                let sentinel = format!("blindgate-shell-detail-{idx}");
+                subs.push(DetailSub {
+                    sentinel,
+                    word: over.display.clone(),
+                    raw: over.display_raw.clone(),
+                    carriers: Vec::new(),
+                });
+                idx
+            });
+            subs[sub_idx].carriers.push(check_idx);
+            let sentinel = subs[sub_idx].sentinel.clone();
             judgements.push(Judgement::new(
                 read.reads,
                 Some(TraceSource {
@@ -1446,17 +1480,19 @@ fn compose(scan: &Scan) -> Result<(Vec<u8>, bool), Vec<u8>> {
                 );
             }
             let shared = shared.as_ref().expect("built above");
-            let sentinel = shared_sentinel
-                .get_or_insert_with(|| {
-                    let sentinel = format!("blindgate-shell-detail-{}", subs.len());
-                    subs.push(DetailSub {
-                        sentinel: sentinel.clone(),
-                        word: shared.detail.clone(),
-                        raw: shared.raw_detail.clone(),
-                    });
-                    sentinel
-                })
-                .clone();
+            let sub_idx = *shared_sub_index.get_or_insert_with(|| {
+                let idx = subs.len();
+                let sentinel = format!("blindgate-shell-detail-{idx}");
+                subs.push(DetailSub {
+                    sentinel,
+                    word: shared.detail.clone(),
+                    raw: shared.raw_detail.clone(),
+                    carriers: Vec::new(),
+                });
+                idx
+            });
+            subs[sub_idx].carriers.push(check_idx);
+            let sentinel = subs[sub_idx].sentinel.clone();
             judgements.push(Judgement::new(
                 shared.read_set.clone(),
                 Some(TraceSource {
@@ -1473,7 +1509,7 @@ fn compose(scan: &Scan) -> Result<(Vec<u8>, bool), Vec<u8>> {
         }
     }
 
-    let mut results = if any_own {
+    let mut results = if any_own || scan.evidence {
         analyse_judged(&checks, &judgements)
             .map_err(|error| library_refusal(None, &error, &repairs))?
     } else if judgements
@@ -1498,7 +1534,14 @@ fn compose(scan: &Scan) -> Result<(Vec<u8>, bool), Vec<u8>> {
     let check_fails = results
         .iter()
         .any(|result| result.verdict == VERDICT_UNPROVEN || result.verdict == VERDICT_EMPTY);
-    let mut out = render_report(&mut results, &subs, scan.json);
+    let mode = if scan.evidence {
+        OutputMode::Evidence
+    } else if scan.json {
+        OutputMode::Json
+    } else {
+        OutputMode::Text
+    };
+    let mut out = render_report(&mut results, &subs, mode);
     out.push(b'\n');
     Ok((out, check_fails))
 }
@@ -1556,8 +1599,8 @@ mod tests {
 
     #[test]
     fn usage_and_help_stand_verbatim() {
-        assert_eq!(USAGE.len(), 186);
-        assert_eq!(HELP.len(), 1084);
+        assert_eq!(USAGE.len(), 199);
+        assert_eq!(HELP.len(), 1167);
         assert!(HELP.starts_with(USAGE));
         assert!(HELP.contains("defaults to the\n                        working directory\n"));
     }

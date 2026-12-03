@@ -5,7 +5,7 @@
 //! platform under S27-2.
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -13,9 +13,10 @@ use blindgate::entries::read_trace_from_log_file;
 
 static COUNTER: AtomicU32 = AtomicU32::new(0);
 
-const USAGE: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--check] [--root ROOT] [--completions SHELL]\n";
+// Mechanical consequence of Slice 33 S33-5 adding [--evidence], version 0.22.0, and &Path slice helper.
+const USAGE: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--evidence] [--check] [--root ROOT] [--completions SHELL]\n";
 
-const VERSION_TEXT: &str = "blindgate 0.15.0\n";
+const VERSION_TEXT: &str = "blindgate 0.22.0\n";
 
 const WORKFLOW: &str = "name: synthetic gate runs\n\non:\n  push:\n  pull_request:\n\njobs:\n  unit-tests:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: python -m pytest\n";
 
@@ -59,7 +60,7 @@ fn run(dir: &PathBuf, args: &[String]) -> (i32, String, String) {
 }
 
 /// The words of a full analysis run over the fixture tree.
-fn analysis_args(dir: &PathBuf, extra: &[&str]) -> Vec<String> {
+fn analysis_args(dir: &Path, extra: &[&str]) -> Vec<String> {
     let mut args = vec![
         "--workflow".to_string(),
         dir.join("workflow.yml").display().to_string(),

@@ -5,8 +5,8 @@ abstract: "It traces what a gate actually opened while it ran and diffs that aga
 authors:
   - family-names: "Engelmann"
     given-names: "David"
-version: "0.15.0"
-date-released: "2026-11-18"
+version: "0.22.0"
+date-released: "2026-12-03"
 license: "MIT"
 repository-code: "https://github.com/david-engelmann/blindgate"
 url: "https://david-engelmann.github.io/blindgate/"

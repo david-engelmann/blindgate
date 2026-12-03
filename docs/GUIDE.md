@@ -14,13 +14,13 @@ cargo install --git https://github.com/david-engelmann/blindgate --locked
 
 ### Prebuilt Release Archive
 
-For releases cut from `v0.16.0` onward on Linux (`x86_64`, `aarch64`) and macOS (`aarch64`, `x86_64`), the installer downloads the matching GitHub Release archive, verifies its SHA-256 digest, and atomically installs `blindgate` into `$HOME/.local/bin` (or `$BLINDGATE_INSTALL_DIR`).
+Releases from `v0.15.0` onward carry prebuilt archives for Linux and macOS on `x86_64` and `aarch64`, and releases from `v0.19.0` onward also attach a Windows `x86_64` zip archive. On Linux and macOS, `install.sh` downloads the matching `.tar.gz` archive, verifies its SHA-256 digest, and atomically installs `blindgate` into `$HOME/.local/bin` (or `$BLINDGATE_INSTALL_DIR`). On Windows, download the `.zip` archive and `.sha256` file from the Releases page.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/david-engelmann/blindgate/main/install.sh | sh
 ```
 
-Pin a specific release tag carrying release archives by setting `BLINDGATE_VERSION` (for example `BLINDGATE_VERSION=v0.16.0`). Because `install.sh` does not edit shell profile files, ensure `$HOME/.local/bin` (or your custom `$BLINDGATE_INSTALL_DIR`) stands on `PATH` in your shell (`export PATH="$HOME/.local/bin:$PATH"`).
+Pin a specific release tag carrying release archives by setting `BLINDGATE_VERSION` (for example `BLINDGATE_VERSION=v0.22.0`). Because `install.sh` does not edit shell profile files, ensure `$HOME/.local/bin` (or your custom `$BLINDGATE_INSTALL_DIR`) stands on `PATH` in your shell (`export PATH="$HOME/.local/bin:$PATH"`).
 
 ## Platform Support and Capturing `strace` Logs
 
@@ -37,7 +37,7 @@ strace -f -e trace=open,openat,openat2,chdir,fchdir,close,close_range,dup,dup2,d
 
 ```
 usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]
-                 [--trace-for JOB=PATH] [--run ...] [--json] [--check] [--root ROOT] [--completions SHELL]
+                 [--trace-for JOB=PATH] [--run ...] [--json] [--evidence] [--check] [--root ROOT] [--completions SHELL]
 ```
 
 Options
@@ -49,14 +49,16 @@ Options
 - `--trace TRACE` Shared `strace` log file used by any check that carries neither a per-check `trace` field nor a `--trace-for` override.
 - `--trace-for JOB=PATH` Repeatable per-job `strace` log override (`relative` paths resolve against the directory holding `CONFIG`).
 - `--json` Render the report as sorted-key JSON instead of human-readable text.
+- `--evidence` Render the pinned `blindgate-evidence/1` JSON document instead of the text report (mutually exclusive with `--json`).
 - `--check` Exit `1` when a check is unproven or its read set is empty, instead of `0`.
 - `--root ROOT` Repository root directory against which traced paths are canonically scoped (defaults to the current working directory).
-- `--run ...` Command words executed live under `strace` for checks using the shared source. Spaced `--run` consumes all remaining words to the end of the command line, so place `--json` and `--root` before `--run`. A bare `--` inside the remainder stands as a command word in its place, and one `--` at the head of the remainder, immediately after `--run`, is dropped. The ambiguity prescan stops where the remainder begins, so child flags whose prefixes match multiple `blindgate` flags are the child's own words there, while an ambiguous prefix ahead of `--run` still refuses the line.
+- `--run ...` Command words executed live under `strace` for checks using the shared source. Spaced `--run` consumes all remaining words to the end of the command line, so place `--json`, `--evidence`, `--check`, and `--root` before `--run`. A bare `--` inside the remainder stands as a command word in its place, and one `--` at the head of the remainder, immediately after `--run`, is dropped. The ambiguity prescan stops where the remainder begins, so child flags whose prefixes match multiple `blindgate` flags are the child's own words there, while an ambiguous prefix ahead of `--run` still refuses the line.
 - `--completions SHELL` Print the completion script for `SHELL` (one of `bash`, `zsh`, `fish`, `powershell`) to standard output and exit `0`, asking neither `--workflow` nor `--config`.
 
 Exit codes
 
-- `0` Report rendered (or `--help`, `--version`, or a completion script printed). Inspect check `verdict` values (`proven`, `unproven`, `empty read set`) in CI to fail builds when a gate misses its claimed surface.
+- `0` Report rendered (or `--help`, `--version`, or a completion script printed), and under `--check` every check finished `proven`.
+- `1` `--check` was passed and at least one check finished `unproven` or `empty read set`.
 - `2` Argument refusal, missing or malformed config/workflow/trace file, unknown workflow job, or missing `strace` under `--run`.
 
 ## Configuration File (`blindgate.yml`)
@@ -95,9 +97,9 @@ checks:
   - `unproven` `read_set` is non-empty, and zero read files matched `surface`.
   - `proven` At least one file in `read_set` matched `surface`.
 
-## Emitting `blindgate-evidence/1` from Rust
+## Emitting `blindgate-evidence/1` from the CLI or Rust
 
-Downstream Gate Truth tools such as `tameshi` consume the pinned `blindgate-evidence/1` JSON format. Library callers can generate `blindgate-evidence/1` directly via `blindgate::render_evidence`.
+Downstream Gate Truth tools such as `tameshi` consume the pinned `blindgate-evidence/1` JSON format. Emit it directly from the CLI with `--evidence` (`blindgate --evidence --workflow ... --config ... --trace ...`) or from Rust via `blindgate::render_evidence`.
 
 The document carries the `format` name `blindgate-evidence/1` and its `traces`, one entry per check per claimed surface pattern, each entry carrying the `check`, the `detail`, the `observation`, and the `surface`, as `docs/FORMATS.md` states the schema.
 
@@ -120,6 +122,9 @@ name: blindgate-audit
 
 on:
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   unit-tests:
@@ -147,16 +152,11 @@ jobs:
         run: |
           strace -f -e trace=open,openat,openat2,chdir,fchdir,close,close_range,dup,dup2,dup3,fcntl,clone,fork,vfork,clone3,execve,execveat -o /tmp/unit.trace -- python -m pytest -q
       - name: Install blindgate
-        run: cargo install --git https://github.com/david-engelmann/blindgate --locked
-      - name: Verify claimed surface was read
         run: |
-          blindgate --workflow .github/workflows/blindgate-audit.yml --config /tmp/blindgate-ci.yml --trace-for unit-tests=/tmp/unit.trace --json > /tmp/blindgate.json
-          python - <<'PY'
-          import json, pathlib, sys
-          doc = json.loads(pathlib.Path("/tmp/blindgate.json").read_text())
-          bad = [c["name"] for c in doc["checks"] if c["verdict"] != "proven"]
-          if bad:
-              print("Unproven or empty-read-set checks", bad)
-              sys.exit(1)
-          PY
+          curl -fsSL https://raw.githubusercontent.com/david-engelmann/blindgate/main/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Verify claimed surface was read and emit evidence
+        run: |
+          blindgate --check --workflow .github/workflows/blindgate-audit.yml --config /tmp/blindgate-ci.yml --trace-for unit-tests=/tmp/unit.trace
+          blindgate --evidence --workflow .github/workflows/blindgate-audit.yml --config /tmp/blindgate-ci.yml --trace-for unit-tests=/tmp/unit.trace > /tmp/blindgate-evidence.json
 ```

@@ -1,6 +1,6 @@
 # Blindgate Architecture
 
-Blindgate asks what a CI gate actually opened for reading while it executed. Implemented as a zero-dependency pure-Rust library and CLI (`src/`), Blindgate parses Linux `strace` syscall logs and workflows offline on Linux and macOS (or captures live commands under `strace` on Linux) and convicts gates whose read set never touches their claimed surface.
+Blindgate asks what a CI gate actually opened for reading while it executed. Implemented as a zero-dependency pure-Rust library and CLI (`src/`), Blindgate parses Linux `strace` syscall logs and workflows offline on Linux, macOS, and Windows (or captures live commands under `strace` on Linux) and convicts gates whose read set never touches their claimed surface.
 
 <p align="center">
   <picture>

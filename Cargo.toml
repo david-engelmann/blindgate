@@ -1,6 +1,6 @@
 [package]
 name = "blindgate"
-version = "0.15.0"
+version = "0.22.0"
 edition = "2021"
 rust-version = "1.87"
 description = "It traces what a gate actually opened while it ran and diffs that against the surface the gate claims to certify."
@@ -38,3 +38,6 @@ path = "src/main.rs"
 pkg-url = "{ repo }/releases/download/v{ version }/{ name }-v{ version }-{ target }.{ archive-format }"
 bin-dir = "{ bin }{ binary-ext }"
 pkg-fmt = "tgz"
+
+[package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
+pkg-fmt = "zip"
