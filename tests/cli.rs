@@ -27,6 +27,7 @@ use blindgate::{parse_json, Value};
 ///
 /// The same text the shell holds, pinned here so the battery
 /// checks the binary's stderr against an independent copy.
+// Mechanical consequence of Slice 33 S33-5 adding [--evidence] to USAGE and NO_ARGS_STDERR.
 const USAGE: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--evidence] [--check] [--root ROOT] [--completions SHELL]\n";
 
 /// The whole stderr of the binary run with no arguments.

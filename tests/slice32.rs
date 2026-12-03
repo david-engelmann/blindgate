@@ -50,6 +50,7 @@ fn judge(tree: &Tree, trace: &str) -> (Vec<String>, Vec<String>) {
     (read.reads, read.outside_reads)
 }
 
+// Mechanical consequence of Slice 33 strict clippy ptr_arg fix.
 fn outside_spelling(path: &Path) -> String {
     let text = path.to_string_lossy().into_owned();
     if cfg!(windows) {

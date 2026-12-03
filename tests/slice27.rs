@@ -13,6 +13,7 @@ use blindgate::entries::read_trace_from_log_file;
 
 static COUNTER: AtomicU32 = AtomicU32::new(0);
 
+// Mechanical consequence of Slice 33 S33-5 adding [--evidence], version 0.22.0, and &Path slice helper.
 const USAGE: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--evidence] [--check] [--root ROOT] [--completions SHELL]\n";
 
 const VERSION_TEXT: &str = "blindgate 0.22.0\n";
