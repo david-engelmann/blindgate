@@ -667,7 +667,7 @@ fn segments_into_option(bytes: &[u8]) -> bool {
             .iter()
             .any(|(spelled, _)| spelled.as_bytes().starts_with(name))
     } else if bytes.len() > 1 {
-        bytes[1] == b'h'
+        bytes[1] == b'h' || bytes[1] == b'V'
     } else {
         false
     }
@@ -752,7 +752,7 @@ fn prescan_ambiguity(tokens: &[Vec<u8>]) -> Option<ScanOutcome> {
             Some(position) => &body[..position],
             None => body,
         };
-        if matches!(resolve_long(name), Resolution::One(Long::Run)) {
+        if !body.contains(&b'=') && matches!(resolve_long(name), Resolution::One(Long::Run)) {
             break;
         }
         if LONGS.iter().any(|(spelled, _)| spelled.as_bytes() == name) {
@@ -1238,6 +1238,7 @@ struct DetailSub {
     sentinel: String,
     word: WordText,
     raw: Vec<u8>,
+    carriers: Vec<usize>,
 }
 
 /// Render the results with the shell held details restored.
@@ -1261,41 +1262,13 @@ enum OutputMode {
 }
 
 fn render_report(results: &mut [CheckResult], subs: &[DetailSub], mode: OutputMode) -> Vec<u8> {
-    fn expected_carriers(results: &[CheckResult], sentinel: &str, mode: OutputMode) -> usize {
+    fn expected_carriers(results: &[CheckResult], carriers: &[usize], mode: OutputMode) -> usize {
         match mode {
-            OutputMode::Text => results
+            OutputMode::Text => carriers.len(),
+            OutputMode::Json => carriers.len() * 2,
+            OutputMode::Evidence => carriers
                 .iter()
-                .filter(|result| {
-                    result
-                        .trace_source
-                        .as_ref()
-                        .map(|source| source.detail == sentinel)
-                        .unwrap_or(false)
-                })
-                .count(),
-            OutputMode::Json => {
-                results
-                    .iter()
-                    .filter(|result| {
-                        result
-                            .trace_source
-                            .as_ref()
-                            .map(|source| source.detail == sentinel)
-                            .unwrap_or(false)
-                    })
-                    .count()
-                    * 2
-            }
-            OutputMode::Evidence => results
-                .iter()
-                .filter(|result| {
-                    result
-                        .trace_source
-                        .as_ref()
-                        .map(|source| source.detail == sentinel)
-                        .unwrap_or(false)
-                })
-                .map(|result| result.surface.len())
+                .map(|&idx| results[idx].surface.len())
                 .sum(),
         }
     }
@@ -1307,19 +1280,28 @@ fn render_report(results: &mut [CheckResult], subs: &[DetailSub], mode: OutputMo
             OutputMode::Json => blindgate::render_json(results),
             OutputMode::Evidence => blindgate::render_evidence(results),
         };
-        let unsettled = sentinels.iter().enumerate().find(|(_, sentinel)| {
-            let expected = expected_carriers(results, sentinel, mode);
-            expected > 0 && rendered.matches(sentinel.as_str()).count() != expected
+        let unsettled = sentinels.iter().enumerate().find(|(idx, sentinel)| {
+            let expected = expected_carriers(results, &subs[*idx].carriers, mode);
+            if expected == 0 {
+                return false;
+            }
+            if rendered.matches(sentinel.as_str()).count() != expected {
+                return true;
+            }
+            let sb = sentinel.as_bytes();
+            subs.iter().enumerate().any(|(other_idx, other_sub)| {
+                other_idx != *idx
+                    && (other_sub.word.json_spelling().contains(sentinel.as_str())
+                        || (!sb.is_empty() && other_sub.raw.windows(sb.len()).any(|w| w == sb)))
+            })
         });
         match unsettled {
             None => break,
             Some((index, _)) => {
                 let longer = format!("{}x", sentinels[index]);
-                for result in results.iter_mut() {
-                    if let Some(source) = &mut result.trace_source {
-                        if source.detail == sentinels[index] {
-                            source.detail = longer.clone();
-                        }
+                for &carrier_idx in &subs[index].carriers {
+                    if let Some(source) = &mut results[carrier_idx].trace_source {
+                        source.detail = longer.clone();
                     }
                 }
                 sentinels[index] = longer;
@@ -1329,7 +1311,7 @@ fn render_report(results: &mut [CheckResult], subs: &[DetailSub], mode: OutputMo
     if matches!(mode, OutputMode::Json | OutputMode::Evidence) {
         let mut text = rendered;
         for (index, sub) in subs.iter().enumerate() {
-            if expected_carriers(results, &sentinels[index], mode) > 0 {
+            if expected_carriers(results, &sub.carriers, mode) > 0 {
                 text = text.replace(&sentinels[index], &sub.word.json_spelling());
             }
         }
@@ -1337,7 +1319,7 @@ fn render_report(results: &mut [CheckResult], subs: &[DetailSub], mode: OutputMo
     } else {
         let mut bytes = rendered.into_bytes();
         for (index, sub) in subs.iter().enumerate() {
-            if expected_carriers(results, &sentinels[index], mode) > 0 {
+            if expected_carriers(results, &sub.carriers, mode) > 0 {
                 bytes = replace_bytes(&bytes, sentinels[index].as_bytes(), &sub.raw);
             }
         }
@@ -1430,10 +1412,11 @@ fn compose(scan: &Scan) -> Result<(Vec<u8>, bool), Vec<u8>> {
     }
     let mut judgements: Vec<Judgement> = Vec::new();
     let mut subs: Vec<DetailSub> = Vec::new();
-    let mut override_sentinels: Vec<Option<String>> = vec![None; overrides.len()];
-    let mut shared_sentinel: Option<String> = None;
+    let mut override_sub_indices: Vec<Option<usize>> = vec![None; overrides.len()];
+    let mut shared_sub_index: Option<usize> = None;
     let mut any_own = false;
     for check in &checks {
+        let check_idx = judgements.len();
         if let Some((index, (_, over))) = overrides
             .iter()
             .enumerate()
@@ -1446,17 +1429,19 @@ fn compose(scan: &Scan) -> Result<(Vec<u8>, bool), Vec<u8>> {
                     &repairs,
                 )
             })?;
-            let sentinel = override_sentinels[index]
-                .get_or_insert_with(|| {
-                    let sentinel = format!("blindgate-shell-detail-{}", subs.len());
-                    subs.push(DetailSub {
-                        sentinel: sentinel.clone(),
-                        word: over.display.clone(),
-                        raw: over.display_raw.clone(),
-                    });
-                    sentinel
-                })
-                .clone();
+            let sub_idx = *override_sub_indices[index].get_or_insert_with(|| {
+                let idx = subs.len();
+                let sentinel = format!("blindgate-shell-detail-{idx}");
+                subs.push(DetailSub {
+                    sentinel,
+                    word: over.display.clone(),
+                    raw: over.display_raw.clone(),
+                    carriers: Vec::new(),
+                });
+                idx
+            });
+            subs[sub_idx].carriers.push(check_idx);
+            let sentinel = subs[sub_idx].sentinel.clone();
             judgements.push(Judgement::new(
                 read.reads,
                 Some(TraceSource {
@@ -1495,17 +1480,19 @@ fn compose(scan: &Scan) -> Result<(Vec<u8>, bool), Vec<u8>> {
                 );
             }
             let shared = shared.as_ref().expect("built above");
-            let sentinel = shared_sentinel
-                .get_or_insert_with(|| {
-                    let sentinel = format!("blindgate-shell-detail-{}", subs.len());
-                    subs.push(DetailSub {
-                        sentinel: sentinel.clone(),
-                        word: shared.detail.clone(),
-                        raw: shared.raw_detail.clone(),
-                    });
-                    sentinel
-                })
-                .clone();
+            let sub_idx = *shared_sub_index.get_or_insert_with(|| {
+                let idx = subs.len();
+                let sentinel = format!("blindgate-shell-detail-{idx}");
+                subs.push(DetailSub {
+                    sentinel,
+                    word: shared.detail.clone(),
+                    raw: shared.raw_detail.clone(),
+                    carriers: Vec::new(),
+                });
+                idx
+            });
+            subs[sub_idx].carriers.push(check_idx);
+            let sentinel = subs[sub_idx].sentinel.clone();
             judgements.push(Judgement::new(
                 shared.read_set.clone(),
                 Some(TraceSource {
