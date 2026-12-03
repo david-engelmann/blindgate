@@ -72,16 +72,16 @@ include!("repr_table.rs");
 /// The usage block every argparse refusal prints.
 ///
 /// The text stands verbatim from the probe record as
-/// slice 27 amends it, two lines, 164 bytes with both
+/// slice 33 amends it, two lines, 199 bytes with both
 /// newlines, which the unit tests in this file pin.
-const USAGE: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--check] [--root ROOT] [--completions SHELL]\n";
+const USAGE: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--evidence] [--check] [--root ROOT] [--completions SHELL]\n";
 
 /// The help text, printed to stdout with exit 0.
 ///
 /// The text stands verbatim from the probe record as
-/// slice 27 amends it, the usage block and then the
-/// description and the options listing, 1084 bytes whole.
-const HELP: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--check] [--root ROOT] [--completions SHELL]\n\nIt traces what a gate actually opened while it ran and diffs that against the\nsurface the gate claims to certify.\n\noptions:\n  -h, --help            show this help message and exit\n  -V, --version         print the version and exit\n  --completions SHELL   print a shell completion script and exit\n  --workflow WORKFLOW   GitHub Actions workflow file\n  --config CONFIG       config file declaring the checks\n  --trace TRACE         an existing strace openat log to analyse\n  --trace-for JOB=PATH  a per job strace log that overrides the config trace\n                        for that job, repeatable\n  --run ...             a command to run under strace and analyse\n  --json                render the report as JSON\n  --check               exit 1 when a check is unproven or empty\n  --root ROOT           repo root the read set is scoped to, defaults to the\n                        working directory\n";
+/// slice 33 amends it, the usage block and then the
+/// description and the options listing, 1167 bytes whole.
+const HELP: &str = "usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]\n                 [--trace-for JOB=PATH] [--run ...] [--json] [--evidence] [--check] [--root ROOT] [--completions SHELL]\n\nIt traces what a gate actually opened while it ran and diffs that against the\nsurface the gate claims to certify.\n\noptions:\n  -h, --help            show this help message and exit\n  -V, --version         print the version and exit\n  --completions SHELL   print a shell completion script and exit\n  --workflow WORKFLOW   GitHub Actions workflow file\n  --config CONFIG       config file declaring the checks\n  --trace TRACE         an existing strace openat log to analyse\n  --trace-for JOB=PATH  a per job strace log that overrides the config trace\n                        for that job, repeatable\n  --run ...             a command to run under strace and analyse\n  --json                render the report as JSON\n  --evidence            render the blindgate-evidence/1 JSON document\n  --check               exit 1 when a check is unproven or empty\n  --root ROOT           repo root the read set is scoped to, defaults to the\n                        working directory\n";
 
 /// The first placeholder character of the byte scheme.
 ///
@@ -545,6 +545,7 @@ enum Long {
     TraceFor,
     Run,
     Json,
+    Evidence,
     Root,
     Version,
     Check,
@@ -556,7 +557,7 @@ enum Long {
 /// The help flag stands first because argparse adds it
 /// ahead of the declared flags, and the ambiguity wordings
 /// name their matches in this order.
-const LONGS: [(&str, Long); 11] = [
+const LONGS: [(&str, Long); 12] = [
     ("help", Long::Help),
     ("workflow", Long::Workflow),
     ("config", Long::Config),
@@ -564,6 +565,7 @@ const LONGS: [(&str, Long); 11] = [
     ("trace-for", Long::TraceFor),
     ("run", Long::Run),
     ("json", Long::Json),
+    ("evidence", Long::Evidence),
     ("root", Long::Root),
     ("version", Long::Version),
     ("check", Long::Check),
@@ -701,6 +703,7 @@ struct Scan {
     trace_for: Vec<Vec<u8>>,
     run: Option<Vec<Vec<u8>>>,
     json: bool,
+    evidence: bool,
     check: bool,
     root: Option<Vec<u8>>,
 }
@@ -888,6 +891,17 @@ fn scan(tokens: &[Vec<u8>]) -> ScanOutcome {
                         ));
                     }
                     scan.json = true;
+                    index += 1;
+                    continue;
+                }
+                Resolution::One(Long::Evidence) => {
+                    if let Some(value) = &explicit {
+                        return ScanOutcome::Refusal(format!(
+                            "argument --evidence: ignored explicit argument {}",
+                            decode_word(value).repr_spelling()
+                        ));
+                    }
+                    scan.evidence = true;
                     index += 1;
                     continue;
                 }
@@ -1200,7 +1214,7 @@ fn build_shared(
                 .iter()
                 .map(word_bytes)
                 .collect::<Vec<Vec<u8>>>()
-                .join(&[b' '][..]);
+                .join(&b" "[..]);
             Ok(Shared {
                 read_set: read.reads,
                 kind: SOURCE_SHARED_RUN.to_string(),
@@ -1239,31 +1253,63 @@ struct DetailSub {
 /// JSON rendering takes the decoded word's JSON spelling,
 /// so no surface ever spells a shell held detail from a
 /// text it cannot tell apart from a real character.
-fn render_report(results: &mut [CheckResult], subs: &[DetailSub], json: bool) -> Vec<u8> {
-    fn carriers(results: &[CheckResult], sentinel: &str) -> usize {
-        results
-            .iter()
-            .filter(|result| {
-                result
-                    .trace_source
-                    .as_ref()
-                    .map(|source| source.detail == sentinel)
-                    .unwrap_or(false)
-            })
-            .count()
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum OutputMode {
+    Text,
+    Json,
+    Evidence,
+}
+
+fn render_report(results: &mut [CheckResult], subs: &[DetailSub], mode: OutputMode) -> Vec<u8> {
+    fn expected_carriers(results: &[CheckResult], sentinel: &str, mode: OutputMode) -> usize {
+        match mode {
+            OutputMode::Text => results
+                .iter()
+                .filter(|result| {
+                    result
+                        .trace_source
+                        .as_ref()
+                        .map(|source| source.detail == sentinel)
+                        .unwrap_or(false)
+                })
+                .count(),
+            OutputMode::Json => {
+                results
+                    .iter()
+                    .filter(|result| {
+                        result
+                            .trace_source
+                            .as_ref()
+                            .map(|source| source.detail == sentinel)
+                            .unwrap_or(false)
+                    })
+                    .count()
+                    * 2
+            }
+            OutputMode::Evidence => results
+                .iter()
+                .filter(|result| {
+                    result
+                        .trace_source
+                        .as_ref()
+                        .map(|source| source.detail == sentinel)
+                        .unwrap_or(false)
+                })
+                .map(|result| result.surface.len())
+                .sum(),
+        }
     }
     let mut sentinels: Vec<String> = subs.iter().map(|sub| sub.sentinel.clone()).collect();
     let mut rendered = String::new();
     for _round in 0..32 {
-        rendered = if json {
-            blindgate::render_json(results)
-        } else {
-            blindgate::render_text(results)
+        rendered = match mode {
+            OutputMode::Text => blindgate::render_text(results),
+            OutputMode::Json => blindgate::render_json(results),
+            OutputMode::Evidence => blindgate::render_evidence(results),
         };
         let unsettled = sentinels.iter().enumerate().find(|(_, sentinel)| {
-            let held = carriers(results, sentinel);
-            held > 0
-                && rendered.matches(sentinel.as_str()).count() != held * (if json { 2 } else { 1 })
+            let expected = expected_carriers(results, sentinel, mode);
+            expected > 0 && rendered.matches(sentinel.as_str()).count() != expected
         });
         match unsettled {
             None => break,
@@ -1280,10 +1326,10 @@ fn render_report(results: &mut [CheckResult], subs: &[DetailSub], json: bool) ->
             }
         }
     }
-    if json {
+    if matches!(mode, OutputMode::Json | OutputMode::Evidence) {
         let mut text = rendered;
         for (index, sub) in subs.iter().enumerate() {
-            if carriers(results, &sentinels[index]) > 0 {
+            if expected_carriers(results, &sentinels[index], mode) > 0 {
                 text = text.replace(&sentinels[index], &sub.word.json_spelling());
             }
         }
@@ -1291,7 +1337,7 @@ fn render_report(results: &mut [CheckResult], subs: &[DetailSub], json: bool) ->
     } else {
         let mut bytes = rendered.into_bytes();
         for (index, sub) in subs.iter().enumerate() {
-            if carriers(results, &sentinels[index]) > 0 {
+            if expected_carriers(results, &sentinels[index], mode) > 0 {
                 bytes = replace_bytes(&bytes, sentinels[index].as_bytes(), &sub.raw);
             }
         }
@@ -1324,6 +1370,9 @@ fn compose(scan: &Scan) -> Result<(Vec<u8>, bool), Vec<u8>> {
         PathRepair::for_bytes(config),
     ];
 
+    if scan.json && scan.evidence {
+        return Err(plain_refusal("give at most one of --json or --evidence"));
+    }
     if trace.is_some() && run.is_some() {
         return Err(plain_refusal("give exactly one of --trace or --run"));
     }
@@ -1473,7 +1522,7 @@ fn compose(scan: &Scan) -> Result<(Vec<u8>, bool), Vec<u8>> {
         }
     }
 
-    let mut results = if any_own {
+    let mut results = if any_own || scan.evidence {
         analyse_judged(&checks, &judgements)
             .map_err(|error| library_refusal(None, &error, &repairs))?
     } else if judgements
@@ -1498,7 +1547,14 @@ fn compose(scan: &Scan) -> Result<(Vec<u8>, bool), Vec<u8>> {
     let check_fails = results
         .iter()
         .any(|result| result.verdict == VERDICT_UNPROVEN || result.verdict == VERDICT_EMPTY);
-    let mut out = render_report(&mut results, &subs, scan.json);
+    let mode = if scan.evidence {
+        OutputMode::Evidence
+    } else if scan.json {
+        OutputMode::Json
+    } else {
+        OutputMode::Text
+    };
+    let mut out = render_report(&mut results, &subs, mode);
     out.push(b'\n');
     Ok((out, check_fails))
 }
@@ -1556,8 +1612,8 @@ mod tests {
 
     #[test]
     fn usage_and_help_stand_verbatim() {
-        assert_eq!(USAGE.len(), 186);
-        assert_eq!(HELP.len(), 1084);
+        assert_eq!(USAGE.len(), 199);
+        assert_eq!(HELP.len(), 1167);
         assert!(HELP.starts_with(USAGE));
         assert!(HELP.contains("defaults to the\n                        working directory\n"));
     }

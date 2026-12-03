@@ -191,8 +191,7 @@ fn return_token_len(t: &str) -> Option<usize> {
         }
         return Some(end);
     }
-    if t.starts_with("0x") {
-        let hex = &t[2..];
+    if let Some(hex) = t.strip_prefix("0x") {
         let digits = hex.len()
             - hex
                 .trim_start_matches(|c: char| c.is_ascii_hexdigit())

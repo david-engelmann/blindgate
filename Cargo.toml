@@ -1,6 +1,6 @@
 [package]
 name = "blindgate"
-version = "0.15.0"
+version = "0.22.0"
 edition = "2021"
 rust-version = "1.87"
 description = "It traces what a gate actually opened while it ran and diffs that against the surface the gate claims to certify."

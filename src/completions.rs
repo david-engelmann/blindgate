@@ -39,7 +39,7 @@ _blindgate() {
             ;;
     esac
     if [[ \"$cur\" == -* ]]; then
-        COMPREPLY=( $(compgen -W \"--help --workflow --config --trace --trace-for --run --json --root --version --check --completions\" -- \"$cur\") )
+        COMPREPLY=( $(compgen -W \"--help --workflow --config --trace --trace-for --run --json --evidence --root --version --check --completions\" -- \"$cur\") )
         return 0
     fi
     mapfile -t COMPREPLY < <(compgen -f -- \"$cur\")
@@ -66,6 +66,7 @@ _blindgate() {
         '--trace-for[a per job strace log that overrides the config trace]:job path:_blindgate_trace_for' \\
         '--run[a command to run under strace and analyse]:command:_command_names' \\
         '--json[render the report as JSON]' \\
+        '--evidence[render the blindgate-evidence/1 JSON document]' \\
         '--check[exit 1 when a check is unproven or empty]' \\
         '--root[repo root the read set is scoped to]:root directory:_files -/' \\
         '--completions[print a shell completion script and exit]:shell:(bash zsh fish powershell)'
@@ -83,6 +84,7 @@ complete -c blindgate -l trace -r -d \"an existing strace openat log to analyse\
 complete -c blindgate -l trace-for -r -d \"a per job strace log that overrides the config trace\"
 complete -c blindgate -l run -d \"a command to run under strace and analyse\"
 complete -c blindgate -l json -d \"render the report as JSON\"
+complete -c blindgate -l evidence -d \"render the blindgate-evidence/1 JSON document\"
 complete -c blindgate -l check -d \"exit 1 when a check is unproven or empty\"
 complete -c blindgate -l root -r -d \"repo root the read set is scoped to\"
 complete -c blindgate -l completions -r -a \"bash zsh fish powershell\" -d \"print a shell completion script and exit\"
@@ -99,6 +101,7 @@ Register-ArgumentCompleter -CommandName blindgate -ScriptBlock {
         '--trace-for',
         '--run',
         '--json',
+        '--evidence',
         '--root',
         '--version',
         '--check',
