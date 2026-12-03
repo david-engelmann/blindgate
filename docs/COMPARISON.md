@@ -14,6 +14,6 @@ A CI job named `docs-check` or `security-scan` can exit `0` every single day whi
 
 ## Sibling Boundaries in Gate Truth
 
-- **Deadgate** proves the required check *actually executed* in CI rather than being skipped or orphaned by a job rename.
+- **Stillgate** proves the required check *actually executed* in CI rather than being skipped or orphaned by a job rename.
 - **Finaltree** proves *which git tree* the job ran against.
 - **Blindgate** proves *which files* inside that tree the running job actually opened for reading.

@@ -47,7 +47,7 @@ export PATH="$HOME/.local/bin:$PATH"
 blindgate --workflow examples/workflow.yml --config examples/blindgate.yml --trace examples/trace.log --root examples
 ```
 
-The installer covers Linux and macOS. On Windows, build from source with the `cargo install` command under [Install](#install) and run the last command the same way. The installer prints one `installed blindgate (v0.18.0, aarch64-apple-darwin) to ...` line on an Apple silicon Mac, and the last command prints the report below, byte for byte the same as `examples/report.txt`.
+The installer covers Linux and macOS. On Windows, build from source with the `cargo install` command under [Install](#install) and run the last command the same way. The installer prints one `installed blindgate (v0.22.0, aarch64-apple-darwin) to ...` line on an Apple silicon Mac, and the last command prints the report below, byte for byte the same as `examples/report.txt`.
 
 ```
 blindgate report
@@ -93,11 +93,11 @@ blindgate --check --workflow examples/workflow.yml --config examples/blindgate.y
 exit 1
 ```
 
-Pass `--json` for the sorted-key JSON document (`examples/report.json`), `--trace-for JOB=PATH` to give one job its own trace, or `--run <command...>` on Linux to capture a live run under `strace`. A `trace` field on each check in the config does the same from the file, as `examples/per-job/` shows.
+Pass `--json` for the sorted-key JSON document (`examples/report.json`), `--evidence` for the pinned `blindgate-evidence/1` downstream JSON document, `--trace-for JOB=PATH` to give one job its own trace, or `--run <command...>` on Linux to capture a live run under `strace`. A `trace` field on each check in the config does the same from the file, as `examples/per-job/` shows.
 
 ## What it covers
 
-Blindgate captures what a CI job actually opened and pairs that read set with the surface the check claims to cover. A gate whose read set never touches its surface is reported as unproven, and an empty read set is named outright. The boundary with its siblings is one sentence. Deadgate asks whether it ran, finaltree asks what it ran on, blindgate asks what it read.
+Blindgate captures what a CI job actually opened and pairs that read set with the surface the check claims to cover. A gate whose read set never touches its surface is reported as unproven, and an empty read set is named outright. The boundary with its siblings is one sentence. Stillgate asks whether it ran, finaltree asks what it ran on, blindgate asks what it read.
 
 | Area | In scope | Out of scope |
 | --- | --- | --- |
@@ -105,7 +105,7 @@ Blindgate captures what a CI job actually opened and pairs that read set with th
 | What counts as a read | Successful `O_RDONLY` or `O_RDWR` opens that resolve inside `--root`, followed across forked processes, relative `openat` descriptors, `chdir` and symlinks | Failed syscalls, `O_PATH` and `O_DIRECTORY` metadata opens, and paths written outside `--root`, which are dropped |
 | Symlink escapes | Reads that start inside `--root` and resolve outside it are listed as `outside_reads` | Escaped reads never satisfy a claimed surface |
 | Surfaces | Glob patterns (`*`, `?`, `[...]`) and directory prefixes, matched case-sensitively | Judging whether the check did anything useful with a file it read |
-| Verdicts | `proven`, `unproven`, `empty read set`, rendered as text or JSON, and as `blindgate-evidence/1` through the library | Whether the check ran at all (deadgate) or on which tree (finaltree) |
+| Verdicts | `proven`, `unproven`, `empty read set`, rendered as text, `--json`, or `--evidence` (`blindgate-evidence/1`) | Whether the check ran at all (stillgate) or on which tree (finaltree) |
 | Platforms | Offline analysis of recorded traces (`--trace`, `--trace-for`) on Linux, macOS and Windows | Live capture (`--run`) anywhere but Linux with `strace` on `PATH` |
 
 <p align="center">
@@ -117,7 +117,7 @@ Blindgate captures what a CI job actually opened and pairs that read set with th
 
 ## Install
 
-Releases from `v0.15.0` on carry prebuilt archives for Linux and macOS on `x86_64` and `aarch64`. The installer used above downloads the archive for the latest release, checks its SHA-256 digest, and installs `blindgate` into `$HOME/.local/bin`. Set `BLINDGATE_INSTALL_DIR` to install somewhere else or `BLINDGATE_VERSION` to pin a tag.
+Releases carry prebuilt `.tar.gz` archives for Linux and macOS (`x86_64` and `aarch64`) plus a Windows `x86_64` `.zip` archive on the [Releases](https://github.com/david-engelmann/blindgate/releases) page. On Linux and macOS, `install.sh` downloads the latest release archive, verifies its SHA-256 digest, and installs `blindgate` into `$HOME/.local/bin` (override with `BLINDGATE_INSTALL_DIR` or pin a tag with `BLINDGATE_VERSION`). On Windows, extract the release `.zip` or install from source with Cargo below.
 
 To build from source instead, use Cargo with Rust 1.87 or newer.
 
@@ -144,7 +144,7 @@ The Linux CI job runs the test suite, the format check and the linter. The macOS
 ```sh
 cargo test --locked
 cargo fmt --check
-cargo clippy --offline --all-targets
+cargo clippy --offline --all-targets -- -D warnings
 cargo package --locked
 ```
 
@@ -159,7 +159,7 @@ cargo package --locked
 
 | Tool | Question answered | Primary evidence |
 | --- | --- | --- |
-| [deadgate](https://github.com/david-engelmann/deadgate) | Did the required check actually run? | Branch protection, workflow YAML, and job history |
+| [stillgate](https://github.com/david-engelmann/stillgate) | Did the required check actually run? | Branch protection, workflow YAML, and job history |
 | [finaltree](https://github.com/david-engelmann/finaltree) | What exact tree did the gate run on? | Working-tree SHA-256 fingerprint bound to stamped logs |
 | [blindgate](https://github.com/david-engelmann/blindgate) | What files did the gate actually read? | Linux `strace` descriptor and path reconstruction |
 | [ostensible](https://github.com/david-engelmann/ostensible) | Can the test actually fail? | Static tautology scan and `pytest` mutations |

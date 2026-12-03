@@ -2,22 +2,35 @@
 
 All notable changes to blindgate are recorded in this file.
 
-## Unreleased
+## 0.22.0 on 2026-12-03
 
-- Align `Cargo.toml` package metadata (`version`, `repository`, `documentation`, `readme`, `keywords`, `categories`, `rust-version = "1.87"`) and `.crate` archive `exclude` rules.
-- Add operator manual `docs/GUIDE.md`, CI `strace` capture documentation in `README.md`, checksum-verifying `install.sh`, `SECURITY.md`, `CONTRIBUTING.md`, `deny.toml`, and Linux/macOS GitHub Release workflow `.github/workflows/release.yml`.
+- Complete slice 33, adding the `--evidence` CLI flag emitting the pinned `blindgate-evidence/1` downstream JSON document with full shared and per-job trace provenance, shell completions updated across `bash`, `zsh`, `fish`, and `powershell`, and strict `clippy -D warnings` cleanliness across all targets.
+- Refresh the storefront `README.md` with a 30-second first run, scope matrix, Windows install guidance, and `stillgate` sibling links.
+- Add explicit `permissions` to `.github/workflows/ci.yml` and deterministic `mtime=0` archive builds in `.github/workflows/release.yml`.
+
+## 0.21.0 on 2026-12-02
+
+- Complete slice 32, modelling the `openat2` `resolve` flags (`RESOLVE_BENEATH`, `RESOLVE_IN_ROOT`, and `RESOLVE_NO_SYMLINKS`).
+
+## 0.20.0 on 2026-12-02
+
+- Complete slice 31, handling tabs in leading whitespace of YAML block scalar content lines.
+
+## 0.19.0 on 2026-12-01
+
+- Complete slice 30, adding `cargo-deny` advisory checks in CI, Windows release archives, and pruning merged historical remote branches.
 
 ## 0.18.0 on 2026-11-30
 
-- Complete slice 29, the shell completions door (--completions for bash, zsh, fish, and powershell) with its committed scripts standing generated, and the operator guide corrections closing the BG-L6 remainder.
+- Complete slice 29, the shell completions door (`--completions` for `bash`, `zsh`, `fish`, and `powershell`) and operator guide updates.
 
 ## 0.17.0 on 2026-11-30
 
-- Complete slice 28, the BG-L5 remainder and the Windows trace scope domain.
+- Complete slice 28, `--run` remainder handling, platform temp directory capture files, and Windows slash-domain trace scoping.
 
 ## 0.16.0 on 2026-11-30
 
-- Complete slice 27, the Windows compilation guards completed, and the -V and --version door with the --check exit standing.
+- Complete slice 27, cross-platform compilation guards, `-V` / `--version`, and `--check` CI exit mode.
 
 ## 0.15.0 on 2026-11-18
 
