@@ -41,20 +41,43 @@ pub fn load_config(path: &Path) -> Result<Vec<Check>, BlindgateError> {
         ))
     })?;
     let suffix = path_suffix(&converted);
-    let data = match suffix.as_str() {
-        ".json" => parse_json(&text).map_err(|inner| {
-            BlindgateError::new(format!("config file {spelled} is not valid JSON ({inner})"))
-        })?,
-        ".yaml" | ".yml" => parse_yaml(&text).map_err(|inner| {
-            BlindgateError::new(format!("config file {spelled} is not valid YAML ({inner})"))
-        })?,
+    let is_json = match suffix.as_str() {
+        ".json" => true,
+        ".yaml" | ".yml" => false,
         _ => {
             return Err(BlindgateError::new(format!(
                 "config file {spelled} has an unsupported suffix, use .json, .yaml, or .yml"
             )));
         }
     };
-    validate_config(&converted, &spelled, &data)
+    parse_config_with_dir(Some(&converted), &spelled, &text, is_json)
+}
+
+/// Parse checks from an in-memory YAML or JSON config string without touching disk.
+pub fn parse_config_str(
+    text: &str,
+    label: &str,
+    is_json: bool,
+) -> Result<Vec<Check>, BlindgateError> {
+    parse_config_with_dir(None, label, text, is_json)
+}
+
+fn parse_config_with_dir(
+    converted: Option<&Path>,
+    spelled: &str,
+    text: &str,
+    is_json: bool,
+) -> Result<Vec<Check>, BlindgateError> {
+    let data = if is_json {
+        parse_json(text).map_err(|inner| {
+            BlindgateError::new(format!("config file {spelled} is not valid JSON ({inner})"))
+        })?
+    } else {
+        parse_yaml(text).map_err(|inner| {
+            BlindgateError::new(format!("config file {spelled} is not valid YAML ({inner})"))
+        })?
+    };
+    validate_config(converted, spelled, &data)
 }
 
 /// The checks whose job the workflow does not declare.
@@ -95,7 +118,7 @@ fn path_suffix(path: &Path) -> String {
 /// The steps run in the Python's order, so a config that
 /// fails two checks reports the first one's wording.
 fn validate_config(
-    converted: &Path,
+    converted: Option<&Path>,
     spelled: &str,
     data: &Value,
 ) -> Result<Vec<Check>, BlindgateError> {
@@ -157,10 +180,16 @@ fn validate_config(
                 let resolved = if candidate.is_absolute() {
                     candidate
                 } else {
-                    let parent = resolve_root(converted)
-                        .parent()
-                        .map(|parent| parent.to_path_buf())
-                        .unwrap_or_default();
+                    let parent = match converted {
+                        Some(path) => resolve_root(path)
+                            .parent()
+                            .map(|parent| parent.to_path_buf())
+                            .unwrap_or_default(),
+                        None => Path::new(spelled)
+                            .parent()
+                            .map(|parent| parent.to_path_buf())
+                            .unwrap_or_default(),
+                    };
                     parent.join(&candidate)
                 };
                 // The carried path is the normalized form,

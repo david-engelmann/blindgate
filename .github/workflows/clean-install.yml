@@ -62,3 +62,40 @@ jobs:
           curl -fsSL "https://raw.githubusercontent.com/david-engelmann/blindgate/main/install.sh" -o "$TMP_SH"
           BLINDGATE_VERSION="$TARGET_VER" sh "$TMP_SH"
           "$HOME/.local/bin/blindgate" --help >/dev/null
+
+  install-windows:
+    name: install (windows-latest)
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Resolve target release tag and smoke-check install.ps1
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          REQUESTED_VERSION: ${{ inputs.version }}
+          UPSTREAM_RUN_ID: ${{ github.event.workflow_run.id }}
+          UPSTREAM_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          $TargetVer = $env:REQUESTED_VERSION
+          if ($env:EVENT_NAME -eq "workflow_run" -and $env:UPSTREAM_RUN_ID) {
+            $ArtDir = Join-Path $env:RUNNER_TEMP "tag-art"
+            New-Item -ItemType Directory -Path $ArtDir -Force | Out-Null
+            gh run download $env:UPSTREAM_RUN_ID -n published-release-tag -D $ArtDir 2>$null
+            $TagFile = Join-Path $ArtDir "tag.txt"
+            if (Test-Path $TagFile) {
+              $TargetVer = (Get-Content -Raw -Path $TagFile).Trim()
+            } elseif ($env:UPSTREAM_BRANCH -match "^v[0-9]") {
+              $TargetVer = $env:UPSTREAM_BRANCH
+            }
+          }
+          if (-not $TargetVer) { $TargetVer = "latest" }
+          $ScriptPath = Join-Path $env:RUNNER_TEMP "install.ps1"
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/david-engelmann/blindgate/main/install.ps1" -OutFile $ScriptPath -UseBasicParsing
+          $InstallDir = Join-Path $env:RUNNER_TEMP "blindgate-win-bin"
+          & $ScriptPath -Version $TargetVer -InstallDir $InstallDir
+          & (Join-Path $InstallDir "blindgate.exe") --version

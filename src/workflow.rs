@@ -38,21 +38,27 @@ pub fn load_workflow_jobs(path: &Path) -> Result<BTreeSet<String>, BlindgateErro
             "workflow file {spelled} does not hold valid UTF-8 text ({err})"
         ))
     })?;
-    let data = parse_yaml(&text).map_err(|inner| {
-        BlindgateError::new(format!(
-            "workflow file {spelled} is not valid YAML ({inner})"
-        ))
+    parse_workflow_jobs_str(&text, &spelled)
+}
+
+/// Parse workflow job identifiers from an in-memory workflow YAML string.
+pub fn parse_workflow_jobs_str(
+    text: &str,
+    label: &str,
+) -> Result<BTreeSet<String>, BlindgateError> {
+    let data = parse_yaml(text).map_err(|inner| {
+        BlindgateError::new(format!("workflow file {label} is not valid YAML ({inner})"))
     })?;
     if data.as_map().is_none() {
         return Err(BlindgateError::new(format!(
-            "workflow file {spelled} does not hold a mapping"
+            "workflow file {label} does not hold a mapping"
         )));
     }
     let jobs = match data.get("jobs") {
         Some(Value::Map(jobs)) if !jobs.is_empty() => jobs,
         _ => {
             return Err(BlindgateError::new(format!(
-                "workflow file {spelled} declares no jobs"
+                "workflow file {label} declares no jobs"
             )));
         }
     };

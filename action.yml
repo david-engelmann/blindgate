@@ -1,0 +1,154 @@
+name: blindgate
+description: Trace what a CI gate actually opened at the syscall boundary and diff it against its claimed surface.
+branding:
+  icon: eye
+  color: blue
+
+inputs:
+  workflow:
+    description: Path to the GitHub Actions workflow YAML file declaring jobs.
+    required: true
+  config:
+    description: Path to the blindgate configuration file (.yml, .yaml, or .json).
+    required: true
+  trace:
+    description: Optional shared strace log file path.
+    required: false
+    default: ""
+  trace-for:
+    description: Optional newline-separated list of JOB=PATH overrides.
+    required: false
+    default: ""
+  root:
+    description: Repository root directory for canonical scoping.
+    required: false
+    default: "."
+  check:
+    description: Fail with exit code 1 when any check finishes unproven or empty read set.
+    required: false
+    default: "true"
+  evidence-out:
+    description: Optional output path where the pinned blindgate-evidence/1 JSON document is written.
+    required: false
+    default: ""
+  version:
+    description: Release tag of blindgate to install (or latest).
+    required: false
+    default: "v0.23.0"
+  summary:
+    description: Write a Markdown verdict table to GITHUB_STEP_SUMMARY when true.
+    required: false
+    default: "true"
+
+outputs:
+  exit-code:
+    description: Exit code returned by blindgate (0 proven or check disabled, 1 unproven/empty under check, 2 error).
+    value: ${{ steps.run.outputs.exit_code }}
+  verdict-summary:
+    description: Compact summary string of check verdicts.
+    value: ${{ steps.run.outputs.verdict_summary }}
+  evidence-path:
+    description: Path to the generated blindgate-evidence/1 file when evidence-out is set.
+    value: ${{ steps.run.outputs.evidence_path }}
+  json-report:
+    description: Path to the generated sorted-key --json report file.
+    value: ${{ steps.run.outputs.json_report }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install blindgate binary
+      shell: bash
+      env:
+        BLINDGATE_VERSION: ${{ inputs.version }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -eu
+        if ! command -v blindgate >/dev/null 2>&1; then
+          INSTALL_DIR="${RUNNER_TEMP:-/tmp}/blindgate-bin"
+          mkdir -p "$INSTALL_DIR"
+          BLINDGATE_INSTALL_DIR="$INSTALL_DIR" sh "$ACTION_PATH/install.sh"
+          echo "$INSTALL_DIR" >> "$GITHUB_PATH"
+          export PATH="$INSTALL_DIR:$PATH"
+        fi
+        blindgate --version
+
+    - name: Run blindgate verification
+      id: run
+      shell: bash
+      env:
+        INPUT_WORKFLOW: ${{ inputs.workflow }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_TRACE: ${{ inputs.trace }}
+        INPUT_TRACE_FOR: ${{ inputs.trace-for }}
+        INPUT_ROOT: ${{ inputs.root }}
+        INPUT_CHECK: ${{ inputs.check }}
+        INPUT_EVIDENCE_OUT: ${{ inputs.evidence-out }}
+        INPUT_SUMMARY: ${{ inputs.summary }}
+      run: |
+        set -eu
+        ARGS=(--workflow "$INPUT_WORKFLOW" --config "$INPUT_CONFIG" --root "$INPUT_ROOT")
+        if [ -n "$INPUT_TRACE" ]; then
+          ARGS+=(--trace "$INPUT_TRACE")
+        fi
+        if [ -n "$INPUT_TRACE_FOR" ]; then
+          while IFS= read -r line; do
+            trimmed="$(printf '%s' "$line" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+            if [ -n "$trimmed" ]; then
+              ARGS+=(--trace-for "$trimmed")
+            fi
+          done <<< "$INPUT_TRACE_FOR"
+        fi
+
+        JSON_PATH="${RUNNER_TEMP:-/tmp}/blindgate-report.json"
+        if [ "$INPUT_CHECK" = "true" ]; then
+          set +e
+          blindgate "${ARGS[@]}" --json --check > "$JSON_PATH"
+          STATUS=$?
+          set -e
+        else
+          set +e
+          blindgate "${ARGS[@]}" --json > "$JSON_PATH"
+          STATUS=$?
+          set -e
+        fi
+
+        echo "exit_code=$STATUS" >> "$GITHUB_OUTPUT"
+        echo "json_report=$JSON_PATH" >> "$GITHUB_OUTPUT"
+
+        if [ -n "$INPUT_EVIDENCE_OUT" ] && [ "$STATUS" -ne 2 ]; then
+          mkdir -p "$(dirname "$INPUT_EVIDENCE_OUT")"
+          blindgate "${ARGS[@]}" --evidence > "$INPUT_EVIDENCE_OUT"
+          echo "evidence_path=$INPUT_EVIDENCE_OUT" >> "$GITHUB_OUTPUT"
+        else
+          echo "evidence_path=" >> "$GITHUB_OUTPUT"
+        fi
+
+        SUMMARY_TEXT="$(python3 - "$JSON_PATH" "$STATUS" "$INPUT_SUMMARY" <<'PY'
+        import json, os, sys
+        json_path, status_str, write_summary = sys.argv[1], sys.argv[2], sys.argv[3]
+        if not os.path.isfile(json_path) or os.path.getsize(json_path) == 0:
+            print(f"error (exit {status_str})")
+            sys.exit(0)
+        data = json.load(open(json_path, encoding="utf-8"))
+        summary = data.get("summary", {})
+        parts = [f"{k}={v}" for k, v in sorted(summary.items())]
+        print(", ".join(parts) if parts else "no checks")
+        if write_summary == "true" and os.environ.get("GITHUB_STEP_SUMMARY"):
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
+                fh.write("### Blindgate Syscall Coverage Report\n\n")
+                fh.write("| Check | Job | Verdict | Reads in Surface | Outside Reads |\n")
+                fh.write("| --- | --- | --- | --- | --- |\n")
+                for chk in data.get("checks", []):
+                    verdict = chk.get("verdict", "")
+                    badge = "PROVEN" if verdict == "proven" else ("UNPROVEN" if verdict == "unproven" else "EMPTY")
+                    in_surf = ", ".join(f"`{p}`" for p in chk.get("reads_in_surface", [])) or "none"
+                    out_reads = ", ".join(f"`{p}`" for p in chk.get("outside_reads", [])) or "none"
+                    fh.write(f"| `{chk.get('name', '')}` | `{chk.get('job', '')}` | **{badge}** | {in_surf} | {out_reads} |\n")
+                fh.write(f"\nExit code: `{status_str}`\n")
+        PY
+        )"
+        echo "verdict_summary=$SUMMARY_TEXT" >> "$GITHUB_OUTPUT"
+        if [ "$STATUS" -ne 0 ]; then
+          exit "$STATUS"
+        fi

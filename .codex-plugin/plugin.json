@@ -1,0 +1,33 @@
+{
+  "name": "blindgate",
+  "version": "0.23.0",
+  "description": "Trace what a CI gate actually opened at the syscall boundary and diff it against its claimed surface.",
+  "author": {
+    "name": "david-engelmann",
+    "url": "https://github.com/david-engelmann"
+  },
+  "homepage": "https://david-engelmann.github.io/blindgate/",
+  "repository": "https://github.com/david-engelmann/blindgate",
+  "license": "MIT",
+  "keywords": ["ci", "strace", "syscall", "verification", "testing"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "blindgate",
+    "shortDescription": "Syscall-level read-set verification for CI gates",
+    "longDescription": "Reconstructs exact file read sets from Linux strace logs across forked processes, relative openat descriptors, and symlinks, convicting any CI check whose reads miss its claimed surface.",
+    "developerName": "david-engelmann",
+    "category": "Developer Tools",
+    "capabilities": ["Read"],
+    "websiteURL": "https://david-engelmann.github.io/blindgate/",
+    "privacyPolicyURL": "https://github.com/david-engelmann/blindgate/blob/main/SECURITY.md",
+    "termsOfServiceURL": "https://github.com/david-engelmann/blindgate/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Audit this CI check strace log against its claimed surface with blindgate",
+      "Diagnose why blindgate marked this CI check unproven or empty read set",
+      "Emit a blindgate-evidence/1 JSON report for this workflow"
+    ],
+    "composerIcon": "./docs/media/icon.png",
+    "logo": "./docs/media/icon.png",
+    "screenshots": ["./docs/media/social-card.png"]
+  }
+}
