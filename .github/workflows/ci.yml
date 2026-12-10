@@ -55,3 +55,16 @@ jobs:
         run: cargo build --locked
       - name: Run the Rust port tests
         run: cargo test --locked
+
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Add wasm32 target
+        run: rustup target add wasm32-unknown-unknown
+      - name: Check core library for wasm32
+        run: cargo check --locked --target wasm32-unknown-unknown --lib
+      - name: Test playground crate
+        run: cargo test --manifest-path playground/Cargo.toml --locked
+      - name: Check playground crate for wasm32
+        run: cargo check --manifest-path playground/Cargo.toml --locked --target wasm32-unknown-unknown

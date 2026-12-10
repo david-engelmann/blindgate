@@ -1,9 +1,14 @@
 # Summary
 
 - [Overview](introduction.md)
+- [Quickstart and Examples](EXAMPLES.md)
+- [Syscall Playground (WASM)](PLAYGROUND.md)
 - [Operator Guide](GUIDE.md)
+- [CLI Reference](CLI.md)
+- [GitHub Actions and CI](CI.md)
 - [Architecture](ARCHITECTURE.md)
 - [Wire Formats](FORMATS.md)
+- [Benchmarks](BENCHMARKS.md)
 - [Comparison](COMPARISON.md)
 - [FAQ](FAQ.md)
 - [Changelog](CHANGELOG.md)

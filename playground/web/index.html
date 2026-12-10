@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>blindgate Syscall Playground (WASM)</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-2: #eef2f7;
+      --border: #d4dce6;
+      --text: #0f172a;
+      --muted: #526075;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.11);
+      --proven: #0e7a4d;
+      --proven-bg: rgba(14, 122, 77, 0.13);
+      --unproven: #c22b2b;
+      --unproven-bg: rgba(194, 43, 43, 0.13);
+      --empty: #b45309;
+      --empty-bg: rgba(180, 83, 9, 0.13);
+      --escape: #be123c;
+      --escape-bg: rgba(190, 18, 60, 0.12);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      html[data-theme="auto"] {
+        --bg: #0b101b;
+        --surface: #121a2a;
+        --surface-2: #172236;
+        --border: #25344d;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --accent-soft: rgba(56, 189, 248, 0.14);
+        --proven: #34d399;
+        --proven-bg: rgba(52, 211, 153, 0.15);
+        --unproven: #f87171;
+        --unproven-bg: rgba(248, 113, 113, 0.15);
+        --empty: #fbbf24;
+        --empty-bg: rgba(251, 191, 36, 0.15);
+        --escape: #fb7185;
+        --escape-bg: rgba(251, 113, 133, 0.15);
+      }
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0b101b;
+      --surface: #121a2a;
+      --surface-2: #172236;
+      --border: #25344d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --proven: #34d399;
+      --proven-bg: rgba(52, 211, 153, 0.15);
+      --unproven: #f87171;
+      --unproven-bg: rgba(248, 113, 113, 0.15);
+      --empty: #fbbf24;
+      --empty-bg: rgba(251, 191, 36, 0.15);
+      --escape: #fb7185;
+      --escape-bg: rgba(251, 113, 133, 0.15);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-weight: 750;
+      font-size: 1.05rem;
+      letter-spacing: -0.015em;
+    }
+
+    .brand-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn, select, input[type="text"] {
+      font: inherit;
+      font-size: 0.84rem;
+      padding: 6px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .btn { cursor: pointer; font-weight: 500; }
+    .btn:hover { border-color: var(--accent); }
+    .btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 650;
+    }
+
+    main {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px 22px 42px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .preset-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .preset-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .preset-desc {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(360px, 1.02fr) minmax(380px, 1.08fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.84rem;
+      font-weight: 650;
+    }
+
+    .panel-body {
+      padding: 12px 14px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 650;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 112px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      line-height: 1.45;
+      resize: vertical;
+    }
+
+    textarea:focus, input[type="text"]:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+
+    .banner {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .banner.pass {
+      background: var(--proven-bg);
+      border-color: var(--proven);
+    }
+
+    .banner.fail {
+      background: var(--unproven-bg);
+      border-color: var(--unproven);
+    }
+
+    .banner.err {
+      background: var(--escape-bg);
+      border-color: var(--escape);
+    }
+
+    .banner-title {
+      font-weight: 700;
+      font-size: 0.94rem;
+    }
+
+    .banner-meta {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      font: inherit;
+      font-size: 0.8rem;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .tab-btn.active {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .check-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: var(--bg);
+      display: grid;
+      gap: 8px;
+    }
+
+    .check-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .check-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .job-pill {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .verdict-pill {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 750;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .verdict-proven { background: var(--proven-bg); color: var(--proven); border: 1px solid var(--proven); }
+    .verdict-unproven { background: var(--unproven-bg); color: var(--unproven); border: 1px solid var(--unproven); }
+    .verdict-empty { background: var(--empty-bg); color: var(--empty); border: 1px solid var(--empty); }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .chip.hit {
+      border-color: var(--proven);
+      color: var(--proven);
+      background: var(--proven-bg);
+    }
+
+    .chip.escape {
+      border-color: var(--escape);
+      color: var(--escape);
+      background: var(--escape-bg);
+    }
+
+    pre.code-out {
+      margin: 0;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      line-height: 1.48;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .escape-alert {
+      border: 1px solid var(--escape);
+      background: var(--escape-bg);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+    }
+
+    .muted { color: var(--muted); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg class="brand-icon" viewBox="0 0 64 64" role="img" aria-label="blindgate logo">
+        <rect x="4" y="4" width="56" height="56" rx="14" fill="#0b101b" stroke="#38bdf8" stroke-width="3"/>
+        <path d="M13 32 Q32 14 51 32 Q32 50 13 32 Z" fill="none" stroke="#f1f5f9" stroke-width="3.4" stroke-linejoin="round"/>
+        <circle cx="32" cy="32" r="7.5" fill="#38bdf8"/>
+        <circle cx="34.5" cy="29.5" r="2.4" fill="#f1f5f9"/>
+      </svg>
+      <div>
+        <div class="brand-title">blindgate Syscall Playground</div>
+        <div class="brand-sub">Zero-server Rust + WebAssembly engine running in browser memory</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn" id="btn-share" type="button">Copy Share Link</button>
+      <button class="btn" id="btn-reset" type="button">Reset Preset</button>
+      <button class="btn" id="btn-theme" type="button">Theme: Auto</button>
+      <a class="btn" href="../index.html">Handbook</a>
+      <a class="btn" href="https://github.com/david-engelmann/blindgate">GitHub</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="preset-bar">
+      <div class="preset-pills" id="preset-pills"></div>
+      <div class="preset-desc" id="preset-desc">Loading WebAssembly engine...</div>
+    </section>
+
+    <section class="workspace">
+      <div class="panel">
+        <div class="panel-head">
+          <span>Gate Inputs &amp; Virtual Filesystem</span>
+          <span class="muted">Live evaluation as you edit</span>
+        </div>
+        <div class="panel-body">
+          <div>
+            <div class="field-label"><span>--root (Canonical Scope Boundary)</span></div>
+            <input type="text" id="in-root" value="/workspace" style="width: 100%; font-family: var(--mono);">
+          </div>
+
+          <div class="two-col">
+            <div>
+              <div class="field-label"><span>--workflow (GitHub Actions YAML)</span></div>
+              <textarea id="in-workflow" spellcheck="false"></textarea>
+            </div>
+            <div>
+              <div class="field-label"><span>--config (blindgate.yml or JSON)</span></div>
+              <textarea id="in-config" spellcheck="false"></textarea>
+            </div>
+          </div>
+
+          <div>
+            <div class="field-label">
+              <span>strace -f Log</span>
+              <span class="tabs" id="trace-tabs"></span>
+            </div>
+            <textarea id="in-trace" spellcheck="false" style="min-height: 155px;"></textarea>
+          </div>
+
+          <div class="two-col">
+            <div>
+              <div class="field-label"><span>Virtual Directories (1 per line)</span></div>
+              <textarea id="in-dirs" spellcheck="false" style="min-height: 82px;"></textarea>
+            </div>
+            <div>
+              <div class="field-label"><span>Virtual Symlinks (link -&gt; target)</span></div>
+              <textarea id="in-links" spellcheck="false" style="min-height: 82px;"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div class="tabs" id="out-tabs">
+            <button class="tab-btn active" data-tab="cards" type="button">Verdicts &amp; Diff</button>
+            <button class="tab-btn" data-tab="text" type="button">Text Report</button>
+            <button class="tab-btn" data-tab="json" type="button">Sorted JSON</button>
+            <button class="tab-btn" data-tab="evidence" type="button">blindgate-evidence/1</button>
+          </div>
+          <button class="btn" id="btn-copy-out" type="button">Copy Output</button>
+        </div>
+        <div class="panel-body">
+          <div class="banner" id="verdict-banner">
+            <div class="banner-title" id="banner-title">Initializing WASM...</div>
+            <div class="banner-meta" id="banner-meta"></div>
+          </div>
+          <div id="output-view"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import init, { evaluate_playground, list_config_traces } from "./blindgate_playground.js";
+
+    const PRESETS = [
+      {
+        id: "blindspot",
+        name: "1. Green CI Blindspot",
+        desc: "Examples/ scenario where docs-check exits 0 while opening zero files under docs/*.md.",
+        root: "/workspace",
+        workflow: `name: ci
+on:
+  pull_request:
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pytest -q
+  docs-check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: python scripts/check_docs.py
+`,
+        config: `checks:
+  - name: unit tests
+    job: unit-tests
+    surface:
+      - "src/**"
+      - "tests/**"
+  - name: docs check
+    job: docs-check
+    surface:
+      - "docs/*.md"
+`,
+        traceMode: "shared",
+        sharedTrace: `101 openat(AT_FDCWD, "/workspace/src/app.py", O_RDONLY|O_CLOEXEC) = 3
+101 openat(AT_FDCWD, "/workspace/src/util.py", O_RDONLY|O_CLOEXEC) = 4
+101 openat(AT_FDCWD, "/workspace/tests/test_app.py", O_RDONLY) = 5
+101 openat(AT_FDCWD, "/workspace/notes.txt", O_RDONLY) = 6
+101 openat(AT_FDCWD, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC) = 7
+`,
+        perJobTraces: {},
+        dirs: ["/workspace/src", "/workspace/tests", "/workspace/docs"],
+        links: []
+      },
+      {
+        id: "per-job",
+        name: "2. Per-Job Mixed Verdicts",
+        desc: "Dedicated trace files per job yielding proven for unit tests and empty read set for docs check.",
+        root: "/workspace",
+        workflow: `name: ci
+on: [pull_request]
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+  docs-check:
+    runs-on: ubuntu-latest
+`,
+        config: `checks:
+  - name: unit tests
+    job: unit-tests
+    trace: trace-unit.log
+    surface:
+      - "src/**"
+      - "tests/**"
+  - name: docs check
+    job: docs-check
+    trace: trace-docs.log
+    surface:
+      - "docs/*.md"
+`,
+        traceMode: "per-job",
+        sharedTrace: "",
+        perJobTraces: {
+          "trace-unit.log": `101 openat(AT_FDCWD, "src/app.py", O_RDONLY) = 3
+101 openat(AT_FDCWD, "src/util.py", O_RDONLY) = 4
+101 openat(AT_FDCWD, "tests/test_app.py", O_RDONLY) = 5
+`,
+          "trace-docs.log": `201 openat(AT_FDCWD, "docs/missing.md", O_RDONLY) = -1 ENOENT (No such file or directory)
+`
+        },
+        dirs: ["/workspace/src", "/workspace/tests", "/workspace/docs"],
+        links: []
+      },
+      {
+        id: "symlink-escape",
+        name: "3. Symlink Escape Trap",
+        desc: "docs/guide.md is a symlink to /etc/passwd, so blindgate isolates it in outside_reads and convicts docs check.",
+        root: "/workspace",
+        workflow: `name: security-audit
+on: [pull_request]
+jobs:
+  docs-check:
+    runs-on: ubuntu-latest
+  unit-tests:
+    runs-on: ubuntu-latest
+`,
+        config: `checks:
+  - name: unit tests
+    job: unit-tests
+    surface:
+      - "src/**"
+  - name: docs check
+    job: docs-check
+    surface:
+      - "docs/*.md"
+`,
+        traceMode: "shared",
+        sharedTrace: `101 openat(AT_FDCWD, "src/app.py", O_RDONLY) = 3
+101 openat(AT_FDCWD, "docs/guide.md", O_RDONLY) = 4
+`,
+        perJobTraces: {},
+        dirs: ["/workspace/src", "/workspace/docs"],
+        links: ["/workspace/docs/guide.md -> /etc/passwd"]
+      },
+      {
+        id: "fork-fd",
+        name: "4. Fork + dup2 + O_CLOEXEC",
+        desc: "Tracks per-PID descriptors across clone, dup2, fchdir, and close-on-exec closings.",
+        root: "/workspace",
+        workflow: `name: workers
+on: [push]
+jobs:
+  worker-lint:
+    runs-on: ubuntu-latest
+`,
+        config: `checks:
+  - name: worker lint
+    job: worker-lint
+    surface:
+      - "services/auth/*.rs"
+`,
+        traceMode: "shared",
+        sharedTrace: `100 openat(AT_FDCWD, "services/auth", O_RDONLY|O_DIRECTORY) = 3
+100 dup2(3, 10) = 10
+100 clone(child_stack=NULL, flags=CLONE_VM|CLONE_VFORK|SIGCHLD) = 101
+101 fchdir(10) = 0
+101 openat(AT_FDCWD, "token.rs", O_RDONLY) = 4
+100 openat(AT_FDCWD, "services/billing", O_RDONLY|O_DIRECTORY|O_CLOEXEC) = 11
+100 execve("/usr/bin/env", ["env"], 0x7fff) = 0
+100 openat(11, "invoice.rs", O_RDONLY) = 5
+`,
+        perJobTraces: {},
+        dirs: ["/workspace/services/auth", "/workspace/services/billing"],
+        links: []
+      },
+      {
+        id: "openat2",
+        name: "5. openat2 Resolve Flags",
+        desc: "Models RESOLVE_BENEATH, RESOLVE_IN_ROOT, and RESOLVE_NO_SYMLINKS containment.",
+        root: "/workspace",
+        workflow: `name: resolve-check
+on: [pull_request]
+jobs:
+  sandbox-check:
+    runs-on: ubuntu-latest
+`,
+        config: `checks:
+  - name: sandbox check
+    job: sandbox-check
+    surface:
+      - "sandboxes/**"
+`,
+        traceMode: "shared",
+        sharedTrace: `300 openat(AT_FDCWD, "sandboxes/jail", O_RDONLY|O_DIRECTORY) = 4
+300 openat2(4, "/policy.toml", {flags=O_RDONLY, resolve=RESOLVE_IN_ROOT}, 24) = 5
+300 openat2(4, "sub/../clamp.json", {flags=O_RDONLY, resolve=RESOLVE_BENEATH}, 24) = 7
+300 openat2(4, "../../etc/shadow", {flags=O_RDONLY, resolve=RESOLVE_BENEATH}, 24) = -1 EXDEV (Invalid cross-device link)
+300 openat2(AT_FDCWD, "sandboxes/jail/rules.json", {flags=O_RDONLY, resolve=RESOLVE_NO_SYMLINKS}, 24) = 6
+`,
+        perJobTraces: {},
+        dirs: ["/workspace/sandboxes/jail"],
+        links: []
+      },
+      {
+        id: "metadata-only",
+        name: "6. Metadata-Only Trap",
+        desc: "O_PATH, O_DIRECTORY, O_WRONLY, and failed opens never fabricate a proven verdict.",
+        root: "/workspace",
+        workflow: `name: metadata-trap
+on: [pull_request]
+jobs:
+  schema-lint:
+    runs-on: ubuntu-latest
+`,
+        config: `checks:
+  - name: schema lint
+    job: schema-lint
+    surface:
+      - "schemas/**"
+`,
+        traceMode: "shared",
+        sharedTrace: `400 openat(AT_FDCWD, "schemas", O_RDONLY|O_DIRECTORY) = 3
+400 openat(AT_FDCWD, "schemas/user.json", O_PATH) = 4
+400 openat(AT_FDCWD, "schemas/user.json", O_WRONLY|O_CREAT, 0644) = 5
+400 openat(AT_FDCWD, "schemas/missing.json", O_RDONLY) = -1 ENOENT (No such file or directory)
+`,
+        perJobTraces: {},
+        dirs: ["/workspace/schemas"],
+        links: []
+      }
+    ];
+
+    let wasmReady = false;
+    let activePreset = PRESETS[0];
+    let activeOutTab = "cards";
+    let activeTraceKey = "__shared__";
+    let perJobTraces = {};
+    let sharedTraceText = "";
+    let lastResult = null;
+    let debounceTimer = null;
+
+    const elRoot = document.getElementById("in-root");
+    const elWorkflow = document.getElementById("in-workflow");
+    const elConfig = document.getElementById("in-config");
+    const elTrace = document.getElementById("in-trace");
+    const elDirs = document.getElementById("in-dirs");
+    const elLinks = document.getElementById("in-links");
+    const elPresetPills = document.getElementById("preset-pills");
+    const elPresetDesc = document.getElementById("preset-desc");
+    const elTraceTabs = document.getElementById("trace-tabs");
+    const elBanner = document.getElementById("verdict-banner");
+    const elBannerTitle = document.getElementById("banner-title");
+    const elBannerMeta = document.getElementById("banner-meta");
+    const elOutputView = document.getElementById("output-view");
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function parseSymlinksText(text) {
+      const map = {};
+      for (const rawLine of text.split(/\r?\n/)) {
+        const line = rawLine.trim();
+        if (!line) continue;
+        const sep = line.includes("->") ? "->" : (line.includes("=") ? "=" : null);
+        if (!sep) continue;
+        const idx = line.indexOf(sep);
+        const link = line.slice(0, idx).trim();
+        const target = line.slice(idx + sep.length).trim();
+        if (link && target) map[link] = target;
+      }
+      return map;
+    }
+
+    function detectTraceKeysFromConfig(cfgText) {
+      if (!wasmReady) return [];
+      try {
+        const parsed = JSON.parse(list_config_traces(cfgText));
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function renderTraceTabs() {
+      const keys = detectTraceKeysFromConfig(elConfig.value);
+      const tabKeys = ["__shared__", ...keys];
+      if (!tabKeys.includes(activeTraceKey)) {
+        activeTraceKey = keys.length > 0 ? keys[0] : "__shared__";
+        loadCurrentTraceBuffer();
+      }
+      elTraceTabs.innerHTML = "";
+      for (const key of tabKeys) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tab-btn" + (key === activeTraceKey ? " active" : "");
+        btn.textContent = key === "__shared__" ? "shared --trace" : key;
+        btn.addEventListener("click", () => {
+          saveCurrentTraceBuffer();
+          activeTraceKey = key;
+          loadCurrentTraceBuffer();
+          renderTraceTabs();
+        });
+        elTraceTabs.appendChild(btn);
+      }
+    }
+
+    function saveCurrentTraceBuffer() {
+      if (activeTraceKey === "__shared__") {
+        sharedTraceText = elTrace.value;
+      } else {
+        perJobTraces[activeTraceKey] = elTrace.value;
+      }
+    }
+
+    function loadCurrentTraceBuffer() {
+      if (activeTraceKey === "__shared__") {
+        elTrace.value = sharedTraceText;
+      } else {
+        elTrace.value = perJobTraces[activeTraceKey] ?? "";
+      }
+    }
+
+    function applyPreset(preset) {
+      activePreset = preset;
+      elPresetDesc.textContent = preset.desc;
+      elRoot.value = preset.root;
+      elWorkflow.value = preset.workflow;
+      elConfig.value = preset.config;
+      sharedTraceText = preset.sharedTrace || "";
+      perJobTraces = { ...(preset.perJobTraces || {}) };
+      const firstPerJob = Object.keys(perJobTraces)[0];
+      activeTraceKey = preset.traceMode === "per-job" && firstPerJob ? firstPerJob : "__shared__";
+      loadCurrentTraceBuffer();
+      elDirs.value = (preset.dirs || []).join("\n");
+      elLinks.value = (preset.links || []).join("\n");
+      renderPresetPills();
+      renderTraceTabs();
+      runEvaluation();
+    }
+
+    function renderPresetPills() {
+      elPresetPills.innerHTML = "";
+      for (const preset of PRESETS) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn" + (preset.id === activePreset.id ? " active" : "");
+        btn.textContent = preset.name;
+        btn.addEventListener("click", () => applyPreset(preset));
+        elPresetPills.appendChild(btn);
+      }
+    }
+
+    function runEvaluation() {
+      if (!wasmReady) return;
+      saveCurrentTraceBuffer();
+      renderTraceTabs();
+
+      const payload = {
+        root: elRoot.value.trim() || "/workspace",
+        workflow: elWorkflow.value,
+        config: elConfig.value,
+        shared_trace: sharedTraceText,
+        per_job_traces: perJobTraces,
+        virtual_dirs: elDirs.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
+        virtual_symlinks: parseSymlinksText(elLinks.value)
+      };
+
+      const t0 = performance.now();
+      const raw = evaluate_playground(JSON.stringify(payload));
+      const dt = (performance.now() - t0).toFixed(2);
+      const res = JSON.parse(raw);
+      lastResult = res;
+
+      if (!res.ok) {
+        elBanner.className = "banner err";
+        elBannerTitle.textContent = "EXIT 2 · REFUSAL";
+        elBannerMeta.textContent = `evaluated in ${dt} ms in WASM`;
+        elOutputView.innerHTML = `<div class="escape-alert"><strong>Error:</strong> ${escapeHtml(res.error)}</div>`;
+        return;
+      }
+
+      const pass = res.check_exit_code === 0;
+      elBanner.className = "banner " + (pass ? "pass" : "fail");
+      elBannerTitle.textContent = pass
+        ? "EXIT 0 (--check) · ALL CHECKS PROVEN"
+        : "EXIT 1 (--check) · UNPROVEN OR EMPTY GATE";
+      elBannerMeta.textContent = `v${res.version} · ${res.syscall_line_count} trace lines · ${dt} ms in WASM`;
+      renderOutput();
+    }
+
+    function renderOutput() {
+      if (!lastResult || !lastResult.ok) return;
+      if (activeOutTab === "text") {
+        elOutputView.innerHTML = `<pre class="code-out">${escapeHtml(lastResult.text_report)}</pre>`;
+        return;
+      }
+      if (activeOutTab === "json") {
+        elOutputView.innerHTML = `<pre class="code-out">${escapeHtml(lastResult.json_report)}</pre>`;
+        return;
+      }
+      if (activeOutTab === "evidence") {
+        elOutputView.innerHTML = `<pre class="code-out">${escapeHtml(lastResult.evidence_report)}</pre>`;
+        return;
+      }
+
+      const checks = lastResult.report?.checks || [];
+      let html = `<div style="display:grid; gap:10px;">`;
+      for (const chk of checks) {
+        const verdictClass =
+          chk.verdict === "proven"
+            ? "verdict-proven"
+            : (chk.verdict === "unproven" ? "verdict-unproven" : "verdict-empty");
+        const matchedSet = new Set(chk.reads_in_surface || []);
+        const surfChips = (chk.claimed_surface || [])
+          .map((s) => `<span class="chip">${escapeHtml(s)}</span>`)
+          .join("");
+        const readChips = (chk.read_set || []).length
+          ? chk.read_set
+              .map((r) => `<span class="chip ${matchedSet.has(r) ? "hit" : ""}">${escapeHtml(r)}</span>`)
+              .join("")
+          : `<span class="muted">none</span>`;
+        const outside = chk.outside_reads || [];
+        const outsideBlock = outside.length
+          ? `<div class="escape-alert"><strong>outside_reads (symlink escape isolated):</strong><div class="chips" style="margin-top:6px;">${outside
+              .map((o) => `<span class="chip escape">${escapeHtml(o)}</span>`)
+              .join("")}</div></div>`
+          : "";
+        const sourceBadge = chk.trace_source
+          ? `<span class="job-pill">${escapeHtml(chk.trace_source.text)}</span>`
+          : "";
+
+        html += `
+          <div class="check-card">
+            <div class="check-top">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span class="check-name">${escapeHtml(chk.name)}</span>
+                <span class="job-pill">job: ${escapeHtml(chk.job)}</span>
+                ${sourceBadge}
+              </div>
+              <span class="verdict-pill ${verdictClass}">${escapeHtml(chk.verdict)}</span>
+            </div>
+            <div>
+              <div class="field-label" style="margin-bottom:4px;"><span>Claimed Surface</span></div>
+              <div class="chips">${surfChips}</div>
+            </div>
+            <div>
+              <div class="field-label" style="margin-bottom:4px;"><span>Reconstructed Read Set (${(chk.reads_in_surface || []).length} matched)</span></div>
+              <div class="chips">${readChips}</div>
+            </div>
+            ${outsideBlock}
+          </div>
+        `;
+      }
+      html += `</div>`;
+      elOutputView.innerHTML = html;
+    }
+
+    function scheduleEval() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(runEvaluation, 80);
+    }
+
+    for (const el of [elRoot, elWorkflow, elConfig, elTrace, elDirs, elLinks]) {
+      el.addEventListener("input", scheduleEval);
+    }
+
+    document.getElementById("out-tabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab-btn");
+      if (!btn) return;
+      activeOutTab = btn.dataset.tab;
+      for (const b of document.querySelectorAll("#out-tabs .tab-btn")) {
+        b.classList.toggle("active", b === btn);
+      }
+      renderOutput();
+    });
+
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      history.replaceState(null, "", location.pathname + location.search);
+      applyPreset(activePreset);
+    });
+
+    document.getElementById("btn-copy-out").addEventListener("click", async () => {
+      if (!lastResult || !lastResult.ok) return;
+      const text =
+        activeOutTab === "text"
+          ? lastResult.text_report
+          : activeOutTab === "json"
+            ? lastResult.json_report
+            : activeOutTab === "evidence"
+              ? lastResult.evidence_report
+              : JSON.stringify(lastResult.report, null, 2);
+      await navigator.clipboard.writeText(text);
+      const btn = document.getElementById("btn-copy-out");
+      btn.textContent = "Copied!";
+      setTimeout(() => { btn.textContent = "Copy Output"; }, 1200);
+    });
+
+    document.getElementById("btn-share").addEventListener("click", async () => {
+      saveCurrentTraceBuffer();
+      const state = {
+        preset: activePreset.id,
+        root: elRoot.value,
+        workflow: elWorkflow.value,
+        config: elConfig.value,
+        sharedTrace: sharedTraceText,
+        perJobTraces,
+        dirs: elDirs.value,
+        links: elLinks.value
+      };
+      const bytes = new TextEncoder().encode(JSON.stringify(state));
+      let bin = "";
+      for (const b of bytes) bin += String.fromCharCode(b);
+      location.hash = "s=" + btoa(bin);
+      await navigator.clipboard.writeText(location.href);
+      const btn = document.getElementById("btn-share");
+      btn.textContent = "Copied Link!";
+      setTimeout(() => { btn.textContent = "Copy Share Link"; }, 1400);
+    });
+
+    const themeOrder = ["auto", "dark", "light"];
+    document.getElementById("btn-theme").addEventListener("click", () => {
+      const cur = document.documentElement.dataset.theme || "auto";
+      const next = themeOrder[(themeOrder.indexOf(cur) + 1) % themeOrder.length];
+      document.documentElement.dataset.theme = next;
+      document.getElementById("btn-theme").textContent = "Theme: " + next[0].toUpperCase() + next.slice(1);
+    });
+
+    function restoreFromHash() {
+      if (!location.hash.startsWith("#s=")) return false;
+      try {
+        const b64 = location.hash.slice(3);
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const state = JSON.parse(new TextDecoder().decode(bytes));
+        const match = PRESETS.find((p) => p.id === state.preset) || PRESETS[0];
+        activePreset = match;
+        elPresetDesc.textContent = match.desc;
+        elRoot.value = state.root ?? match.root;
+        elWorkflow.value = state.workflow ?? match.workflow;
+        elConfig.value = state.config ?? match.config;
+        sharedTraceText = state.sharedTrace ?? "";
+        perJobTraces = state.perJobTraces ?? {};
+        const firstPerJob = Object.keys(perJobTraces)[0];
+        activeTraceKey = firstPerJob && !sharedTraceText ? firstPerJob : "__shared__";
+        loadCurrentTraceBuffer();
+        elDirs.value = state.dirs ?? "";
+        elLinks.value = state.links ?? "";
+        renderPresetPills();
+        renderTraceTabs();
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    async function boot() {
+      await init();
+      wasmReady = true;
+      if (!restoreFromHash()) {
+        applyPreset(PRESETS[0]);
+      } else {
+        runEvaluation();
+      }
+    }
+
+    boot().catch((err) => {
+      elBanner.className = "banner err";
+      elBannerTitle.textContent = "WASM Load Error";
+      elOutputView.innerHTML = `<div class="escape-alert">${escapeHtml(err)}</div>`;
+    });
+  </script>
+</body>
+</html>

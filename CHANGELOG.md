@@ -2,6 +2,12 @@
 
 All notable changes to blindgate are recorded in this file.
 
+## 0.23.0 on 2026-12-09
+
+- Complete slice 34, adding `TraceFs`, `OsFs`, and `VirtualFs` in-memory scoping alongside `parse_trace_with_fs`, `parse_strace_log_with_fs`, `parse_workflow_jobs_str`, and `parse_config_str`, enabling dependency-free `wasm32-unknown-unknown` builds.
+- Ship the zero-server WebAssembly Syscall Playground (`playground/`) deployed to GitHub Pages with six interactive presets, live virtual directory/symlink editing, and `blindgate-evidence/1` inspection.
+- Add the reusable composite GitHub Action (`action.yml`) with `$GITHUB_STEP_SUMMARY` verdict tables, SHA-256-verified Windows `install.ps1`, Homebrew formula (`packaging/homebrew/blindgate.rb`), reproducible throughput benchmark (`examples/bench.rs`), agent skill (`skills/blindgate/SKILL.md`), multi-client plugin manifests, deterministic brand visuals, and the 12-chapter handbook.
+
 ## 0.22.0 on 2026-12-03
 
 - Complete slice 33, adding the `--evidence` CLI flag emitting the pinned `blindgate-evidence/1` downstream JSON document with full shared and per-job trace provenance, shell completions updated across `bash`, `zsh`, `fish`, and `powershell`, and strict `clippy -D warnings` cleanliness across all targets.

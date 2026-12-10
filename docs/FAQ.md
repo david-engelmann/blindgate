@@ -18,4 +18,8 @@ Blindgate resolves paths canonically against `--root`. Because the written path 
 
 ## How do I pass child command flags like `--root` or `--` under `--run`?
 
-Wrap the child command in `sh -c "..."` (for example `blindgate --workflow ci.yml --config blindgate.yml --run sh -c "pytest -- --slow"`) so bare `--` and ambiguous flag prefixes stay inside the single shell command argument.
+Place `blindgate` flags such as `--json`, `--evidence`, `--check`, and `--root` before `--run`, then pass the child command afterward. Spaced `--run` consumes every remaining token raw, drops a single leading `--` immediately after `--run` if present, and preserves any `--` inside the child command. For example, run `blindgate --workflow ci.yml --config blindgate.yml --check --run -- pytest -- --slow`.
+
+## Can I test `blindgate` in a browser without installing anything?
+
+Yes. The [Syscall Playground](https://david-engelmann.github.io/blindgate/playground/) compiles the real Rust `blindgate` engine (`VirtualFs` and `parse_trace_with_fs`) to WebAssembly and evaluates workflows, configs, `strace -f` logs, virtual directories, and symlink escapes locally in browser memory.

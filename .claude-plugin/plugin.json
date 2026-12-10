@@ -1,0 +1,16 @@
+{
+  "name": "blindgate",
+  "version": "0.23.0",
+  "description": "Trace what a CI gate actually opened at the syscall boundary and diff it against its claimed surface.",
+  "author": {
+    "name": "david-engelmann",
+    "url": "https://github.com/david-engelmann"
+  },
+  "homepage": "https://david-engelmann.github.io/blindgate/",
+  "repository": "https://github.com/david-engelmann/blindgate",
+  "documentationUrl": "https://david-engelmann.github.io/blindgate/",
+  "license": "MIT",
+  "keywords": ["ci", "strace", "syscall", "verification", "testing"],
+  "icon": "./docs/media/icon.png",
+  "skills": "./skills/"
+}

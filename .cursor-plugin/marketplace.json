@@ -1,0 +1,16 @@
+{
+  "name": "blindgate",
+  "owner": {
+    "name": "david-engelmann"
+  },
+  "metadata": {
+    "description": "The blindgate plugin, listed from the repository that builds it."
+  },
+  "plugins": [
+    {
+      "name": "blindgate",
+      "source": "./",
+      "description": "Trace what a CI gate actually opened at the syscall boundary and diff it against its claimed surface."
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 [package]
 name = "blindgate"
-version = "0.22.0"
+version = "0.23.0"
 edition = "2021"
 rust-version = "1.87"
 description = "It traces what a gate actually opened while it ran and diffs that against the surface the gate claims to certify."
@@ -16,14 +16,25 @@ exclude = [
     "tools/**",
     "book/**",
     "docs/media/**",
+    "playground/**",
+    "packaging/**",
+    "scripts/**",
+    "skills/**",
+    "action.yml",
+    "install.ps1",
+    "install.sh",
     "CONTRACT.md",
     "AGENTS.md",
     "CITATION.cff",
+    "CODE_OF_CONDUCT.md",
+    "ROADMAP.md",
     ".editorconfig",
     ".gitattributes",
     ".github/**",
+    ".claude-plugin/**",
+    ".codex-plugin/**",
+    ".cursor-plugin/**",
     "deny.toml",
-    "install.sh",
 ]
 
 [lib]

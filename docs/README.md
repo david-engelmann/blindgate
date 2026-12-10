@@ -11,15 +11,18 @@ Blindgate asks what a CI run actually read at the OS syscall boundary and compar
 
 ## Handbook Contents
 
+- [Overview](../README.md) Launch overview, 30-second first run, and scope boundary.
+- [Examples](../examples/README.md) The synthetic two-check inputs, with the shared-trace, per-job, and `--evidence` commands and the reports they print.
+- [Syscall Playground](PLAYGROUND.md) Zero-server WebAssembly playground running `blindgate` in browser memory.
 - [Operator Guide](GUIDE.md) Step-by-step installation, CLI flags, environment preparation, and copy-pasteable GitHub Actions workflows.
-- [Examples](../examples/README.md) The synthetic two-check inputs, with the shared-trace and per-job commands and the reports they print.
-- [Architecture](ARCHITECTURE.md) Internal pipeline stages, pure-Rust parser bounds, isolation invariants, and Gate Truth suite boundaries.
+- [CLI Reference](CLI.md) Complete flag table, unambiguous prefix rules, and deterministic exit codes.
+- [GitHub Actions and CI](CI.md) Reusable `david-engelmann/blindgate@v0.23.0` composite action, job summaries, and cross-job trace artifacts.
+- [Architecture](ARCHITECTURE.md) Internal pipeline stages, `TraceFs` and `VirtualFs` isolation invariants, and Gate Truth suite boundaries.
 - [Wire Formats](FORMATS.md) Deterministic JSON and human-readable report schemas, status enumerations, and stability rules.
+- [Benchmarks](BENCHMARKS.md) Reproducible throughput measurements from `examples/bench.rs`.
 - [Comparison](COMPARISON.md) Technical comparison against traditional coverage, linters, mutation frameworks, and sibling Gate Truth tools.
 - [FAQ](FAQ.md) Direct answers to common engineering, performance, and CI adoption questions.
-- [Changelog](../CHANGELOG.md) Release milestone summaries.
-- [Security Policy](../SECURITY.md) Execution model and private vulnerability reporting.
-- [Contributing](../CONTRIBUTING.md) Contract-first development rules and exact-final-head local gates.
+- [Changelog](../CHANGELOG.md), [Security Policy](../SECURITY.md), and [Contributing](../CONTRIBUTING.md) Release history, security boundaries, and contribution gates.
 
 <p align="center">
   <picture>

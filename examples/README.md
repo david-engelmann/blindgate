@@ -65,6 +65,38 @@ blindgate --json --workflow examples/workflow.yml --config examples/blindgate.ym
 
 That command exits `0` and prints the sorted-key JSON document standing in `examples/report.json`.
 
+```sh
+blindgate --evidence --workflow examples/workflow.yml --config examples/blindgate.yml --trace examples/trace.log --root examples
+```
+
+That command exits `0` and prints the pinned `blindgate-evidence/1` JSON document below.
+
+```json
+{
+  "format": "blindgate-evidence/1",
+  "traces": [
+    {
+      "check": "unit tests",
+      "detail": "shared trace examples/trace.log",
+      "observation": "read",
+      "surface": "src/**"
+    },
+    {
+      "check": "unit tests",
+      "detail": "shared trace examples/trace.log",
+      "observation": "read",
+      "surface": "tests/**"
+    },
+    {
+      "check": "docs check",
+      "detail": "shared trace examples/trace.log",
+      "observation": "not read",
+      "surface": "docs/*.md"
+    }
+  ]
+}
+```
+
 ## Per-job traces
 
 Relative `trace` paths in the config resolve against the directory that holds the config file. `--root` is still the synthetic tree in `examples/`.

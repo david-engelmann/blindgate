@@ -1,7 +1,6 @@
 use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::fs;
 use std::path::Path;
 use std::rc::Rc;
 
@@ -9,8 +8,8 @@ use crate::classify::{bare_pid_form, refuse_unshaped_trace, split_lines};
 use crate::errors::BlindgateError;
 use crate::model::TraceRead;
 use crate::scope::{
-    canonical_scoped_based, domain_absolute, is_within, normpath, posix_join, realpath,
-    relative_to, slash_fold,
+    canonical_scoped_based_with_fs, domain_absolute, is_within, normpath, posix_join,
+    realpath_with_fs, relative_to, slash_fold, OsFs, TraceFs,
 };
 
 const READ_FLAGS: [&str; 2] = ["O_RDONLY", "O_RDWR"];
@@ -951,7 +950,7 @@ fn parent_spelling(path: &str) -> String {
 /// rests the way the standing walk rests, returning the link
 /// as it was spelled with the rest of the path joined
 /// unchanged behind it.
-fn realpath_beneath(spelled: &str, base: &str) -> String {
+fn realpath_beneath(spelled: &str, base: &str, fs: &dyn TraceFs) -> String {
     let boundary = normpath(base);
     let tail = if boundary == "/" {
         spelled.trim_start_matches('/')
@@ -960,11 +959,11 @@ fn realpath_beneath(spelled: &str, base: &str) -> String {
     } else {
         match spelled.strip_prefix(&format!("{boundary}/")) {
             Some(tail) => tail,
-            None => return realpath(spelled),
+            None => return realpath_with_fs(spelled, fs),
         }
     };
     let mut seen: HashMap<String, Option<String>> = HashMap::new();
-    let (resolved, _) = join_beneath(&boundary, &boundary, tail, &mut seen);
+    let (resolved, _) = join_beneath(&boundary, &boundary, tail, &mut seen, fs);
     normpath(&resolved)
 }
 
@@ -973,6 +972,7 @@ fn join_beneath(
     path: &str,
     rest: &str,
     seen: &mut HashMap<String, Option<String>>,
+    fs: &dyn TraceFs,
 ) -> (String, bool) {
     let mut path = path.to_string();
     let mut rest = rest;
@@ -999,13 +999,10 @@ fn join_beneath(
             continue;
         }
         let newpath = posix_join(&path, name);
-        let is_link = fs::symlink_metadata(&newpath)
-            .map(|meta| meta.file_type().is_symlink())
-            .unwrap_or(false);
-        if !is_link {
+        let Some(raw_target) = fs.read_link(&newpath) else {
             path = newpath;
             continue;
-        }
+        };
         match seen.get(&newpath) {
             Some(Some(resolved)) => {
                 path = resolved.clone();
@@ -1015,11 +1012,8 @@ fn join_beneath(
             None => {}
         }
         seen.insert(newpath.clone(), None);
-        let target = fs::read_link(&newpath)
-            .map(|target| target.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let target = slash_fold(&target);
-        let (resolved, ok) = join_beneath(boundary, &path, &target, seen);
+        let target = slash_fold(&raw_target);
+        let (resolved, ok) = join_beneath(boundary, &path, &target, seen, fs);
         if !ok {
             return (posix_join(&resolved, rest), false);
         }
@@ -1042,7 +1036,12 @@ fn join_beneath(
 /// RESOLVE_NO_SYMLINKS stands, the recorded success stating
 /// that no symlink stood in the traversal. Returns the
 /// settled absolute spelling and the landing it resolves to.
-fn modelled_landing(raw_path: &str, base: &str, rules: ResolveRules) -> (String, String) {
+fn modelled_landing(
+    raw_path: &str,
+    base: &str,
+    rules: ResolveRules,
+    fs: &dyn TraceFs,
+) -> (String, String) {
     let spelled = if rules.in_root {
         let rest = raw_path.strip_prefix('/').unwrap_or(raw_path);
         settle_clamped(base, rest)
@@ -1064,10 +1063,10 @@ fn modelled_landing(raw_path: &str, base: &str, rules: ResolveRules) -> (String,
         // serves the scoping alone.
         let boundary = normpath(base);
         let mut seen: HashMap<String, Option<String>> = HashMap::new();
-        let (walked, _) = join_beneath(&boundary, &boundary, raw_path, &mut seen);
+        let (walked, _) = join_beneath(&boundary, &boundary, raw_path, &mut seen, fs);
         normpath(&walked)
     } else {
-        realpath_beneath(&spelled, base)
+        realpath_beneath(&spelled, base, fs)
     };
     (spelled, resolved)
 }
@@ -1090,6 +1089,7 @@ fn modelled_scoped(
     root: &str,
     base: &str,
     rules: ResolveRules,
+    fs: &dyn TraceFs,
 ) -> (Option<String>, Option<String>) {
     // The base the landing stands compared against stands in
     // the landing's own domain, the lexical base where
@@ -1098,7 +1098,7 @@ fn modelled_scoped(
     let base_landing = if rules.no_symlinks {
         normpath(base)
     } else {
-        realpath(base)
+        realpath_with_fs(base, fs)
     };
     if resolved == root || resolved == base_landing {
         return (None, None);
@@ -1110,7 +1110,7 @@ fn modelled_scoped(
     let parent_resolved = if rules.no_symlinks {
         normpath(&parent)
     } else {
-        realpath_beneath(&parent, base)
+        realpath_beneath(&parent, base, fs)
     };
     if is_within(spelled, root) || is_within(&parent_resolved, root) {
         return (None, Some(resolved.to_string()));
@@ -1135,8 +1135,9 @@ fn record_modelled_descriptor(
     root: &str,
     fd: Num,
     cloexec: bool,
+    fs: &dyn TraceFs,
 ) {
-    if Path::new(resolved).is_dir() {
+    if fs.is_dir(resolved) {
         let inside = is_within(spelled, root);
         fds.borrow_mut().insert(
             fd,
@@ -1766,6 +1767,7 @@ fn record_opened_descriptor(
     root: &str,
     fd: Num,
     cloexec: bool,
+    fs: &dyn TraceFs,
 ) {
     let raw_path = slash_fold(raw_path);
     if !raw_path.is_empty() {
@@ -1774,8 +1776,8 @@ fn record_opened_descriptor(
         } else {
             posix_join(base, &raw_path)
         };
-        let resolved = realpath(&spelled);
-        if Path::new(&resolved).is_dir() {
+        let resolved = realpath_with_fs(&spelled, fs);
+        if fs.is_dir(&resolved) {
             let written = normpath(&spelled);
             let inside = is_within(&written, root);
             fds.borrow_mut().insert(
@@ -1940,8 +1942,17 @@ fn absolute_root(root: &Path) -> String {
     }
     let cwd = std::env::current_dir()
         .map(|path| slash_fold(&path.to_string_lossy()))
-        .unwrap_or_default();
-    format!("{}/{text}", cwd.trim_end_matches('/'))
+        .unwrap_or_else(|_| "/".to_string());
+    let base = cwd.trim_end_matches('/');
+    if text.is_empty() || text == "." {
+        if base.is_empty() {
+            "/".to_string()
+        } else {
+            base.to_string()
+        }
+    } else {
+        format!("{base}/{text}")
+    }
 }
 
 /// Return the read set and the outside reads found in a log text.
@@ -1994,7 +2005,7 @@ fn absolute_root(root: &Path) -> String {
 /// bracketed line is judged with the state of the process its
 /// bracket names exactly as its bare spelling is judged.
 pub fn parse_trace(text: &str, root: &Path) -> Result<TraceRead, BlindgateError> {
-    parse_trace_with_switch(text, root, true)
+    parse_trace_with_fs(text, root, true, &OsFs)
 }
 
 /// The parse entry with its shape refusal switch standing open.
@@ -2008,7 +2019,17 @@ pub fn parse_trace_with_switch(
     root: &Path,
     check_shape: bool,
 ) -> Result<TraceRead, BlindgateError> {
-    let root_path = realpath(&absolute_root(root));
+    parse_trace_with_fs(text, root, check_shape, &OsFs)
+}
+
+/// Parse a trace text using an explicit [`TraceFs`] filesystem implementation.
+pub fn parse_trace_with_fs(
+    text: &str,
+    root: &Path,
+    check_shape: bool,
+    fs: &dyn TraceFs,
+) -> Result<TraceRead, BlindgateError> {
+    let root_path = realpath_with_fs(&absolute_root(root), fs);
     if check_shape {
         refuse_unshaped_trace(text, "log")?;
     }
@@ -2188,7 +2209,7 @@ pub fn parse_trace_with_switch(
                             let standing = cell.borrow().clone();
                             posix_join(&standing, &target)
                         };
-                        *cell.borrow_mut() = realpath(&candidate);
+                        *cell.borrow_mut() = realpath_with_fs(&candidate, fs);
                     }
                 }
             }
@@ -2285,6 +2306,7 @@ pub fn parse_trace_with_switch(
                         &root_path,
                         value,
                         cloexec,
+                        fs,
                     );
                 }
             }
@@ -2300,6 +2322,7 @@ pub fn parse_trace_with_switch(
                 &root_path,
                 &mut reads,
                 &mut outside,
+                fs,
             );
         }
     }
@@ -2334,6 +2357,7 @@ fn judge_open_call(
     root_path: &str,
     reads: &mut BTreeSet<String>,
     outside: &mut BTreeSet<String>,
+    fs: &dyn TraceFs,
 ) {
     let dirfd_token = matched.dirfd.trim_matches(is_ws);
     let raw_path = slash_fold(&unescape(matched.raw_path));
@@ -2359,7 +2383,7 @@ fn judge_open_call(
         && !(absolute && !raw_path.starts_with('/'))
         && !(rules.beneath && !rules.in_root && absolute);
     let landing = if modelled {
-        Some(modelled_landing(&raw_path, &base, rules))
+        Some(modelled_landing(&raw_path, &base, rules, fs))
     } else {
         None
     };
@@ -2376,6 +2400,7 @@ fn judge_open_call(
                         root_path,
                         value.clone(),
                         cloexec,
+                        fs,
                     );
                 }
                 _ => {
@@ -2386,6 +2411,7 @@ fn judge_open_call(
                         root_path,
                         value.clone(),
                         cloexec,
+                        fs,
                     );
                 }
             }
@@ -2401,8 +2427,10 @@ fn judge_open_call(
         return;
     }
     let (relative, outside_path) = match &landing {
-        Some((spelled, resolved)) => modelled_scoped(spelled, resolved, root_path, &base, rules),
-        None => canonical_scoped_based(&raw_path, root_path, Some(&base)),
+        Some((spelled, resolved)) => {
+            modelled_scoped(spelled, resolved, root_path, &base, rules, fs)
+        }
+        None => canonical_scoped_based_with_fs(&raw_path, root_path, Some(&base), fs),
     };
     if let Some(relative) = relative {
         reads.insert(relative);
@@ -2414,11 +2442,11 @@ fn judge_open_call(
         if through_inside_entry {
             let resolved = match &landing {
                 Some((_, resolved)) => resolved.clone(),
-                None => realpath(&posix_join(&base, &raw_path)),
+                None => realpath_with_fs(&posix_join(&base, &raw_path), fs),
             };
             let base_landing = match &landing {
                 Some(_) if rules.no_symlinks => normpath(&base),
-                _ => realpath(&base),
+                _ => realpath_with_fs(&base, fs),
             };
             if resolved != root_path
                 && resolved != base_landing
@@ -2436,6 +2464,15 @@ fn judge_open_call(
 /// slice 1 name.
 pub fn parse_strace_log(text: &str, root: &Path) -> Result<Vec<String>, BlindgateError> {
     Ok(parse_trace(text, root)?.reads)
+}
+
+/// Return the sorted read set found in an strace log text using an explicit [`TraceFs`].
+pub fn parse_strace_log_with_fs(
+    text: &str,
+    root: &Path,
+    fs: &dyn TraceFs,
+) -> Result<Vec<String>, BlindgateError> {
+    Ok(parse_trace_with_fs(text, root, true, fs)?.reads)
 }
 
 fn is_digit_token(token: &str) -> bool {

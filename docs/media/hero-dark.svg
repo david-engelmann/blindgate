@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 390" width="960" height="390" role="img" aria-label="blindgate syscall trace to verdict overview">
+  <title>blindgate v0.23.0 syscall trace to surface verdict pipeline</title>
+  <defs>
+    <pattern id="grid-dark" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#334155" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <rect width="960" height="390" rx="20" fill="#0b101b" stroke="#243247" stroke-width="1.5"/>
+  <rect width="960" height="390" rx="20" fill="url(#grid-dark)"/>
+  <text x="30" y="40" fill="#38bdf8" font-family="'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="1.2">SYSCALL COVERAGE PROOF  /  BLINDGATE v0.23.0</text>
+  <text x="30" y="70" fill="#f8fafc" font-family="'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="750">Exit 0 is not proof. <tspan fill="#94a3b8" font-size="15.5" font-weight="450">Diff real kernel file opens against every gate's claimed surface.</tspan></text>
+
+  <rect x="28" y="96" width="318" height="232" rx="14" fill="#151f32" stroke="#334155" stroke-width="1.4"/>
+  <text x="46" y="122" fill="#7dd3fc" font-family="'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11" font-weight="700">01  LINUX STRACE -F LOG</text>
+  <line x1="46" y1="134" x2="328" y2="134" stroke="#334155" stroke-width="1"/>
+  <text x="46" y="158" fill="#cbd5e1" font-family="'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="10.5">101 openat(AT_FDCWD, "src/app.py",</text>
+  <text x="46" y="175" fill="#86efac" font-family="'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="10.5">      O_RDONLY|O_CLOEXEC) = 3</text>
+  <text x="46" y="201" fill="#cbd5e1" font-family="'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="10.5">101 openat(AT_FDCWD, "docs/guide.md",</text>
+  <text x="46" y="218" fill="#fca5a5" font-family="'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="10.5">      O_RDONLY) = 4  [symlink]</text>
+  <text x="46" y="244" fill="#94a3b8" font-family="'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="10.5">101 openat(AT_FDCWD, "docs",</text>
+  <text x="46" y="261" fill="#94a3b8" font-family="'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="10.5">      O_RDONLY|O_DIRECTORY) = 5</text>
+  <text x="46" y="287" fill="#94a3b8" font-family="'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="10.5">101 openat(AT_FDCWD, "/etc/ld.so",</text>
+  <text x="46" y="304" fill="#94a3b8" font-family="'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="10.5">      O_RDONLY) = -1 ENOENT</text>
+
+  <path d="M352 212 H368 M363 207 L368 212 L363 217" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+  <rect x="374" y="96" width="232" height="232" rx="14" fill="#151f32" stroke="#38bdf8" stroke-width="1.8"/>
+  <text x="392" y="122" fill="#38bdf8" font-family="'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11" font-weight="700">02  BLINDGATE ENGINE</text>
+  <line x1="392" y1="134" x2="588" y2="134" stroke="#334155" stroke-width="1"/>
+  <rect x="392" y="148" width="196" height="36" rx="8" fill="#131c2e" stroke="#334155" stroke-width="1"/>
+  <text x="404" y="170" fill="#e2e8f0" font-family="'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11">Per-PID CWD &amp; FD Table</text>
+  <rect x="392" y="194" width="196" height="36" rx="8" fill="#131c2e" stroke="#334155" stroke-width="1"/>
+  <text x="404" y="216" fill="#e2e8f0" font-family="'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11">openat2 Resolve Rules</text>
+  <rect x="392" y="240" width="196" height="36" rx="8" fill="#131c2e" stroke="#334155" stroke-width="1"/>
+  <text x="404" y="262" fill="#e2e8f0" font-family="'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11">Canonical --root Scope</text>
+  <rect x="392" y="286" width="196" height="28" rx="8" fill="#0d2538" stroke="#38bdf8" stroke-width="1"/>
+  <text x="490" y="304" text-anchor="middle" fill="#7dd3fc" font-family="'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">~55k syscalls/sec (Rust)</text>
+
+  <path d="M612 212 H628 M623 207 L628 212 L623 217" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+  <rect x="634" y="96" width="298" height="232" rx="14" fill="#151f32" stroke="#334155" stroke-width="1.4"/>
+  <text x="652" y="122" fill="#7dd3fc" font-family="'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11" font-weight="700">03  DETERMINISTIC VERDICT</text>
+  <line x1="652" y1="134" x2="914" y2="134" stroke="#334155" stroke-width="1"/>
+
+  <rect x="652" y="148" width="262" height="44" rx="9" fill="#0c291a" stroke="#86efac" stroke-width="1.2"/>
+  <text x="664" y="166" fill="#f8fafc" font-family="'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11" font-weight="700">unit-tests</text>
+  <text x="902" y="166" text-anchor="end" fill="#86efac" font-family="'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11" font-weight="750">PROVEN (3)</text>
+  <text x="664" y="183" fill="#94a3b8" font-family="'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="10">surface: src/**, tests/**</text>
+
+  <rect x="652" y="202" width="262" height="44" rx="9" fill="#311217" stroke="#fca5a5" stroke-width="1.2"/>
+  <text x="664" y="220" fill="#f8fafc" font-family="'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11" font-weight="700">docs-check</text>
+  <text x="902" y="220" text-anchor="end" fill="#fca5a5" font-family="'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11" font-weight="750">UNPROVEN (0)</text>
+  <text x="664" y="237" fill="#94a3b8" font-family="'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="10">outside_reads: /etc/passwd</text>
+
+  <rect x="652" y="256" width="262" height="56" rx="9" fill="#2a2009" stroke="#fde68a" stroke-width="1.2"/>
+  <text x="664" y="278" fill="#fde68a" font-family="'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11" font-weight="750">--check -&gt; EXIT 1</text>
+  <text x="664" y="298" fill="#cbd5e1" font-family="'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="10">--evidence -&gt; blindgate-evidence/1</text>
+
+  <rect x="28" y="342" width="904" height="32" rx="9" fill="#131c2e" stroke="#334155" stroke-width="1"/>
+  <text x="46" y="362" fill="#94a3b8" font-family="'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11">Zero-dep Rust  |  Linux, macOS, Windows + Browser WASM Playground  |  Reusable GitHub Action</text>
+</svg>

@@ -51,7 +51,7 @@ pub use crate::analysis::{
     JudgementPart, SOURCE_OWN_TRACE, SOURCE_SHARED_RUN, SOURCE_SHARED_TRACE,
 };
 pub use crate::classify::{looks_like_strace, refuse_unshaped_trace};
-pub use crate::config::{load_config, unknown_jobs};
+pub use crate::config::{load_config, parse_config_str, unknown_jobs};
 pub use crate::entries::{
     read_set_from_log_file, read_trace_from_log_file, resolve_root, run_traced,
 };
@@ -59,11 +59,17 @@ pub use crate::errors::BlindgateError;
 pub use crate::model::{
     Check, CheckResult, TraceRead, TraceSource, VERDICT_EMPTY, VERDICT_PROVEN, VERDICT_UNPROVEN,
 };
-pub use crate::parse::{parse_strace_log, parse_trace, parse_trace_with_switch};
+pub use crate::parse::{
+    parse_strace_log, parse_strace_log_with_fs, parse_trace, parse_trace_with_fs,
+    parse_trace_with_switch,
+};
 pub use crate::report::{
     evidence_document, render_evidence, render_json, render_text, report_to_dict, result_to_dict,
     source_text,
 };
+pub use crate::scope::{
+    canonical_scoped_based_with_fs, realpath_with_fs, OsFs, TraceFs, VirtualFs,
+};
 pub use crate::value::{parse_json, IntVal, Value};
-pub use crate::workflow::load_workflow_jobs;
+pub use crate::workflow::{load_workflow_jobs, parse_workflow_jobs_str};
 pub use crate::yaml::parse_yaml;

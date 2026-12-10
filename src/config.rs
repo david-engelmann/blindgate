@@ -41,20 +41,43 @@ pub fn load_config(path: &Path) -> Result<Vec<Check>, BlindgateError> {
         ))
     })?;
     let suffix = path_suffix(&converted);
-    let data = match suffix.as_str() {
-        ".json" => parse_json(&text).map_err(|inner| {
-            BlindgateError::new(format!("config file {spelled} is not valid JSON ({inner})"))
-        })?,
-        ".yaml" | ".yml" => parse_yaml(&text).map_err(|inner| {
-            BlindgateError::new(format!("config file {spelled} is not valid YAML ({inner})"))
-        })?,
+    let is_json = match suffix.as_str() {
+        ".json" => true,
+        ".yaml" | ".yml" => false,
         _ => {
             return Err(BlindgateError::new(format!(
                 "config file {spelled} has an unsupported suffix, use .json, .yaml, or .yml"
             )));
         }
     };
-    validate_config(&converted, &spelled, &data)
+    parse_config_with_dir(Some(&converted), &spelled, &text, is_json)
+}
+
+/// Parse checks from an in-memory YAML or JSON config string without touching disk.
+pub fn parse_config_str(
+    text: &str,
+    label: &str,
+    is_json: bool,
+) -> Result<Vec<Check>, BlindgateError> {
+    parse_config_with_dir(None, label, text, is_json)
+}
+
+fn parse_config_with_dir(
+    converted: Option<&Path>,
+    spelled: &str,
+    text: &str,
+    is_json: bool,
+) -> Result<Vec<Check>, BlindgateError> {
+    let data = if is_json {
+        parse_json(text).map_err(|inner| {
+            BlindgateError::new(format!("config file {spelled} is not valid JSON ({inner})"))
+        })?
+    } else {
+        parse_yaml(text).map_err(|inner| {
+            BlindgateError::new(format!("config file {spelled} is not valid YAML ({inner})"))
+        })?
+    };
+    validate_config(converted, spelled, &data)
 }
 
 /// The checks whose job the workflow does not declare.
@@ -95,7 +118,7 @@ fn path_suffix(path: &Path) -> String {
 /// The steps run in the Python's order, so a config that
 /// fails two checks reports the first one's wording.
 fn validate_config(
-    converted: &Path,
+    converted: Option<&Path>,
     spelled: &str,
     data: &Value,
 ) -> Result<Vec<Check>, BlindgateError> {
@@ -155,19 +178,25 @@ fn validate_config(
             Some(Value::Text(trace)) if !trace.is_empty() => {
                 let candidate = PathBuf::from(trace);
                 let resolved = if candidate.is_absolute() {
-                    candidate
+                    normalize_path(&candidate)
                 } else {
-                    let parent = resolve_root(converted)
-                        .parent()
-                        .map(|parent| parent.to_path_buf())
-                        .unwrap_or_default();
-                    parent.join(&candidate)
+                    match converted {
+                        Some(path) => {
+                            let parent = resolve_root(path)
+                                .parent()
+                                .map(|parent| parent.to_path_buf())
+                                .unwrap_or_default();
+                            normalize_path(&parent.join(&candidate))
+                        }
+                        None => {
+                            let parent = Path::new(spelled)
+                                .parent()
+                                .map(|parent| parent.to_path_buf())
+                                .unwrap_or_default();
+                            lexical_join_clean(&parent, &candidate)
+                        }
+                    }
                 };
-                // The carried path is the normalized form,
-                // as the Python's Path conversion carries
-                // it. The trace text itself stands as
-                // spelled.
-                let resolved = normalize_path(&resolved);
                 (Some(trace.clone()), Some(resolved))
             }
             Some(_) => {
@@ -190,4 +219,47 @@ fn validate_config(
         )));
     }
     Ok(checks)
+}
+
+fn lexical_join_clean(parent: &Path, candidate: &Path) -> PathBuf {
+    use std::path::Component;
+    let mut prefix_part: Option<std::ffi::OsString> = None;
+    let mut stack: Vec<std::ffi::OsString> = Vec::new();
+    let mut has_root = false;
+    for comp in parent.components().chain(candidate.components()) {
+        match comp {
+            Component::Prefix(prefix) => {
+                prefix_part = Some(prefix.as_os_str().to_os_string());
+                stack.clear();
+                has_root = false;
+            }
+            Component::RootDir => {
+                has_root = true;
+            }
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if let Some(last) = stack.last() {
+                    if last != ".." {
+                        stack.pop();
+                    } else if !has_root {
+                        stack.push(std::ffi::OsString::from(".."));
+                    }
+                } else if !has_root {
+                    stack.push(std::ffi::OsString::from(".."));
+                }
+            }
+            Component::Normal(part) => stack.push(part.to_os_string()),
+        }
+    }
+    let mut out = PathBuf::new();
+    if let Some(prefix) = prefix_part {
+        out.push(prefix);
+    }
+    if has_root {
+        out.push(std::path::MAIN_SEPARATOR_STR);
+    }
+    for part in stack {
+        out.push(part);
+    }
+    out
 }

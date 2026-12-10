@@ -1,5 +1,128 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
+use std::path::Path;
+
+/// Filesystem abstraction used during syscall path resolution and directory tracking.
+pub trait TraceFs {
+    /// Return the symlink target if `path` is a symbolic link, or `None` otherwise.
+    fn read_link(&self, path: &str) -> Option<String>;
+
+    /// Return whether `path` resolves to an existing directory.
+    fn is_dir(&self, path: &str) -> bool;
+}
+
+/// Real operating-system filesystem implementation of [`TraceFs`].
+#[derive(Debug, Clone, Copy, Default)]
+pub struct OsFs;
+
+impl TraceFs for OsFs {
+    fn read_link(&self, path: &str) -> Option<String> {
+        let is_link = fs::symlink_metadata(path)
+            .map(|meta| meta.file_type().is_symlink())
+            .unwrap_or(false);
+        if !is_link {
+            return None;
+        }
+        Some(
+            fs::read_link(path)
+                .map(|target| target.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+        )
+    }
+
+    fn is_dir(&self, path: &str) -> bool {
+        Path::new(path).is_dir()
+    }
+}
+
+/// Pure in-memory filesystem implementation of [`TraceFs`] for tests and `wasm32`.
+#[derive(Debug, Clone, Default)]
+pub struct VirtualFs {
+    dirs: BTreeSet<String>,
+    symlinks: BTreeMap<String, String>,
+}
+
+impl VirtualFs {
+    /// Construct an empty virtual filesystem containing only `"/"`.
+    pub fn new() -> Self {
+        let mut dirs = BTreeSet::new();
+        dirs.insert("/".to_string());
+        Self {
+            dirs,
+            symlinks: BTreeMap::new(),
+        }
+    }
+
+    /// Register a directory path and its parent directories.
+    pub fn add_dir(&mut self, path: &str) -> &mut Self {
+        let folded = slash_fold(path);
+        if folded.is_empty() {
+            return self;
+        }
+        let resolved = realpath_with_fs(&folded, self);
+        self.insert_dir_ancestors(&resolved, true);
+        self
+    }
+
+    /// Register a symbolic link at `link_path` pointing to `target`.
+    pub fn add_symlink(&mut self, link_path: &str, target: &str) -> &mut Self {
+        let folded = slash_fold(link_path);
+        if folded.is_empty() {
+            return self;
+        }
+        let normalized = normpath(&folded);
+        self.dirs.retain(|d| !is_within(d, &normalized));
+        self.insert_dir_ancestors(&normalized, false);
+        self.symlinks.insert(normalized, slash_fold(target));
+        self
+    }
+
+    fn insert_dir_ancestors(&mut self, normalized: &str, include_leaf: bool) {
+        let mut current = normalized.to_string();
+        let mut is_leaf = true;
+        loop {
+            if (!is_leaf || include_leaf) && !self.symlinks.contains_key(&current) {
+                self.dirs.insert(current.clone());
+            }
+            let bytes = current.as_bytes();
+            let is_drive_root = bytes.len() == 3
+                && bytes[0].is_ascii_alphabetic()
+                && bytes[1] == b':'
+                && bytes[2] == b'/';
+            if current == "/" || is_drive_root {
+                break;
+            }
+            let raw_parent = lexical_parent(&current);
+            let parent = if bytes.len() > 3
+                && bytes[0].is_ascii_alphabetic()
+                && bytes[1] == b':'
+                && raw_parent.len() == 2
+                && raw_parent.as_bytes()[1] == b':'
+            {
+                format!("{raw_parent}/")
+            } else {
+                raw_parent
+            };
+            if parent == current {
+                break;
+            }
+            current = parent;
+            is_leaf = false;
+        }
+    }
+}
+
+impl TraceFs for VirtualFs {
+    fn read_link(&self, path: &str) -> Option<String> {
+        let key = normpath(&slash_fold(path));
+        self.symlinks.get(&key).cloned()
+    }
+
+    fn is_dir(&self, path: &str) -> bool {
+        let resolved = realpath_with_fs(&slash_fold(path), self);
+        self.dirs.contains(&resolved) && !self.symlinks.contains_key(&resolved)
+    }
+}
 
 /// Settle the dot segments of an absolute path lexically.
 pub fn normpath(path: &str) -> String {
@@ -101,15 +224,21 @@ fn posix_split(path: &str) -> (String, String) {
 /// spelled with the rest of the path joined unchanged behind
 /// it, so a loop names the spelling it was entered by.
 pub fn realpath(path: &str) -> String {
+    realpath_with_fs(path, &OsFs)
+}
+
+/// Resolve a path canonically against a [`TraceFs`] implementation.
+pub fn realpath_with_fs(path: &str, fs: &dyn TraceFs) -> String {
     let mut seen: HashMap<String, Option<String>> = HashMap::new();
-    let (resolved, _) = join_real_path("", path, &mut seen);
+    let (resolved, _) = join_real_path_with_fs("", path, &mut seen, fs);
     normpath(&resolved)
 }
 
-fn join_real_path(
+fn join_real_path_with_fs(
     path: &str,
     rest: &str,
     seen: &mut HashMap<String, Option<String>>,
+    fs: &dyn TraceFs,
 ) -> (String, bool) {
     let mut path = path.to_string();
     let mut rest = rest;
@@ -140,13 +269,10 @@ fn join_real_path(
             continue;
         }
         let newpath = posix_join(&path, name);
-        let is_link = fs::symlink_metadata(&newpath)
-            .map(|meta| meta.file_type().is_symlink())
-            .unwrap_or(false);
-        if !is_link {
+        let Some(target) = fs.read_link(&newpath) else {
             path = newpath;
             continue;
-        }
+        };
         match seen.get(&newpath) {
             Some(Some(resolved)) => {
                 path = resolved.clone();
@@ -156,10 +282,7 @@ fn join_real_path(
             None => {}
         }
         seen.insert(newpath.clone(), None);
-        let target = fs::read_link(&newpath)
-            .map(|target| target.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let (resolved, ok) = join_real_path(&path, &target, seen);
+        let (resolved, ok) = join_real_path_with_fs(&path, &target, seen, fs);
         if !ok {
             return (posix_join(&resolved, rest), false);
         }
@@ -240,6 +363,16 @@ pub fn canonical_scoped_based(
     root: &str,
     base: Option<&str>,
 ) -> (Option<String>, Option<String>) {
+    canonical_scoped_based_with_fs(raw, root, base, &OsFs)
+}
+
+/// Resolve a traced path taken against a base directory using a [`TraceFs`] implementation.
+pub fn canonical_scoped_based_with_fs(
+    raw: &str,
+    root: &str,
+    base: Option<&str>,
+    fs: &dyn TraceFs,
+) -> (Option<String>, Option<String>) {
     if raw.is_empty() {
         return (None, None);
     }
@@ -258,19 +391,19 @@ pub fn canonical_scoped_based(
     let base = base.as_deref();
     let written = normpath(&candidate);
     let written_inside = is_within(&written, root);
-    let resolved = realpath(&candidate);
+    let resolved = realpath_with_fs(&candidate, fs);
     if resolved == root {
         return (None, None);
     }
     if let Some(base) = base {
-        if resolved == realpath(base) {
+        if resolved == realpath_with_fs(base, fs) {
             return (None, None);
         }
     }
     if let Some(relative) = relative_to(&resolved, root) {
         return (Some(relative), None);
     }
-    let parent_resolved = realpath(&lexical_parent(&candidate));
+    let parent_resolved = realpath_with_fs(&lexical_parent(&candidate), fs);
     if written_inside || is_within(&parent_resolved, root) {
         return (None, Some(resolved));
     }
