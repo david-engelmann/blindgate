@@ -664,9 +664,9 @@ jobs:
 `,
         traceMode: "shared",
         sharedTrace: `300 openat(AT_FDCWD, "sandboxes/jail", O_RDONLY|O_DIRECTORY) = 4
-300 openat2(4, "/policy.toml", {flags=O_RDONLY, resolve=RESOLVE_IN_ROOT}) = 5
-300 openat2(4, "../../etc/shadow", {flags=O_RDONLY, resolve=RESOLVE_BENEATH}) = -1 EXDEV (Invalid cross-device link)
-300 openat2(AT_FDCWD, "sandboxes/jail/rules.json", {flags=O_RDONLY, resolve=RESOLVE_NO_SYMLINKS}) = 6
+300 openat2(4, "/policy.toml", {flags=O_RDONLY, resolve=RESOLVE_IN_ROOT}, 24) = 5
+300 openat2(4, "../../etc/shadow", {flags=O_RDONLY, resolve=RESOLVE_BENEATH}, 24) = -1 EXDEV (Invalid cross-device link)
+300 openat2(AT_FDCWD, "sandboxes/jail/rules.json", {flags=O_RDONLY, resolve=RESOLVE_NO_SYMLINKS}, 24) = 6
 `,
         perJobTraces: {},
         dirs: ["/workspace/sandboxes/jail"],

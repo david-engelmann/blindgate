@@ -43,7 +43,7 @@ fn build_synthetic_trace(lines: usize) -> String {
     out.push_str("100 clone(child_stack=NULL, flags=CLONE_VM|CLONE_VFORK|SIGCHLD) = 101\n");
     out.push_str("101 fchdir(10) = 0\n");
     out.push_str("101 openat(AT_FDCWD, \"escape.md\", O_RDONLY) = 4\n");
-    out.push_str("101 openat2(10, \"../tests/test_core.py\", {flags=O_RDONLY|O_CLOEXEC, resolve=RESOLVE_IN_ROOT}) = 5\n");
+    out.push_str("101 openat2(10, \"../tests/test_core.py\", {flags=O_RDONLY|O_CLOEXEC, resolve=RESOLVE_IN_ROOT}, 24) = 5\n");
 
     let mut i = 6usize;
     while i < lines {
