@@ -234,6 +234,30 @@ pub fn evaluate_playground(request_json: &str) -> String {
     }
 }
 
+/// Extract unique per-check `trace` paths declared in YAML or JSON config text.
+#[wasm_bindgen]
+pub fn list_config_traces(config_text: &str) -> String {
+    let is_json = config_text.trim_start().starts_with('{');
+    let label = if is_json {
+        "blindgate.json"
+    } else {
+        "blindgate.yml"
+    };
+    let Ok(checks) = parse_config_str(config_text, label, is_json) else {
+        return "[]".to_string();
+    };
+    let mut seen: Vec<String> = Vec::new();
+    for chk in checks {
+        if let Some(trace) = chk.trace {
+            if !seen.contains(&trace) {
+                seen.push(trace);
+            }
+        }
+    }
+    let list = Json::List(seen.into_iter().map(Json::Text).collect());
+    dump_json(&list)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -50,6 +50,7 @@ fn test_virtual_fs_resolves_inside_symlink_and_loops() {
     let mut vfs = VirtualFs::new();
     vfs.add_dir("/workspace/real/sub");
     vfs.add_symlink("/workspace/alias", "real/sub");
+    vfs.add_dir("/workspace/alias/nested/deep");
     vfs.add_symlink("/workspace/loop_a", "loop_b");
     vfs.add_symlink("/workspace/loop_b", "loop_a");
 
@@ -67,6 +68,8 @@ fn test_virtual_fs_resolves_inside_symlink_and_loops() {
         .expect("virtual symlink read parses");
     assert_eq!(reads, vec!["real/sub/target.txt".to_string()]);
     assert!(vfs.is_dir("/workspace/alias"));
+    assert!(vfs.is_dir("/workspace/alias/nested"));
+    assert!(vfs.is_dir("/workspace/real/sub/nested/deep"));
 
     let mut win_vfs = VirtualFs::new();
     win_vfs.add_dir("C:/workspace/src");

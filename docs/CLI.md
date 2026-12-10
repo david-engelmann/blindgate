@@ -34,4 +34,4 @@ usage: blindgate [-h] [-V] --workflow WORKFLOW --config CONFIG [--trace TRACE]
 
 ## Unambiguous Long Flag Prefixes
 
-`blindgate` accepts unique long-flag prefixes (`--v` for `--version`, `--ev` for `--evidence`, `--ch` for `--check`, `--con` for `--config`, `--comp` for `--completions`). Ambiguous prefixes such as `--c` or `--co` or `--tr` refuse with exit `2`. Place `blindgate` flags ahead of `--run`, because spaced `--run` stops ambiguity prescanning and forwards every remaining token to the child process.
+`blindgate` accepts unique long-flag prefixes (`--v` for `--version`, `--ev` for `--evidence`, `--ch` for `--check`, `--con` for `--config`, `--comp` for `--completions`). Ambiguous prefixes such as `--c` or `--co` or `--tr` refuse with exit `2`. Place `blindgate` flags ahead of `--run`, because spaced `--run` stops ambiguity prescanning, drops a single leading `--` immediately after `--run` if present, and forwards every remaining token (including later `--` separators) to the child process.

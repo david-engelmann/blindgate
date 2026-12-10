@@ -500,7 +500,7 @@
   </main>
 
   <script type="module">
-    import init, { evaluate_playground } from "./blindgate_playground.js";
+    import init, { evaluate_playground, list_config_traces } from "./blindgate_playground.js";
 
     const PRESETS = [
       {
@@ -665,6 +665,7 @@ jobs:
         traceMode: "shared",
         sharedTrace: `300 openat(AT_FDCWD, "sandboxes/jail", O_RDONLY|O_DIRECTORY) = 4
 300 openat2(4, "/policy.toml", {flags=O_RDONLY, resolve=RESOLVE_IN_ROOT}, 24) = 5
+300 openat2(4, "sub/../clamp.json", {flags=O_RDONLY, resolve=RESOLVE_BENEATH}, 24) = 7
 300 openat2(4, "../../etc/shadow", {flags=O_RDONLY, resolve=RESOLVE_BENEATH}, 24) = -1 EXDEV (Invalid cross-device link)
 300 openat2(AT_FDCWD, "sandboxes/jail/rules.json", {flags=O_RDONLY, resolve=RESOLVE_NO_SYMLINKS}, 24) = 6
 `,
@@ -748,17 +749,13 @@ jobs:
     }
 
     function detectTraceKeysFromConfig(cfgText) {
-      const keys = [];
-      for (const line of cfgText.split(/\r?\n/)) {
-        const yamlMatch = line.match(/^\s*(?:-\s*)?trace\s*:\s*["']?([^"'\s#]+)["']?/);
-        if (yamlMatch && yamlMatch[1] && !keys.includes(yamlMatch[1])) keys.push(yamlMatch[1]);
-        const jsonRegex = /"trace"\s*:\s*"([^"]+)"/g;
-        let jm;
-        while ((jm = jsonRegex.exec(line)) !== null) {
-          if (jm[1] && !keys.includes(jm[1])) keys.push(jm[1]);
-        }
+      if (!wasmReady) return [];
+      try {
+        const parsed = JSON.parse(list_config_traces(cfgText));
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
       }
-      return keys;
     }
 
     function renderTraceTabs() {
@@ -766,6 +763,7 @@ jobs:
       const tabKeys = ["__shared__", ...keys];
       if (!tabKeys.includes(activeTraceKey)) {
         activeTraceKey = keys.length > 0 ? keys[0] : "__shared__";
+        loadCurrentTraceBuffer();
       }
       elTraceTabs.innerHTML = "";
       for (const key of tabKeys) {

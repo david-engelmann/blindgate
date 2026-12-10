@@ -11,7 +11,7 @@ Blindgate asks what a CI run actually read at the OS syscall boundary and compar
 
 ## Handbook Contents
 
-- [Overview](README.md) Launch overview, 30-second first run, and scope boundary.
+- [Overview](../README.md) Launch overview, 30-second first run, and scope boundary.
 - [Examples](../examples/README.md) The synthetic two-check inputs, with the shared-trace, per-job, and `--evidence` commands and the reports they print.
 - [Syscall Playground](PLAYGROUND.md) Zero-server WebAssembly playground running `blindgate` in browser memory.
 - [Operator Guide](GUIDE.md) Step-by-step installation, CLI flags, environment preparation, and copy-pasteable GitHub Actions workflows.

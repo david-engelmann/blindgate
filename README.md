@@ -143,10 +143,11 @@ brew install --formula packaging/homebrew/blindgate.rb
 cargo install --git https://github.com/david-engelmann/blindgate --locked
 ```
 
-On Windows PowerShell, use `install.ps1` to verify and install the `x86_64-pc-windows-msvc` `.zip` release.
+On Windows PowerShell, use `install.ps1` to verify and install the `x86_64-pc-windows-msvc` `.zip` release and add its bin directory to `PATH`.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File install.ps1
+$env:PATH = "$env:LOCALAPPDATA\blindgate\bin;$env:PATH"
 ```
 
 From a checkout of this repo, `cargo build --release --locked` leaves the binary at `target/release/blindgate`.

@@ -187,7 +187,7 @@ def render_how_it_works_svg(mode: str) -> str:
   <title>How blindgate works from input ingestion to deterministic verification verdict</title>
   <rect width="960" height="408" rx="20" fill="{p['bg0']}" stroke="{p['frame']}" stroke-width="1.5"/>
   <text x="30" y="42" fill="{p['accent']}" font-family="{FONT_MONO}" font-size="11.5" font-weight="700" letter-spacing="1.2">ARCHITECTURE PIPELINE  /  BLINDGATE</text>
-  <text x="30" y="72" fill="{p['title']}" font-family="{FONT_SANS}" font-size="22" font-weight="750">What did the gate actually read?  <tspan fill="{p['muted']}" font-size="15.5" font-weight="450">Syscall-level read-set reconstruction across forks, descriptors, symlinks, and exec boundaries.</tspan></text>
+  <text x="30" y="72" fill="{p['title']}" font-family="{FONT_SANS}" font-size="22" font-weight="750">What did the gate read?  <tspan fill="{p['muted']}" font-size="14.5" font-weight="450">Syscall read-set reconstruction across forks, dirfds, and symlinks.</tspan></text>
 
   <rect x="28" y="104" width="214" height="228" rx="14" fill="{p['surface']}" stroke="{p['stroke']}" stroke-width="1.5"/>
   <rect x="46" y="122" width="42" height="26" rx="8" fill="{p['blue_bg']}" stroke="{p['accent']}" stroke-width="1.2"/>

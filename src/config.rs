@@ -223,13 +223,15 @@ fn validate_config(
 
 fn lexical_join_clean(parent: &Path, candidate: &Path) -> PathBuf {
     use std::path::Component;
+    let mut prefix_part: Option<std::ffi::OsString> = None;
     let mut stack: Vec<std::ffi::OsString> = Vec::new();
     let mut has_root = false;
     for comp in parent.components().chain(candidate.components()) {
         match comp {
             Component::Prefix(prefix) => {
+                prefix_part = Some(prefix.as_os_str().to_os_string());
                 stack.clear();
-                stack.push(prefix.as_os_str().to_os_string());
+                has_root = false;
             }
             Component::RootDir => {
                 has_root = true;
@@ -250,6 +252,9 @@ fn lexical_join_clean(parent: &Path, candidate: &Path) -> PathBuf {
         }
     }
     let mut out = PathBuf::new();
+    if let Some(prefix) = prefix_part {
+        out.push(prefix);
+    }
     if has_root {
         out.push(std::path::MAIN_SEPARATOR_STR);
     }

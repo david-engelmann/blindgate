@@ -59,8 +59,8 @@ impl VirtualFs {
         if folded.is_empty() {
             return self;
         }
-        let normalized = normpath(&folded);
-        self.insert_dir_ancestors(&normalized, true);
+        let resolved = realpath_with_fs(&folded, self);
+        self.insert_dir_ancestors(&resolved, true);
         self
     }
 

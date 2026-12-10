@@ -18,10 +18,13 @@ Releases from `v0.15.0` onward carry prebuilt archives for Linux and macOS on `x
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/david-engelmann/blindgate/main/install.sh | sh
-``` On Windows, install the latest release zip archive with `install.ps1` or download the `.zip` archive and `.sha256` file from the Releases page.
+```
+
+On Windows, install the latest release zip archive with `install.ps1` and add `%LOCALAPPDATA%\blindgate\bin` to `PATH` (or download the `.zip` archive and `.sha256` file from the Releases page).
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File install.ps1
+$env:PATH = "$env:LOCALAPPDATA\blindgate\bin;$env:PATH"
 ```
 
 On macOS and Linux with Homebrew, install from the repository formula.

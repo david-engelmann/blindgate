@@ -12,7 +12,7 @@ The browser page loads `blindgate_playground.wasm`, which calls `blindgate::pars
 2. **Per-Job Mixed Verdicts** Mirrors `examples/per-job/`, combining a `proven` check and an `empty read set` check from separate trace buffers.
 3. **Symlink Escape Trap** Maps `docs/guide.md` to `/etc/passwd` in `VirtualFs` so the read isolates into `outside_reads` rather than proving `docs/*.md`.
 4. **Fork + `dup2` + `O_CLOEXEC`** Demonstrates per-PID directory inheritance, duplicated directory descriptors, `fchdir`, and close-on-exec descriptor closing across `execve`.
-5. **`openat2` Resolve Flags** Demonstrates `RESOLVE_IN_ROOT`, `RESOLVE_BENEATH`, and `RESOLVE_NO_SYMLINKS` containment.
+5. **`openat2` Resolve Flags** Demonstrates `RESOLVE_IN_ROOT` rebasing, `RESOLVE_BENEATH` clamped relative opens alongside an `EXDEV` refusal, and `RESOLVE_NO_SYMLINKS` lexical containment.
 6. **Metadata-Only Trap** Shows why `O_PATH`, `O_DIRECTORY`, `O_WRONLY`, and `ENOENT` opens yield `empty read set`.
 
 ## Local Build

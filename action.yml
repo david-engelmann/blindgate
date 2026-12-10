@@ -64,8 +64,16 @@ runs:
         ACTION_PATH: ${{ github.action_path }}
       run: |
         set -eu
-        if ! command -v blindgate >/dev/null 2>&1; then
-          INSTALL_DIR="${RUNNER_TEMP:-/tmp}/blindgate-bin"
+        REQ_VER="${BLINDGATE_VERSION#v}"
+        NEED_INSTALL=1
+        if command -v blindgate >/dev/null 2>&1; then
+          HAVE_VER="$(blindgate --version 2>/dev/null | awk '{print $2}' || true)"
+          if [ "$BLINDGATE_VERSION" != "latest" ] && [ "$HAVE_VER" = "$REQ_VER" ]; then
+            NEED_INSTALL=0
+          fi
+        fi
+        if [ "$NEED_INSTALL" -eq 1 ]; then
+          INSTALL_DIR="${RUNNER_TEMP:-/tmp}/blindgate-bin-${BLINDGATE_VERSION}"
           mkdir -p "$INSTALL_DIR"
           BLINDGATE_INSTALL_DIR="$INSTALL_DIR" sh "$ACTION_PATH/install.sh"
           echo "$INSTALL_DIR" >> "$GITHUB_PATH"
@@ -100,7 +108,7 @@ runs:
           done <<< "$INPUT_TRACE_FOR"
         fi
 
-        JSON_PATH="${RUNNER_TEMP:-/tmp}/blindgate-report.json"
+        JSON_PATH="$(mktemp "${RUNNER_TEMP:-/tmp}/blindgate-report-XXXXXX.json")"
         if [ "$INPUT_CHECK" = "true" ]; then
           set +e
           blindgate "${ARGS[@]}" --json --check > "$JSON_PATH"
@@ -124,7 +132,7 @@ runs:
           echo "evidence_path=" >> "$GITHUB_OUTPUT"
         fi
 
-        SUMMARY_TEXT="$(python3 - "$JSON_PATH" "$STATUS" "$INPUT_SUMMARY" <<'PY'
+        SUMMARY_TEXT="$(python3 -I - "$JSON_PATH" "$STATUS" "$INPUT_SUMMARY" <<'PY'
         import json, os, sys
         json_path, status_str, write_summary = sys.argv[1], sys.argv[2], sys.argv[3]
         if not os.path.isfile(json_path) or os.path.getsize(json_path) == 0:
