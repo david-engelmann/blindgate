@@ -71,7 +71,7 @@ impl VirtualFs {
             return self;
         }
         let normalized = normpath(&folded);
-        self.dirs.remove(&normalized);
+        self.dirs.retain(|d| !is_within(d, &normalized));
         self.insert_dir_ancestors(&normalized, false);
         self.symlinks.insert(normalized, slash_fold(target));
         self
@@ -84,10 +84,25 @@ impl VirtualFs {
             if (!is_leaf || include_leaf) && !self.symlinks.contains_key(&current) {
                 self.dirs.insert(current.clone());
             }
-            if current == "/" || (current.len() == 3 && current.ends_with(":/")) {
+            let bytes = current.as_bytes();
+            let is_drive_root = bytes.len() == 3
+                && bytes[0].is_ascii_alphabetic()
+                && bytes[1] == b':'
+                && bytes[2] == b'/';
+            if current == "/" || is_drive_root {
                 break;
             }
-            let parent = lexical_parent(&current);
+            let raw_parent = lexical_parent(&current);
+            let parent = if bytes.len() > 3
+                && bytes[0].is_ascii_alphabetic()
+                && bytes[1] == b':'
+                && raw_parent.len() == 2
+                && raw_parent.as_bytes()[1] == b':'
+            {
+                format!("{raw_parent}/")
+            } else {
+                raw_parent
+            };
             if parent == current {
                 break;
             }
@@ -104,8 +119,8 @@ impl TraceFs for VirtualFs {
     }
 
     fn is_dir(&self, path: &str) -> bool {
-        let key = normpath(&slash_fold(path));
-        self.dirs.contains(&key)
+        let resolved = realpath_with_fs(&slash_fold(path), self);
+        self.dirs.contains(&resolved) && !self.symlinks.contains_key(&resolved)
     }
 }
 

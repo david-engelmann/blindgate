@@ -135,6 +135,9 @@ runs:
         parts = [f"{k}={v}" for k, v in sorted(summary.items())]
         print(", ".join(parts) if parts else "no checks")
         if write_summary == "true" and os.environ.get("GITHUB_STEP_SUMMARY"):
+            def md_cell(val: str) -> str:
+                return str(val).replace("\r", " ").replace("\n", " ").replace("|", "\\|").replace("`", "\\`")
+
             with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
                 fh.write("### Blindgate Syscall Coverage Report\n\n")
                 fh.write("| Check | Job | Verdict | Reads in Surface | Outside Reads |\n")
@@ -142,9 +145,9 @@ runs:
                 for chk in data.get("checks", []):
                     verdict = chk.get("verdict", "")
                     badge = "PROVEN" if verdict == "proven" else ("UNPROVEN" if verdict == "unproven" else "EMPTY")
-                    in_surf = ", ".join(f"`{p}`" for p in chk.get("reads_in_surface", [])) or "none"
-                    out_reads = ", ".join(f"`{p}`" for p in chk.get("outside_reads", [])) or "none"
-                    fh.write(f"| `{chk.get('name', '')}` | `{chk.get('job', '')}` | **{badge}** | {in_surf} | {out_reads} |\n")
+                    in_surf = ", ".join(f"`{md_cell(p)}`" for p in chk.get("reads_in_surface", [])) or "none"
+                    out_reads = ", ".join(f"`{md_cell(p)}`" for p in chk.get("outside_reads", [])) or "none"
+                    fh.write(f"| `{md_cell(chk.get('name', ''))}` | `{md_cell(chk.get('job', ''))}` | **{badge}** | {in_surf} | {out_reads} |\n")
                 fh.write(f"\nExit code: `{status_str}`\n")
         PY
         )"

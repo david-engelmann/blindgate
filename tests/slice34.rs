@@ -8,8 +8,8 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use blindgate::{
     load_config, load_workflow_jobs, parse_config_str, parse_json, parse_strace_log_with_fs,
-    parse_trace, parse_trace_with_fs, parse_workflow_jobs_str, realpath_with_fs, OsFs, Value,
-    VirtualFs,
+    parse_trace, parse_trace_with_fs, parse_workflow_jobs_str, realpath_with_fs, OsFs, TraceFs,
+    Value, VirtualFs,
 };
 
 static COUNTER: AtomicU32 = AtomicU32::new(0);
@@ -66,6 +66,12 @@ fn test_virtual_fs_resolves_inside_symlink_and_loops() {
     let reads = parse_strace_log_with_fs(trace, Path::new("/workspace"), &vfs)
         .expect("virtual symlink read parses");
     assert_eq!(reads, vec!["real/sub/target.txt".to_string()]);
+    assert!(vfs.is_dir("/workspace/alias"));
+
+    let mut win_vfs = VirtualFs::new();
+    win_vfs.add_dir("C:/workspace/src");
+    assert!(win_vfs.is_dir("C:/"));
+    assert!(win_vfs.is_dir("C:/workspace"));
 }
 
 #[test]
@@ -167,10 +173,15 @@ fn test_parse_config_str_parses_yaml_and_json_and_refuses_bad_shapes() {
     assert_eq!(actual[0].surface, expected[0].surface);
     assert_eq!(actual[0].trace, expected[0].trace);
 
-    let json_cfg = r#"{"checks":[{"name":"lint","job":"lint-job","surface":["src/**"]}]}"#;
-    let parsed_json = parse_config_str(json_cfg, "blindgate.json", true).expect("parse JSON str");
+    let json_cfg = r#"{"checks":[{"name":"lint","job":"lint-job","trace":"../trace.log","surface":["src/**"]}]}"#;
+    let parsed_json = parse_config_str(json_cfg, "examples/per-job/blindgate.json", true)
+        .expect("parse JSON str");
     assert_eq!(parsed_json.len(), 1);
     assert_eq!(parsed_json[0].job, "lint-job");
+    assert_eq!(
+        parsed_json[0].trace_path.as_deref(),
+        Some(Path::new("examples/trace.log"))
+    );
 
     let err = parse_config_str("checks: []\n", "bad.yml", false)
         .expect_err("empty checks list must refuse");

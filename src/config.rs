@@ -178,25 +178,25 @@ fn validate_config(
             Some(Value::Text(trace)) if !trace.is_empty() => {
                 let candidate = PathBuf::from(trace);
                 let resolved = if candidate.is_absolute() {
-                    candidate
+                    normalize_path(&candidate)
                 } else {
-                    let parent = match converted {
-                        Some(path) => resolve_root(path)
-                            .parent()
-                            .map(|parent| parent.to_path_buf())
-                            .unwrap_or_default(),
-                        None => Path::new(spelled)
-                            .parent()
-                            .map(|parent| parent.to_path_buf())
-                            .unwrap_or_default(),
-                    };
-                    parent.join(&candidate)
+                    match converted {
+                        Some(path) => {
+                            let parent = resolve_root(path)
+                                .parent()
+                                .map(|parent| parent.to_path_buf())
+                                .unwrap_or_default();
+                            normalize_path(&parent.join(&candidate))
+                        }
+                        None => {
+                            let parent = Path::new(spelled)
+                                .parent()
+                                .map(|parent| parent.to_path_buf())
+                                .unwrap_or_default();
+                            lexical_join_clean(&parent, &candidate)
+                        }
+                    }
                 };
-                // The carried path is the normalized form,
-                // as the Python's Path conversion carries
-                // it. The trace text itself stands as
-                // spelled.
-                let resolved = normalize_path(&resolved);
                 (Some(trace.clone()), Some(resolved))
             }
             Some(_) => {
@@ -219,4 +219,42 @@ fn validate_config(
         )));
     }
     Ok(checks)
+}
+
+fn lexical_join_clean(parent: &Path, candidate: &Path) -> PathBuf {
+    use std::path::Component;
+    let mut stack: Vec<std::ffi::OsString> = Vec::new();
+    let mut has_root = false;
+    for comp in parent.components().chain(candidate.components()) {
+        match comp {
+            Component::Prefix(prefix) => {
+                stack.clear();
+                stack.push(prefix.as_os_str().to_os_string());
+            }
+            Component::RootDir => {
+                has_root = true;
+            }
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if let Some(last) = stack.last() {
+                    if last != ".." {
+                        stack.pop();
+                    } else if !has_root {
+                        stack.push(std::ffi::OsString::from(".."));
+                    }
+                } else if !has_root {
+                    stack.push(std::ffi::OsString::from(".."));
+                }
+            }
+            Component::Normal(part) => stack.push(part.to_os_string()),
+        }
+    }
+    let mut out = PathBuf::new();
+    if has_root {
+        out.push(std::path::MAIN_SEPARATOR_STR);
+    }
+    for part in stack {
+        out.push(part);
+    }
+    out
 }

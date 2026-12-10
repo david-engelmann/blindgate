@@ -750,8 +750,13 @@ jobs:
     function detectTraceKeysFromConfig(cfgText) {
       const keys = [];
       for (const line of cfgText.split(/\r?\n/)) {
-        const m = line.match(/^\s*(?:-\s*)?trace\s*:\s*["']?([^"'\s#]+)["']?/);
-        if (m && m[1] && !keys.includes(m[1])) keys.push(m[1]);
+        const yamlMatch = line.match(/^\s*(?:-\s*)?trace\s*:\s*["']?([^"'\s#]+)["']?/);
+        if (yamlMatch && yamlMatch[1] && !keys.includes(yamlMatch[1])) keys.push(yamlMatch[1]);
+        const jsonRegex = /"trace"\s*:\s*"([^"]+)"/g;
+        let jm;
+        while ((jm = jsonRegex.exec(line)) !== null) {
+          if (jm[1] && !keys.includes(jm[1])) keys.push(jm[1]);
+        }
       }
       return keys;
     }

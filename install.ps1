@@ -13,7 +13,7 @@ $Target = "x86_64-pc-windows-msvc"
 if ($Version -eq "latest") {
     $ApiUrl = if ($env:BLINDGATE_RELEASES_API) { $env:BLINDGATE_RELEASES_API } else { "https://api.github.com/repos/$Repo/releases/latest" }
     $Headers = @{ "User-Agent" = "blindgate-installer" }
-    if ($env:GITHUB_TOKEN) {
+    if ($env:GITHUB_TOKEN -and $ApiUrl -like "https://api.github.com/*") {
         $Headers["Authorization"] = "Bearer $($env:GITHUB_TOKEN)"
     }
     $Release = Invoke-RestMethod -Uri $ApiUrl -Headers $Headers
