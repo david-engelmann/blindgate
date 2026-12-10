@@ -10,7 +10,7 @@ A CI job named `docs-check` or `security-scan` can exit `0` every single day whi
 | Detects a green CI check that never opened its claimed directory | No | Only for instrumented code | Only if undeclared inputs fail | **Yes (`unproven` / `empty read set`)** |
 | Tracks `clone` / `fork` descriptor sharing and relative `openat` | N/A | N/A | Varies | **Yes (`CLONE_FILES` / `CLONE_FS` / `O_CLOEXEC`)** |
 | Isolates symlink escapes outside repository `--root` | No | No | Yes | **Yes (`outside_reads`)** |
-| Offline macOS inspection of Linux CI trace artifacts | N/A | Partial | Partial | **Yes (`--trace` / `--trace-for`)** |
+| Offline Linux, macOS, and Windows inspection of CI trace artifacts | N/A | Partial | Partial | **Yes (`--trace` / `--trace-for`)** |
 
 ## Sibling Boundaries in Gate Truth
 

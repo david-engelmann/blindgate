@@ -14,13 +14,23 @@ cargo install --git https://github.com/david-engelmann/blindgate --locked
 
 ### Prebuilt Release Archive
 
-Releases from `v0.15.0` onward carry prebuilt archives for Linux and macOS on `x86_64` and `aarch64`, and releases from `v0.19.0` onward also attach a Windows `x86_64` zip archive. On Linux and macOS, `install.sh` downloads the matching `.tar.gz` archive, verifies its SHA-256 digest, and atomically installs `blindgate` into `$HOME/.local/bin` (or `$BLINDGATE_INSTALL_DIR`). On Windows, download the `.zip` archive and `.sha256` file from the Releases page.
+Releases from `v0.15.0` onward carry prebuilt archives for Linux and macOS on `x86_64` and `aarch64`, and releases from `v0.19.0` onward also attach a Windows `x86_64` zip archive. On Linux and macOS, `install.sh` downloads the matching `.tar.gz` archive, verifies its SHA-256 digest, and atomically installs `blindgate` into `$HOME/.local/bin` (or `$BLINDGATE_INSTALL_DIR`).
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/david-engelmann/blindgate/main/install.sh | sh
+``` On Windows, install the latest release zip archive with `install.ps1` or download the `.zip` archive and `.sha256` file from the Releases page.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
-Pin a specific release tag carrying release archives by setting `BLINDGATE_VERSION` (for example `BLINDGATE_VERSION=v0.22.0`). Because `install.sh` does not edit shell profile files, ensure `$HOME/.local/bin` (or your custom `$BLINDGATE_INSTALL_DIR`) stands on `PATH` in your shell (`export PATH="$HOME/.local/bin:$PATH"`).
+On macOS and Linux with Homebrew, install from the repository formula.
+
+```sh
+brew install --formula packaging/homebrew/blindgate.rb
+```
+
+Pin a specific release tag carrying release archives by setting `BLINDGATE_VERSION` (for example `BLINDGATE_VERSION=v0.23.0`). Because `install.sh` does not edit shell profile files, ensure `$HOME/.local/bin` (or your custom `$BLINDGATE_INSTALL_DIR`) stands on `PATH` in your shell (`export PATH="$HOME/.local/bin:$PATH"`).
 
 ## Platform Support and Capturing `strace` Logs
 

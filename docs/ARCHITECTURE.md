@@ -25,7 +25,7 @@ Linux test runners fork worker pools, `dup2` directory descriptors, change direc
 
 ### 3. Lexical Settlement and Canonical `--root` Containment (`src/scope.rs`)
 
-Every opened path is resolved against the calling PID's current working directory or `dirfd`. Paths whose written form already lies outside `--root` (such as `/etc/ld.so.cache` or `/usr/lib/...`) are dropped unnamed. Paths resolving canonically inside `--root` enter `read_set`, whereas paths whose written form or inside-opened `dirfd` started inside `--root` and escaped outside `--root` via symlink resolution are isolated into `outside_reads` (`S3-1`, `S5-2`, `FIX4-2`) and never satisfy a claimed surface.
+Every opened path is resolved against the calling PID's current working directory or `dirfd` through the [`TraceFs`](../src/scope.rs) filesystem trait (`OsFs` on native hosts and in-memory `VirtualFs` in tests and `wasm32`). Paths whose written form already lies outside `--root` (such as `/etc/ld.so.cache` or `/usr/lib/...`) are dropped unnamed. Paths resolving canonically inside `--root` enter `read_set`, whereas paths whose written form or inside-opened `dirfd` started inside `--root` and escaped outside `--root` via symlink resolution are isolated into `outside_reads` (`S3-1`, `S5-2`, `FIX4-2`) and never satisfy a claimed surface.
 
 ### 4. Surface Matching and `blindgate-evidence/1` Emission (`src/analysis.rs`, `src/report.rs`)
 

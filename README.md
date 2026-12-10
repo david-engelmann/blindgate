@@ -2,38 +2,51 @@
   <a href="https://github.com/david-engelmann/blindgate">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/david-engelmann/blindgate/main/docs/media/blindgate-lockup-dark.svg">
-      <img src="https://raw.githubusercontent.com/david-engelmann/blindgate/main/docs/media/blindgate-lockup-light.svg" alt="blindgate" height="56">
+      <img src="https://raw.githubusercontent.com/david-engelmann/blindgate/main/docs/media/blindgate-lockup-light.svg" alt="blindgate" height="58">
     </picture>
   </a>
 </p>
 
 <h3 align="center">Trace what a CI gate actually opened at the syscall level and diff it against its claimed surface.</h3>
 
-<p align="center">A CI check named <code>docs-check</code> or <code>migration-lint</code> can exit <code>0</code> for months while reading zero files in the folder it claims to guard. <code>blindgate</code> reconstructs the exact file read set from Linux <code>strace</code> logs across forked processes, relative <code>openat</code> descriptors, and symlinks, convicting any check whose reads miss its claimed surface.</p>
+<p align="center">A CI check named <code>docs-check</code> or <code>migration-lint</code> can exit <code>0</code> for months while reading zero files in the folder it claims to guard. <code>blindgate</code> reconstructs the exact file read set from Linux <code>strace</code> logs across forked processes, relative <code>openat</code> descriptors, <code>openat2</code> resolve bounds, and symlinks, convicting any check whose reads miss its claimed surface.</p>
 
 <p align="center">
-  <a href="https://github.com/david-engelmann/blindgate/blob/main/docs/GUIDE.md"><b>Operator Guide</b></a> |
-  <a href="https://david-engelmann.github.io/blindgate/">Published Docs</a> |
+  <a href="https://david-engelmann.github.io/blindgate/playground/"><b>Live WASM Playground</b></a> |
+  <a href="https://github.com/david-engelmann/blindgate/blob/main/docs/GUIDE.md">Operator Guide</a> |
+  <a href="https://david-engelmann.github.io/blindgate/">Published Handbook</a> |
+  <a href="https://github.com/david-engelmann/blindgate/blob/main/docs/CI.md">GitHub Action</a> |
   <a href="https://github.com/david-engelmann/blindgate/tree/main/examples">Examples</a> |
   <a href="https://github.com/david-engelmann/blindgate/blob/main/docs/ARCHITECTURE.md">Architecture</a> |
   <a href="https://github.com/david-engelmann/blindgate/blob/main/docs/FORMATS.md">Wire Formats</a> |
-  <a href="https://github.com/david-engelmann/blindgate/blob/main/docs/COMPARISON.md">Comparison</a> |
-  <a href="https://github.com/david-engelmann/blindgate/blob/main/docs/FAQ.md">FAQ</a> |
-  <a href="https://github.com/david-engelmann/blindgate/releases">Releases</a>
+  <a href="https://github.com/david-engelmann/blindgate/releases/tag/v0.23.0">Releases</a>
 </p>
 
 <p align="center">
   <a href="https://github.com/david-engelmann/blindgate/actions/workflows/ci.yml"><img src="https://github.com/david-engelmann/blindgate/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://david-engelmann.github.io/blindgate/"><img src="https://img.shields.io/badge/docs-GitHub%20Pages-0284c7" alt="Published docs"></a>
+  <a href="https://david-engelmann.github.io/blindgate/"><img src="https://img.shields.io/badge/handbook-12%20chapters-0284c7" alt="Published Handbook"></a>
+  <a href="https://david-engelmann.github.io/blindgate/playground/"><img src="https://img.shields.io/badge/playground-WASM-38bdf8" alt="WASM Playground"></a>
+  <a href="https://github.com/david-engelmann/blindgate/releases/tag/v0.23.0"><img src="https://img.shields.io/badge/release-v0.23.0-0ea5e9" alt="Release v0.23.0"></a>
   <a href="https://github.com/david-engelmann/blindgate/blob/main/Cargo.toml"><img src="https://img.shields.io/badge/MSRV-1.87-informational" alt="MSRV 1.87"></a>
   <a href="https://github.com/david-engelmann/blindgate/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License"></a>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/david-engelmann/blindgate/main/docs/media/hero-dark.svg">
+    <img src="https://raw.githubusercontent.com/david-engelmann/blindgate/main/docs/media/hero-light.svg" alt="blindgate syscall trace to verdict overview" width="900">
+  </picture>
+</p>
+
+<p align="center">
+  Try the compiled Rust engine directly in your browser with zero server calls on the <a href="https://david-engelmann.github.io/blindgate/playground/"><b>Live WASM Syscall Playground</b></a> (six curated presets covering symlink escapes, fork/FD inheritance, <code>openat2</code> resolve bounds, and metadata-only traps).
 </p>
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/david-engelmann/blindgate/main/docs/media/money-shot.gif" alt="blindgate terminal showcase over synthetic examples" width="900">
 </p>
 
-<p align="center"><sub>Every terminal line above comes from running the blindgate release binary against examples/.</sub></p>
+<p align="center"><sub>Every terminal line above comes from running the compiled blindgate v0.23.0 release binary against examples/.</sub></p>
 
 ## Run it in 30 seconds
 
@@ -47,7 +60,7 @@ export PATH="$HOME/.local/bin:$PATH"
 blindgate --workflow examples/workflow.yml --config examples/blindgate.yml --trace examples/trace.log --root examples
 ```
 
-The installer covers Linux and macOS. On Windows, build from source with the `cargo install` command under [Install](#install) and run the last command the same way. The installer prints one `installed blindgate (v0.22.0, aarch64-apple-darwin) to ...` line on an Apple silicon Mac, and the last command prints the report below, byte for byte the same as `examples/report.txt`.
+The installer covers Linux and macOS. On Windows, install the SHA-256-verified `.zip` release with `install.ps1` or build from source under [Install](#install) and run the last command the same way. The last command prints the report below, byte for byte the same as `examples/report.txt`.
 
 ```
 blindgate report
@@ -102,11 +115,11 @@ Blindgate captures what a CI job actually opened and pairs that read set with th
 | Area | In scope | Out of scope |
 | --- | --- | --- |
 | Inputs | A GitHub Actions workflow file, a YAML or JSON config naming each check, its job and its claimed surface, and a Linux `strace` log or a live `--run` command | Other CI systems' workflow formats and other tracers' log formats |
-| What counts as a read | Successful `O_RDONLY` or `O_RDWR` opens that resolve inside `--root`, followed across forked processes, relative `openat` descriptors, `chdir` and symlinks | Failed syscalls, `O_PATH` and `O_DIRECTORY` metadata opens, and paths written outside `--root`, which are dropped |
+| What counts as a read | Successful `O_RDONLY` or `O_RDWR` opens that resolve inside `--root`, followed across forked processes, relative `openat` descriptors, `openat2` resolve bounds, `chdir` and symlinks | Failed syscalls, `O_PATH` and `O_DIRECTORY` metadata opens, and paths written outside `--root`, which are dropped |
 | Symlink escapes | Reads that start inside `--root` and resolve outside it are listed as `outside_reads` | Escaped reads never satisfy a claimed surface |
 | Surfaces | Glob patterns (`*`, `?`, `[...]`) and directory prefixes, matched case-sensitively | Judging whether the check did anything useful with a file it read |
 | Verdicts | `proven`, `unproven`, `empty read set`, rendered as text, `--json`, or `--evidence` (`blindgate-evidence/1`) | Whether the check ran at all (stillgate) or on which tree (finaltree) |
-| Platforms | Offline analysis of recorded traces (`--trace`, `--trace-for`) on Linux, macOS and Windows | Live capture (`--run`) anywhere but Linux with `strace` on `PATH` |
+| Platforms | Offline analysis of recorded traces (`--trace`, `--trace-for`) on Linux, macOS, Windows, and in-browser `wasm32` (`VirtualFs`) | Live capture (`--run`) anywhere but Linux with `strace` on `PATH` |
 
 <p align="center">
   <picture>
@@ -117,34 +130,58 @@ Blindgate captures what a CI job actually opened and pairs that read set with th
 
 ## Install
 
-Releases carry prebuilt `.tar.gz` archives for Linux and macOS (`x86_64` and `aarch64`) plus a Windows `x86_64` `.zip` archive on the [Releases](https://github.com/david-engelmann/blindgate/releases) page. On Linux and macOS, `install.sh` downloads the latest release archive, verifies its SHA-256 digest, and installs `blindgate` into `$HOME/.local/bin` (override with `BLINDGATE_INSTALL_DIR` or pin a tag with `BLINDGATE_VERSION`). On Windows, extract the release `.zip` or install from source with Cargo below.
-
-To build from source instead, use Cargo with Rust 1.87 or newer.
+Releases carry prebuilt `.tar.gz` archives for Linux and macOS (`x86_64` and `aarch64`) plus a Windows `x86_64` `.zip` archive on the [Releases](https://github.com/david-engelmann/blindgate/releases) page. Every archive carries a `.sha256` file, combined `SHA256SUMS`, and GitHub SLSA build provenance attestation.
 
 ```sh
+# Linux & macOS (SHA-256 verified)
+curl -fsSL https://raw.githubusercontent.com/david-engelmann/blindgate/main/install.sh | sh
+
+# Homebrew formula (macOS & Linux)
+brew install --formula packaging/homebrew/blindgate.rb
+
+# From source via Cargo (Rust 1.87+)
 cargo install --git https://github.com/david-engelmann/blindgate --locked
+```
+
+On Windows PowerShell, use `install.ps1` to verify and install the `x86_64-pc-windows-msvc` `.zip` release.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
 From a checkout of this repo, `cargo build --release --locked` leaves the binary at `target/release/blindgate`.
 
-## Recording traces in CI
+## GitHub Action and Recording Traces in CI
 
-When you record a trace yourself inside a Linux CI job for offline analysis, pass `-f` and the full descriptor and process syscall set so child processes and relative `openat` descriptors resolve.
+Wire `blindgate` directly into GitHub Actions with `david-engelmann/blindgate@v0.23.0` (writes a Markdown verdict table to `$GITHUB_STEP_SUMMARY` and fails on unproven checks).
 
-```sh
-strace -f -e trace=open,openat,openat2,chdir,fchdir,close,close_range,dup,dup2,dup3,fcntl,clone,fork,vfork,clone3,execve,execveat -o trace.log -- pytest -q
+```yaml
+- name: Run docs check under strace
+  run: |
+    strace -f -e trace=open,openat,openat2,chdir,fchdir,close,close_range,dup,dup2,dup3,fcntl,clone,fork,vfork,clone3,execve,execveat -o /tmp/docs-check.trace -- python scripts/check_docs.py
+- name: Prove docs-check opened docs
+  uses: david-engelmann/blindgate@v0.23.0
+  with:
+    workflow: .github/workflows/ci.yml
+    config: .github/blindgate.yml
+    trace-for: |
+      docs-check=/tmp/docs-check.trace
+    check: "true"
+    evidence-out: blindgate-evidence.json
 ```
 
-`examples/github-actions-blindgate.yml` is a complete single-job workflow that records a `pytest` run this way and checks that the run read its claimed surface, and the [Operator Guide](https://github.com/david-engelmann/blindgate/blob/main/docs/GUIDE.md) walks through it. `blindgate --completions bash` (or `zsh`, `fish`, `powershell`) prints a shell completion script.
+`examples/github-actions-blindgate.yml` is a complete single-job workflow using the CLI directly, and [GitHub Actions and CI](https://github.com/david-engelmann/blindgate/blob/main/docs/CI.md) documents every Action input and output. `blindgate --completions bash` (or `zsh`, `fish`, `powershell`) prints a shell completion script.
 
-## Verification
+## Benchmarks and Verification
 
-The Linux CI job runs the test suite, the format check and the linter. The macOS and Windows jobs build and run the tests. To run the same checks locally, plus a packaging check, use these commands.
+On an Apple Silicon release build (`cargo run --release --example bench`) over synthetic multi-process `VirtualFs` traces, `blindgate` parses `1,000` syscall lines in `19.4 ms` (`51,499 syscalls/sec`), parses `10,000` lines in `180.3 ms` (`55,458 syscalls/sec`), and completes the full end-to-end pipeline through `blindgate-evidence/1` rendering in `17.0 ms` (`58,825 syscalls/sec`). See [Benchmarks](https://github.com/david-engelmann/blindgate/blob/main/docs/BENCHMARKS.md) to reproduce locally.
 
 ```sh
 cargo test --locked
 cargo fmt --check
 cargo clippy --offline --all-targets -- -D warnings
+cargo check --locked --target wasm32-unknown-unknown --lib
+cargo test --manifest-path playground/Cargo.toml --locked
 cargo package --locked
 ```
 
@@ -170,13 +207,14 @@ cargo package --locked
 
 | If you want to... | Read |
 | --- | --- |
-| Browse the searchable handbook with diagrams | [Published documentation](https://david-engelmann.github.io/blindgate/) |
-| Install, wire it into CI, and read every option and exit code | [Operator Guide](https://github.com/david-engelmann/blindgate/blob/main/docs/GUIDE.md) |
-| Run the inputs and reports behind the first run above | [Examples](https://github.com/david-engelmann/blindgate/tree/main/examples) |
-| Understand parser bounds, engine phases, and containment invariants | [Architecture](https://github.com/david-engelmann/blindgate/blob/main/docs/ARCHITECTURE.md) |
-| Integrate the text, JSON, or `blindgate-evidence/1` formats into other tools | [Wire Formats](https://github.com/david-engelmann/blindgate/blob/main/docs/FORMATS.md) |
+| Try the engine live in browser memory | [Live WASM Playground](https://david-engelmann.github.io/blindgate/playground/) and [Playground Guide](https://github.com/david-engelmann/blindgate/blob/main/docs/PLAYGROUND.md) |
+| Browse the 12-chapter searchable handbook | [Published Handbook](https://david-engelmann.github.io/blindgate/) |
+| Install, wire into CI, or check every CLI option | [Operator Guide](https://github.com/david-engelmann/blindgate/blob/main/docs/GUIDE.md), [CLI Reference](https://github.com/david-engelmann/blindgate/blob/main/docs/CLI.md), and [CI Action Guide](https://github.com/david-engelmann/blindgate/blob/main/docs/CI.md) |
+| Run the synthetic inputs and reports behind the first run | [Examples](https://github.com/david-engelmann/blindgate/tree/main/examples) |
+| Understand parser bounds, `VirtualFs`, and containment invariants | [Architecture](https://github.com/david-engelmann/blindgate/blob/main/docs/ARCHITECTURE.md) and [Benchmarks](https://github.com/david-engelmann/blindgate/blob/main/docs/BENCHMARKS.md) |
+| Integrate the text, JSON, or `blindgate-evidence/1` formats | [Wire Formats](https://github.com/david-engelmann/blindgate/blob/main/docs/FORMATS.md) |
 | Compare `blindgate` against existing linters, coverage, and mutators | [Comparison](https://github.com/david-engelmann/blindgate/blob/main/docs/COMPARISON.md) and [FAQ](https://github.com/david-engelmann/blindgate/blob/main/docs/FAQ.md) |
-| Review threat boundaries, vulnerability reporting, and contribution gates | [Security Policy](https://github.com/david-engelmann/blindgate/blob/main/SECURITY.md) and [Contributing](https://github.com/david-engelmann/blindgate/blob/main/CONTRIBUTING.md) |
+| Review threat boundaries, conduct, and contribution gates | [Security Policy](https://github.com/david-engelmann/blindgate/blob/main/SECURITY.md), [Code of Conduct](https://github.com/david-engelmann/blindgate/blob/main/CODE_OF_CONDUCT.md), and [Contributing](https://github.com/david-engelmann/blindgate/blob/main/CONTRIBUTING.md) |
 
 ## Status
 
