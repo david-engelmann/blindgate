@@ -7,24 +7,24 @@ class Blindgate < Formula
   on_macos do
     on_arm do
       url "https://github.com/david-engelmann/blindgate/releases/download/v0.23.0/blindgate-v0.23.0-aarch64-apple-darwin.tar.gz"
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+      sha256 "bf9317b7d0d7d22f4a75b86b7b2f7315c8843e8cc1f99fdcbe2674a3feec182c"
     end
 
     on_intel do
       url "https://github.com/david-engelmann/blindgate/releases/download/v0.23.0/blindgate-v0.23.0-x86_64-apple-darwin.tar.gz"
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+      sha256 "d1afef981565e87f8bc8e24aac0d984407b7f5fe19f58e62f9ff16247e6d89b1"
     end
   end
 
   on_linux do
     on_arm do
       url "https://github.com/david-engelmann/blindgate/releases/download/v0.23.0/blindgate-v0.23.0-aarch64-unknown-linux-gnu.tar.gz"
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+      sha256 "f2985e078688a3077601b1dab649050f511df5ba5c75fd7441e259a605ec1a32"
     end
 
     on_intel do
       url "https://github.com/david-engelmann/blindgate/releases/download/v0.23.0/blindgate-v0.23.0-x86_64-unknown-linux-gnu.tar.gz"
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+      sha256 "85532da59ec2bf7a7e0ef6bb67091de8b6cc661dcc6436031310735711cc2ea4"
     end
   end
 

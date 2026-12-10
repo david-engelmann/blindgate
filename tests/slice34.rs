@@ -236,6 +236,7 @@ fn test_action_yml_and_install_ps1_and_homebrew_stand_valid() {
     let formula = read_repo_file("packaging/homebrew/blindgate.rb");
     assert!(formula.contains("class Blindgate < Formula"));
     assert!(formula.contains("version \"0.23.0\""));
+    assert!(!formula.contains("0000000000000000"));
     assert!(formula.contains("blindgate --version"));
 }
 
