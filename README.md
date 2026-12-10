@@ -26,6 +26,8 @@
   <a href="https://github.com/david-engelmann/blindgate/actions/workflows/ci.yml"><img src="https://github.com/david-engelmann/blindgate/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://david-engelmann.github.io/blindgate/"><img src="https://img.shields.io/badge/handbook-12%20chapters-0284c7" alt="Published Handbook"></a>
   <a href="https://david-engelmann.github.io/blindgate/playground/"><img src="https://img.shields.io/badge/playground-WASM-38bdf8" alt="WASM Playground"></a>
+  <a href="https://crates.io/crates/blindgate"><img src="https://img.shields.io/crates/v/blindgate.svg" alt="crates.io"></a>
+  <a href="https://docs.rs/blindgate"><img src="https://docs.rs/blindgate/badge.svg" alt="docs.rs"></a>
   <a href="https://github.com/david-engelmann/blindgate/releases/tag/v0.23.0"><img src="https://img.shields.io/badge/release-v0.23.0-0ea5e9" alt="Release v0.23.0"></a>
   <a href="https://github.com/david-engelmann/blindgate/blob/main/Cargo.toml"><img src="https://img.shields.io/badge/MSRV-1.87-informational" alt="MSRV 1.87"></a>
   <a href="https://github.com/david-engelmann/blindgate/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License"></a>
@@ -139,8 +141,8 @@ curl -fsSL https://raw.githubusercontent.com/david-engelmann/blindgate/main/inst
 # Homebrew formula (macOS & Linux)
 brew install --formula packaging/homebrew/blindgate.rb
 
-# From source via Cargo (Rust 1.87+)
-cargo install --git https://github.com/david-engelmann/blindgate --locked
+# From crates.io via Cargo (Rust 1.87+)
+cargo install blindgate --locked
 ```
 
 On Windows PowerShell, use `install.ps1` to verify and install the `x86_64-pc-windows-msvc` `.zip` release and add its bin directory to `PATH`.
