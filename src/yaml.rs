@@ -2438,6 +2438,12 @@ struct FlowSource<'a> {
     line_of: Vec<usize>,
     col_of: Vec<usize>,
     segs: Vec<(usize, String)>,
+    /// The character index each segment's text starts
+    /// at in the stream, recorded so the span's tab
+    /// judgement reads a tabbed line's tab from its
+    /// segment and column instead of searching the
+    /// stream for it from the head on every call.
+    seg_offsets: Vec<usize>,
     /// The character spans the quoted scalars this
     /// reading took up stand in, from each opening quote
     /// to just past its closing quote, recorded so the
@@ -2470,6 +2476,7 @@ impl<'a> FlowSource<'a> {
         let mut chars = Vec::new();
         let mut line_of = Vec::new();
         let mut col_of = Vec::new();
+        let mut seg_offsets = Vec::new();
         for (line_index, (raw, text)) in segs.iter().enumerate() {
             if line_index > 0 {
                 // A line a wide break opened joins with that
@@ -2479,6 +2486,7 @@ impl<'a> FlowSource<'a> {
                 line_of.push(line_index - 1);
                 col_of.push(segs[line_index - 1].1.chars().count());
             }
+            seg_offsets.push(chars.len());
             for (col, ch) in text.chars().enumerate() {
                 chars.push(ch);
                 line_of.push(line_index);
@@ -2490,6 +2498,7 @@ impl<'a> FlowSource<'a> {
             line_of,
             col_of,
             segs,
+            seg_offsets,
             quoted_spans: Vec::new(),
             pos: 0,
             prev: None,
@@ -2664,21 +2673,30 @@ impl<'a> FlowSource<'a> {
     /// column the line's spaces end at, the segment text
     /// carrying the line's indentation as spaces before
     /// its text, and a scalar's span runs from its
-    /// opening quote to just past its closing quote.
+    /// opening quote to just past its closing quote. The
+    /// tab's character index is read from the segment
+    /// offsets build records, and the spans stand in the
+    /// order the reading took them up, disjoint and
+    /// opening in stream order, so the one span that can
+    /// cover the tab is the last that opens at or before
+    /// it.
     fn tab_stands_in_a_quoted_scalar(&self, lines: &[RawLine], raw: usize) -> bool {
-        let Some(seg) = self.segs.iter().position(|(r, _)| *r == raw) else {
+        // The segments stand one for the line the
+        // collection opens on and one for every line
+        // after it, in raw line order, so the line's
+        // segment index is its distance from the first.
+        let Some(seg_index) = raw.checked_sub(self.segs[0].0) else {
             return false;
         };
-        let indent = lines[raw].indent;
-        let Some(at) = self.chars.iter().enumerate().find_map(|(index, ch)| {
-            (*ch == '\t' && self.line_of[index] == seg && self.col_of[index] == indent)
-                .then_some(index)
-        }) else {
+        if self.segs.get(seg_index).map(|(r, _)| *r) != Some(raw) {
             return false;
-        };
-        self.quoted_spans
-            .iter()
-            .any(|(open, close)| *open <= at && at < *close)
+        }
+        let at = self.seg_offsets[seg_index] + lines[raw].indent;
+        if self.chars.get(at) != Some(&'\t') {
+            return false;
+        }
+        let candidate = self.quoted_spans.partition_point(|(open, _)| *open <= at);
+        candidate > 0 && at < self.quoted_spans[candidate - 1].1
     }
 
     fn skip_space(&mut self) {
@@ -2920,7 +2938,14 @@ impl<'a> FlowSource<'a> {
                     continue;
                 }
                 if let Some(start) = quote_at {
-                    if self.chars[start..item_end].contains(&'\n') {
+                    // The flow key guard's test, standing
+                    // here for a pair's key. A wide break
+                    // stands in the stream as its own
+                    // character and never as a newline.
+                    if self.chars[start..item_end]
+                        .iter()
+                        .any(|ch| *ch == '\n' || *ch == '\u{2028}' || *ch == '\u{2029}')
+                    {
                         return Err(
                             "a quoted key runs over more than one line, which the subset does not carry"
                                 .to_string(),
@@ -2960,7 +2985,16 @@ impl<'a> FlowSource<'a> {
             Some('\'') | Some('"') => {
                 let start = self.pos;
                 let key = self.flow_quoted()?;
-                if self.chars[start..self.pos].contains(&'\n') {
+                // A wide break stands in the stream as its
+                // own character and never as a newline, and
+                // the limit the PORT4 amendment states
+                // holds a key split by a wide break under
+                // the same refusal, so the guard tests all
+                // three breaks.
+                if self.chars[start..self.pos]
+                    .iter()
+                    .any(|ch| *ch == '\n' || *ch == '\u{2028}' || *ch == '\u{2029}')
+                {
                     return Err(
                         "a quoted key runs over more than one line, which the subset does not carry"
                             .to_string(),

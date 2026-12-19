@@ -516,6 +516,43 @@
       },
       {
        "t": "text",
+       "v": "abc\u2029def"
+      }
+     ]
+    ]
+   },
+   "input": "key: 'abc\u2029\tdef'\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_paragraph_separator_piece_with_a_tab_in_a_block_reading",
+   "port_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "key"
+      },
+      {
+       "t": "text",
+       "v": "abc\u2029\tdef"
+      }
+     ]
+    ]
+   },
+   "provenance": "PyYAML folds the piece's leading blanks away and the port reads the piece as its own line's text under the wide standing S35-3 states, the tab standing as its spaces stand",
+   "source": "S35-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "key"
+      },
+      {
+       "t": "text",
        "v": "abc de\tf"
       }
      ]
@@ -570,6 +607,70 @@
    "input": "'abc\n\tdef': 1\n",
    "kind": "quoted_tab_continuation",
    "name": "a_block_key_with_a_tabbed_continuation",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 35 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S35-4"
+  },
+  {
+   "input": "{'abc\u2028\tdef': 1}\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_flow_key_split_by_a_wide_break_with_a_tabbed_piece",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 35 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S35-4"
+  },
+  {
+   "input": "{'abc\u2028def': 1}\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_flow_key_split_by_a_wide_break_with_an_untabbed_piece",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 35 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S35-4"
+  },
+  {
+   "input": "{'abc\u2028  def': 1}\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_flow_key_split_by_a_wide_break_with_a_spaced_piece",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 35 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S35-4"
+  },
+  {
+   "input": "{'abc\u2029\tdef': 1}\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_flow_key_split_by_a_paragraph_separator_with_a_tabbed_piece",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 35 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S35-4"
+  },
+  {
+   "input": "{'abc\u2029def': 1}\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_flow_key_split_by_a_paragraph_separator_with_an_untabbed_piece",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 35 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S35-4"
+  },
+  {
+   "input": "{\"abc\u2028\tdef\": 1}\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_double_quoted_flow_key_split_by_a_wide_break_with_a_tabbed_piece",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 35 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S35-4"
+  },
+  {
+   "input": "['abc\u2028\tdef': 1]\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_flow_sequence_pair_key_split_by_a_wide_break_with_a_tabbed_piece",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 35 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S35-4"
+  },
+  {
+   "input": "['abc\u2028def': 1]\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_flow_sequence_pair_key_split_by_a_wide_break_with_an_untabbed_piece",
    "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 35 standings",
    "python_error": "PyYAML refuses the document",
    "source": "S35-4"

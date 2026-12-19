@@ -790,8 +790,8 @@ fn slice35_quoted_tab_continuation_cases_match_the_contract() {
     );
     assert_eq!(
         cases.len(),
-        28,
-        "the slice 35 battery holds its twenty eight cases"
+        37,
+        "the slice 35 battery holds its thirty seven cases"
     );
     for case in &cases {
         let name = case.get("name").unwrap().as_text().to_string();

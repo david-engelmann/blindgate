@@ -17,6 +17,9 @@ fn text(value: &str) -> Value {
 
 const TABBED: &str = "the document is indented with a tab";
 
+const MULTILINE_KEY: &str =
+    "a quoted key runs over more than one line, which the subset does not carry";
+
 fn stand_file(name: &str, text: &str) -> PathBuf {
     let path =
         std::env::temp_dir().join(format!("blindgate-slice35-{}-{name}", std::process::id()));
@@ -114,6 +117,12 @@ fn test_a_tabbed_second_continuation_line_and_a_blank_tabbed_line_fold() {
         Some(&text("abc def ghi")),
         "the tab standing on the second continuation line folds as the first would"
     );
+    // The blank line half of this pin is a control. A
+    // blank line carrying a tab is never judged tabbed,
+    // so a blank tabbed line inside a quoted scalar
+    // already folded at the base head as it folds here,
+    // and the pin discriminates on its tabbed second
+    // continuation line alone.
     let doc = parse_yaml("key: 'abc\n\t\n  def'\n").expect("the document reads");
     assert_eq!(
         doc.get("key"),
@@ -153,6 +162,26 @@ fn test_a_tabbed_line_in_a_flow_span_outside_a_quoted_scalar_still_refuses() {
     assert_eq!(err, TABBED);
     let err = parse_yaml("a: ['abc\n\tdef',\n\t'ghi']\n").expect_err("the document refuses");
     assert_eq!(err, TABBED);
+}
+
+#[test]
+fn test_a_flow_key_split_by_a_wide_break_with_a_tabbed_piece_still_refuses() {
+    for doc in [
+        "{'abc\u{2028}\tdef': 1}\n",
+        "{'abc\u{2029}\tdef': 1}\n",
+        "{'abc\u{2028}def': 1}\n",
+    ] {
+        let err = parse_yaml(doc).expect_err("the document refuses");
+        assert_eq!(err, MULTILINE_KEY, "document {doc:?}");
+    }
+}
+
+#[test]
+fn test_a_flow_sequence_pair_key_split_by_a_wide_break_still_refuses() {
+    for doc in ["['abc\u{2028}\tdef': 1]\n", "['abc\u{2028}def': 1]\n"] {
+        let err = parse_yaml(doc).expect_err("the document refuses");
+        assert_eq!(err, MULTILINE_KEY, "document {doc:?}");
+    }
 }
 
 #[test]
