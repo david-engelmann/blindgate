@@ -2,6 +2,10 @@
 
 All notable changes to blindgate are recorded in this file.
 
+## 0.24.0 on 2026-12-19
+
+- Complete slice 35, reading a tabbed continuation line of a quoted scalar folded at both doors, with the flow key guards extended to quoted keys split by a wide line break and the span judgement made linear in the stream.
+
 ## 0.23.0 on 2026-12-09
 
 - Complete slice 34, adding `TraceFs`, `OsFs`, and `VirtualFs` in-memory scoping alongside `parse_trace_with_fs`, `parse_strace_log_with_fs`, `parse_workflow_jobs_str`, and `parse_config_str`, enabling dependency-free `wasm32-unknown-unknown` builds.
