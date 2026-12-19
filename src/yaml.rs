@@ -14,9 +14,10 @@
 //! read under their slices, and multiple documents
 //! refuse, and tabs in indentation refuse outside a
 //! block scalar's content, which reads them under
-//! slice 31. Nesting is bounded at four
-//! thousand and the
-//! reading runs on a spawned thread with a 256 MiB stack.
+//! slice 31, and a quoted scalar's continuation,
+//! which reads them under slice 35. Nesting is
+//! bounded at four thousand and the reading runs
+//! on a spawned thread with a 256 MiB stack.
 //! PyYAML's error texts are not reproduced, so a refusal
 //! here names the failure class in the port's own words.
 
@@ -2225,13 +2226,11 @@ impl Parser {
                     break;
                 };
                 let next = &self.lines[current_raw + 1];
-                // A tabbed piece taken into the scalar
-                // refuses in the standing words under
-                // S31-6, as the scan refused it before
-                // this slice.
-                if next.tabbed {
-                    return Err("the document is indented with a tab".to_string());
-                }
+                // A tabbed piece rejoins as every piece
+                // rejoins under S35-3, its tab standing
+                // in the line's text as its spaces stand,
+                // the wide break being data in the
+                // standing wide reading.
                 current.push(ch);
                 for _ in 0..next.indent {
                     current.push(' ');
@@ -2260,12 +2259,11 @@ impl Parser {
                     if probe >= self.lines.len() {
                         return Err("a quoted scalar is not closed".to_string());
                     }
-                    // A tabbed continuation line refuses in
-                    // the standing words under S31-6, as the
-                    // scan refused it before this slice.
-                    if self.lines[probe].tabbed {
-                        return Err("the document is indented with a tab".to_string());
-                    }
+                    // A tabbed continuation line is taken
+                    // into the scalar under S35-2, its tab
+                    // folding with the segment's leading
+                    // blanks as an untabbed line's blanks
+                    // fold.
                     // The break run between this segment and
                     // the next stands from this logical
                     // line's last content piece to the next
@@ -2440,6 +2438,13 @@ struct FlowSource<'a> {
     line_of: Vec<usize>,
     col_of: Vec<usize>,
     segs: Vec<(usize, String)>,
+    /// The character spans the quoted scalars this
+    /// reading took up stand in, from each opening quote
+    /// to just past its closing quote, recorded so the
+    /// span's tab judgement can tell a tab standing in a
+    /// quoted scalar's own continuation from a tab
+    /// standing elsewhere in the span, under S35-3.
+    quoted_spans: Vec<(usize, usize)>,
     pos: usize,
     prev: Option<char>,
     anchors: &'a mut AnchorTable,
@@ -2485,6 +2490,7 @@ impl<'a> FlowSource<'a> {
             line_of,
             col_of,
             segs,
+            quoted_spans: Vec::new(),
             pos: 0,
             prev: None,
             anchors,
@@ -2649,6 +2655,30 @@ impl<'a> FlowSource<'a> {
         } else {
             (raw, String::new())
         }
+    }
+
+    /// Whether the leading tab of the raw line stands
+    /// inside a quoted scalar this reading took up, the
+    /// tab standing in the scalar's own folding
+    /// whitespace under S35-3. The tab stands at the
+    /// column the line's spaces end at, the segment text
+    /// carrying the line's indentation as spaces before
+    /// its text, and a scalar's span runs from its
+    /// opening quote to just past its closing quote.
+    fn tab_stands_in_a_quoted_scalar(&self, lines: &[RawLine], raw: usize) -> bool {
+        let Some(seg) = self.segs.iter().position(|(r, _)| *r == raw) else {
+            return false;
+        };
+        let indent = lines[raw].indent;
+        let Some(at) = self.chars.iter().enumerate().find_map(|(index, ch)| {
+            (*ch == '\t' && self.line_of[index] == seg && self.col_of[index] == indent)
+                .then_some(index)
+        }) else {
+            return false;
+        };
+        self.quoted_spans
+            .iter()
+            .any(|(open, close)| *open <= at && at < *close)
     }
 
     fn skip_space(&mut self) {
@@ -3190,6 +3220,7 @@ impl<'a> FlowSource<'a> {
 
     /// Read a quoted scalar in flow context.
     fn flow_quoted(&mut self) -> Result<String, String> {
+        let opened = self.pos;
         let quote = self.bump().expect("a quote stands here");
         let mut segments: Vec<(String, String)> = Vec::new();
         let mut join_before = String::new();
@@ -3251,6 +3282,7 @@ impl<'a> FlowSource<'a> {
             };
             if closed {
                 segments.push((join_before, segment));
+                self.quoted_spans.push((opened, self.pos));
                 return Ok(fold_quoted_segments(&segments));
             }
             segments.push((join_before, segment));
@@ -3361,12 +3393,16 @@ impl Parser {
         let (end_raw, remainder) = source.remainder();
         // A tabbed line standing in the flow reading's
         // span refuses in the standing words under
-        // S31-5, as the scan refused it before this
-        // slice. Lines past the closing line stand
+        // S31-5, as the scan refused it before slice 35,
+        // except where the line's tab stands in a quoted
+        // scalar's own continuation inside the span,
+        // which S35-3 reads as the scalar's folding
+        // whitespace. Lines past the closing line stand
         // outside the span and keep their own readings.
         if end_raw > first.raw {
-            for line in &self.lines[first.raw + 1..=end_raw] {
-                if line.tabbed {
+            for raw in first.raw + 1..=end_raw {
+                if self.lines[raw].tabbed && !source.tab_stands_in_a_quoted_scalar(&self.lines, raw)
+                {
                     return Err("the document is indented with a tab".to_string());
                 }
             }

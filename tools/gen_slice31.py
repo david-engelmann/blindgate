@@ -64,8 +64,12 @@ CASES = [
      "a: one\n  \ttwo\n", "python_error"),
     ("a_tabbed_line_in_a_flow_collections_span", "S31-5",
      "a: [1,\n  \t2]\n", "python_error"),
+    # Slice 35 retires the quoted half of S31-6, so this
+    # case stands as a reading from that slice on, its
+    # mark changed from port_refuses with the retirement
+    # as the named mechanical consequence S35-6 records.
     ("a_tabbed_quoted_scalar_continuation", "S31-6",
-     "a: \"one\n  \ttwo\"\n", "port_refuses"),
+     "a: \"one\n  \ttwo\"\n", None),
     ("a_tab_past_a_content_lines_first_non_space_character", "S31-5",
      "run: |\n  echo a\tb\n", None),
     ("a_tabbed_first_content_line_short_of_a_wider_blank_line", "S31-3",
