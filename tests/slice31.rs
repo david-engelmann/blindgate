@@ -120,11 +120,12 @@ fn test_a_tab_past_a_content_lines_first_non_space_character_still_reads() {
 
 #[test]
 fn test_a_tabbed_continuation_line_outside_a_block_scalar_still_refuses() {
-    for doc in [
-        "a: \"one\n  \ttwo\"\n",
-        "a: one\n  \ttwo\n",
-        "a: [1,\n  \t2]\n",
-    ] {
+    // The quoted document this pin first carried leaves
+    // it under slice 35, which retires the quoted half
+    // of S31-6 and reads that document under S35-2. The
+    // plain and flow documents stand, and both refuse
+    // as they refused.
+    for doc in ["a: one\n  \ttwo\n", "a: [1,\n  \t2]\n"] {
         let err = parse_yaml(doc).expect_err("the document refuses");
         assert_eq!(err, TABBED, "document {doc:?}");
     }

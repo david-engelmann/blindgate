@@ -1,0 +1,680 @@
+{
+ "cases": [
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "key"
+      },
+      {
+       "t": "text",
+       "v": "abc def"
+      }
+     ]
+    ]
+   },
+   "input": "key: 'abc\n\tdef'\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_single_quoted_mapping_value_with_a_tabbed_continuation",
+   "source": "S35-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "key"
+      },
+      {
+       "t": "text",
+       "v": "abc def"
+      }
+     ]
+    ]
+   },
+   "input": "key: \"abc\n\tdef\"\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_double_quoted_mapping_value_with_a_tabbed_continuation",
+   "source": "S35-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "key"
+      },
+      {
+       "t": "text",
+       "v": "abc def"
+      }
+     ]
+    ]
+   },
+   "input": "key: 'abc\n  \tdef'\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_tab_behind_spaces_in_a_continuation_line",
+   "source": "S35-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "key"
+      },
+      {
+       "t": "text",
+       "v": "abc def"
+      }
+     ]
+    ]
+   },
+   "input": "key: 'abc\n\t\tdef'\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_double_tab_in_a_continuation_line",
+   "source": "S35-2"
+  },
+  {
+   "expected_value": {
+    "t": "list",
+    "v": [
+     {
+      "t": "text",
+      "v": "abc def"
+     },
+     {
+      "t": "int",
+      "v": "2"
+     }
+    ]
+   },
+   "input": "- 'abc\n\tdef'\n- 2\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_quoted_sequence_entry_with_a_tabbed_continuation",
+   "source": "S35-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "outer"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "key"
+         },
+         {
+          "t": "text",
+          "v": "abc def"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "outer:\n  key: 'abc\n\tdef'\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_quoted_nested_mapping_value_with_a_tabbed_continuation",
+   "source": "S35-2"
+  },
+  {
+   "expected_value": {
+    "t": "text",
+    "v": "abc def"
+   },
+   "input": "'abc\n\tdef'\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_quoted_scalar_at_the_root_with_a_tabbed_continuation",
+   "source": "S35-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "key"
+      },
+      {
+       "t": "text",
+       "v": "abc def ghi"
+      }
+     ]
+    ]
+   },
+   "input": "key: 'abc\n  def\n\tghi'\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_tabbed_second_continuation_line",
+   "source": "S35-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "key"
+      },
+      {
+       "t": "text",
+       "v": "abc\ndef"
+      }
+     ]
+    ]
+   },
+   "input": "key: 'abc\n\t\n  def'\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_blank_tabbed_line_inside_a_quoted_scalar",
+   "source": "S35-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "key"
+      },
+      {
+       "t": "text",
+       "v": "abc def\n ghi"
+      }
+     ]
+    ]
+   },
+   "input": "key: \"abc\n\tdef\\n ghi\"\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_double_quoted_escape_on_a_tabbed_continuation_line",
+   "source": "S35-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "key"
+      },
+      {
+       "t": "text",
+       "v": "abc de'f"
+      }
+     ]
+    ]
+   },
+   "input": "key: 'abc\n\tde''f'\n",
+   "kind": "quoted_tab_continuation",
+   "name": "an_escaped_quote_on_a_tabbed_continuation_line",
+   "source": "S35-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "abc def"
+      },
+      {
+       "t": "int",
+       "v": "1"
+      }
+     ]
+    ]
+   },
+   "input": "? 'abc\n\tdef'\n: 1\n",
+   "kind": "quoted_tab_continuation",
+   "name": "an_explicit_key_with_a_tabbed_continuation",
+   "source": "S35-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "key"
+      },
+      {
+       "t": "text",
+       "v": "abc def"
+      }
+     ]
+    ]
+   },
+   "input": "key: 'abc\n  def'\n",
+   "kind": "quoted_tab_continuation",
+   "name": "an_untabbed_quoted_continuation",
+   "source": "S35-6"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "abc def"
+      }
+     ]
+    ]
+   },
+   "input": "{k: 'abc\n\tdef'}\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_flow_mapping_value_with_a_tabbed_continuation",
+   "source": "S35-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "a"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "text",
+         "v": "abc def"
+        },
+        {
+         "t": "int",
+         "v": "2"
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "a: ['abc\n\tdef', 2]\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_flow_sequence_entry_with_a_tabbed_continuation",
+   "source": "S35-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "a"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "k"
+         },
+         {
+          "t": "list",
+          "v": [
+           {
+            "t": "text",
+            "v": "abc def"
+           }
+          ]
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "a: {k: ['abc\n\tdef']}\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_quoted_scalar_in_a_nested_flow_collection_with_a_tabbed_continuation",
+   "source": "S35-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "a"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "text",
+         "v": "abc def"
+        },
+        {
+         "t": "text",
+         "v": "ghi jkl"
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "a: ['abc\n\tdef', 'ghi\n\tjkl']\n",
+   "kind": "quoted_tab_continuation",
+   "name": "two_quoted_scalars_in_one_flow_sequence_with_tabbed_continuations",
+   "source": "S35-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "abc\u2028def"
+      }
+     ]
+    ]
+   },
+   "input": "{k: 'abc\u2028\tdef'}\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_wide_break_piece_with_a_tab_in_a_flow_collection",
+   "source": "S35-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "abc\ndef"
+      }
+     ]
+    ]
+   },
+   "input": "{k: 'abc\n\t\n  def'}\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_blank_tabbed_line_inside_a_flow_quoted_scalar",
+   "source": "S35-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "key"
+      },
+      {
+       "t": "text",
+       "v": "abc\u2028def"
+      }
+     ]
+    ]
+   },
+   "input": "key: 'abc\u2028\tdef'\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_wide_break_piece_with_a_tab_in_a_block_reading",
+   "port_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "key"
+      },
+      {
+       "t": "text",
+       "v": "abc\u2028\tdef"
+      }
+     ]
+    ]
+   },
+   "provenance": "PyYAML folds the piece's leading blanks away and the port reads the piece as its own line's text under the wide standing S35-3 states, the tab standing as its spaces stand",
+   "source": "S35-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "key"
+      },
+      {
+       "t": "text",
+       "v": "abc\u2028def"
+      }
+     ]
+    ]
+   },
+   "input": "key: 'abc\u2028  \tdef'\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_wide_break_piece_with_spaces_and_a_tab_in_a_block_reading",
+   "port_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "key"
+      },
+      {
+       "t": "text",
+       "v": "abc\u2028  \tdef"
+      }
+     ]
+    ]
+   },
+   "provenance": "PyYAML folds the piece's leading blanks away and the port reads the piece as its own line's text under the wide standing S35-3 states, the tab standing as its spaces stand",
+   "source": "S35-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "key"
+      },
+      {
+       "t": "text",
+       "v": "abc\u2029def"
+      }
+     ]
+    ]
+   },
+   "input": "key: 'abc\u2029\tdef'\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_paragraph_separator_piece_with_a_tab_in_a_block_reading",
+   "port_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "key"
+      },
+      {
+       "t": "text",
+       "v": "abc\u2029\tdef"
+      }
+     ]
+    ]
+   },
+   "provenance": "PyYAML folds the piece's leading blanks away and the port reads the piece as its own line's text under the wide standing S35-3 states, the tab standing as its spaces stand",
+   "source": "S35-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "key"
+      },
+      {
+       "t": "text",
+       "v": "abc de\tf"
+      }
+     ]
+    ]
+   },
+   "input": "key: 'abc\n\tde\tf'\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_tab_inside_a_continuation_lines_text",
+   "source": "S35-4"
+  },
+  {
+   "input": "key: abc\n\tdef\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_tabbed_continuation_line_of_a_plain_scalar",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 35 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S35-4"
+  },
+  {
+   "input": "a: [1,\n\t2]\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_tabbed_line_standing_before_a_flow_entry",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 35 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S35-4"
+  },
+  {
+   "input": "a: ['abc\n\tdef',\n\t'ghi']\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_tabbed_line_an_entry_stands_on_after_a_quoted_scalar",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 35 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S35-4"
+  },
+  {
+   "input": "a: [1, 2\n\t]\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_tabbed_line_before_a_flow_closing_bracket",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 35 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S35-4"
+  },
+  {
+   "input": "{'abc\n\tdef': 1}\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_flow_key_with_a_tabbed_continuation",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 35 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S35-4"
+  },
+  {
+   "input": "'abc\n\tdef': 1\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_block_key_with_a_tabbed_continuation",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 35 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S35-4"
+  },
+  {
+   "input": "{'abc\u2028\tdef': 1}\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_flow_key_split_by_a_wide_break_with_a_tabbed_piece",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 35 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S35-4"
+  },
+  {
+   "input": "{'abc\u2028def': 1}\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_flow_key_split_by_a_wide_break_with_an_untabbed_piece",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 35 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S35-4"
+  },
+  {
+   "input": "{'abc\u2028  def': 1}\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_flow_key_split_by_a_wide_break_with_a_spaced_piece",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 35 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S35-4"
+  },
+  {
+   "input": "{'abc\u2029\tdef': 1}\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_flow_key_split_by_a_paragraph_separator_with_a_tabbed_piece",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 35 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S35-4"
+  },
+  {
+   "input": "{'abc\u2029def': 1}\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_flow_key_split_by_a_paragraph_separator_with_an_untabbed_piece",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 35 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S35-4"
+  },
+  {
+   "input": "{\"abc\u2028\tdef\": 1}\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_double_quoted_flow_key_split_by_a_wide_break_with_a_tabbed_piece",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 35 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S35-4"
+  },
+  {
+   "input": "['abc\u2028\tdef': 1]\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_flow_sequence_pair_key_split_by_a_wide_break_with_a_tabbed_piece",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 35 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S35-4"
+  },
+  {
+   "input": "['abc\u2028def': 1]\n",
+   "kind": "quoted_tab_continuation",
+   "name": "a_flow_sequence_pair_key_split_by_a_wide_break_with_an_untabbed_piece",
+   "provenance": "PyYAML refuses the document and the port refuses it in its own words under the slice 35 standings",
+   "python_error": "PyYAML refuses the document",
+   "source": "S35-4"
+  }
+ ],
+ "generated_by": "tools/gen_slice35.py in this repo, run against PyYAML 6.0.1; regenerate by running it again, never by editing recordings by hand"
+}
