@@ -781,6 +781,14 @@
    "port_refuses": true,
    "provenance": "PyYAML reads the pair with the list standing as its key; the port refuses it as a collection standing as a key refuses everywhere in the subset, the model's keys standing as scalars under PORT4-1, the one shape of this slice, in its two spellings, that the arbiter reads and the port refuses under S37-4",
    "source": "S37-4"
+  },
+  {
+   "input": "a: !!omap [{{x: 1}: 2}]\n",
+   "kind": "tagged_pair_sequence",
+   "name": "a_pair_whose_key_is_a_mapping",
+   "port_refuses": true,
+   "provenance": "PyYAML reads the pair with the mapping standing as its key; the port refuses it as a collection standing as a key refuses everywhere in the subset, the model's keys standing as scalars under PORT4-1, the boundary shape of S37-4 in its braced mapping spelling, standing beside the same shape in its list spellings, that the arbiter reads and the port refuses",
+   "source": "S37-4"
   }
  ],
  "generated_by": "tools/gen_slice37.py against PyYAML 6.0.1, every case but the one named a shared standing"

@@ -4,17 +4,18 @@
 Run from the repository root: python3 tools/gen_slice37.py
 
 The slice 37 battery is recorded against PyYAML 6.0.1. Every case but
-two is a shared standing, and that provenance stands stated here once
-rather than case by case. An omap or pairs value composes in the
+three is a shared standing, and that provenance stands stated here
+once rather than case by case. An omap or pairs value composes in the
 arbiter to a list of pairs in document order, and the port reads it as
 the list of one pair mappings the standing model carries, each pair
 standing in its own mapping in the list. A reading case records the
 value PyYAML reads, in the port's recorded encoding, the generator
 rendering the arbiter's pair as the one pair mapping it composes to in
 the port. A refusal case records python_error where PyYAML refuses the
-document. The two cases whose refusal is the port's alone, the pairs
-whose key is a collection under S37-4 in the braced spelling and in
-the explicit flow spelling, stand in the battery as refusals of the
+document. The three cases whose refusal is the port's alone, the
+pairs whose key is a collection under S37-4, the list key in the
+braced spelling and in the explicit flow spelling and the mapping
+key in the braced spelling, stand in the battery as refusals of the
 port alone with their provenance line on each case saying so. The
 generator refuses to write the battery when a case parts from the
 standing its name states.
@@ -61,6 +62,7 @@ CASES = [
     ("a_merge_key_with_a_scalar_value_in_flow", "S37-4", "a: !!omap [{<<: 1}]\n", True),
     ("a_merge_key_with_a_scalar_value_in_block", "S37-4", "a: !!omap\n  - <<: 1\n", True),
     ("a_collection_key_on_an_explicit_flow_pair", "S37-4", "a: !!omap [? [1]: 2]\n", "port_refuses"),
+    ("a_pair_whose_key_is_a_mapping", "S37-4", "a: !!omap [{{x: 1}: 2}]\n", "port_refuses"),
 ]
 
 PORT_ALONE_PROVENANCE = (
@@ -70,6 +72,18 @@ PORT_ALONE_PROVENANCE = (
     "the one shape of this slice, in its two spellings, that the "
     "arbiter reads and the port refuses under S37-4"
 )
+
+PORT_ALONE_PROVENANCE_BY_NAME = {
+    "a_pair_whose_key_is_a_mapping": (
+        "PyYAML reads the pair with the mapping standing as its key; "
+        "the port refuses it as a collection standing as a key "
+        "refuses everywhere in the subset, the model's keys standing "
+        "as scalars under PORT4-1, the boundary shape of S37-4 in its "
+        "braced mapping spelling, standing beside the same shape in "
+        "its list spellings, that the arbiter reads and the port "
+        "refuses"
+    ),
+}
 
 
 def encode(value):
@@ -122,7 +136,9 @@ def main() -> int:
                 print(f"case {name} parts from its stated standing", file=sys.stderr)
                 return 1
             case["port_refuses"] = True
-            case["provenance"] = PORT_ALONE_PROVENANCE
+            case["provenance"] = PORT_ALONE_PROVENANCE_BY_NAME.get(
+                name, PORT_ALONE_PROVENANCE
+            )
         elif python_error != standing:
             print(f"case {name} parts from its stated standing", file=sys.stderr)
             return 1

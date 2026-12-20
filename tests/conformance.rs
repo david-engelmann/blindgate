@@ -889,8 +889,8 @@ fn slice37_tagged_pair_sequence_cases_match_the_contract() {
     );
     assert_eq!(
         cases.len(),
-        31,
-        "the slice 37 battery holds its thirty one cases"
+        32,
+        "the slice 37 battery holds its thirty two cases"
     );
     for case in &cases {
         let name = case.get("name").unwrap().as_text().to_string();
