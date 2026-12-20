@@ -2,6 +2,10 @@
 
 All notable changes to blindgate are recorded in this file.
 
+## 0.25.0 on 2026-12-19
+
+- Complete slice 36, retiring the scan's exemption for a tabbed line carrying no content so the line refuses in the standing words wherever no scalar reading consumes it as its own, with the tabbed piece standing after a quoted scalar's closing quote and the contentless tabbed line continuing a plain scalar in a flow collection refused in the standing words by the repair the reviews charged.
+
 ## 0.24.0 on 2026-12-19
 
 - Complete slice 35, reading a tabbed continuation line of a quoted scalar folded at both doors, with the flow key guards extended to quoted keys split by a wide line break and the span judgement made linear in the stream.
