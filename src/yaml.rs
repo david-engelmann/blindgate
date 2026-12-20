@@ -15,7 +15,9 @@
 //! refuse, and tabs in indentation refuse outside a
 //! block scalar's content, which reads them under
 //! slice 31, and a quoted scalar's continuation,
-//! which reads them under slice 35. Nesting is
+//! which reads them under slice 35, and a tabbed
+//! line carrying no content refuses at the
+//! structural level under slice 36. Nesting is
 //! bounded at four thousand and the reading runs
 //! on a spawned thread with a 256 MiB stack.
 //! PyYAML's error texts are not reproduced, so a refusal
@@ -50,11 +52,12 @@ struct RawLine {
     /// The standing tab reading's judgement of the line,
     /// recorded where the line is cut, under S31-1. A
     /// line stands tabbed where a tab stands in its
-    /// leading whitespace and the line holds more than
-    /// blanks and does not open a comment. The judgement
-    /// fires where a reading takes the line up, never in
-    /// the scan, so a block scalar's content lines stand
-    /// judged by the block reading instead.
+    /// leading whitespace, a line carrying no content
+    /// standing tabbed on the same marking from slice
+    /// 36. The judgement fires where a reading takes
+    /// the line up, never in the scan, so a block
+    /// scalar's content lines stand judged by the block
+    /// reading instead.
     tabbed: bool,
     /// The wide break that opened this line, when a line
     /// separator or paragraph separator split it from the
@@ -768,10 +771,6 @@ impl Parser {
                     _ => break,
                 }
             }
-            let content = &line[indent..];
-            let content = content.strip_prefix('\t').unwrap_or(content);
-            let tabbed =
-                tabbed && !content.trim().is_empty() && !content.trim_start().starts_with('#');
             lines.push(RawLine {
                 indent,
                 text: line[indent..].to_string(),
@@ -798,6 +797,18 @@ impl Parser {
         while index < self.lines.len() {
             let line = &self.lines[index];
             if is_ignorable(line) {
+                // A contentless tabbed line the skip
+                // crosses refuses in the standing words
+                // from slice 36, its ground standing as
+                // the tab itself. A block scalar's
+                // content lines are taken raw by the
+                // block reading and never reach this
+                // judgement, and a quoted scalar's own
+                // blank lines are consumed by its
+                // reading and never reach it either.
+                if line.tabbed {
+                    return Err("the document is indented with a tab".to_string());
+                }
                 index += 1;
                 continue;
             }
@@ -2162,6 +2173,14 @@ impl Parser {
             let mut breaks = 1usize;
             let mut probe = index;
             while probe < self.lines.len() && self.lines[probe].text.trim().is_empty() {
+                // A tabbed blank line standing in the
+                // scalar's blank run refuses in the
+                // standing words under S36-3, a plain
+                // scalar holding no blank line extent
+                // of its own.
+                if self.lines[probe].tabbed {
+                    return Err("the document is indented with a tab".to_string());
+                }
                 breaks += 1;
                 probe += 1;
             }

@@ -1,0 +1,554 @@
+{
+ "cases": [
+  {
+   "input": "a: 1\n\t\nb: 2\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_between_two_mapping_entries",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: 1\n  \t\nb: 2\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_behind_spaces_between_two_mapping_entries",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: 1\n\t  \nb: 2\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_with_spaces_after_the_tab_between_two_mapping_entries",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: 1\n\t# note\nb: 2\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_comment_line_between_two_mapping_entries",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "\t\na: 1\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_at_the_document_head",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "\t# note\na: 1\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_comment_line_at_the_document_head",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: 1\n\t\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_at_the_document_tail",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a:\n\t\n  b: 1\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_between_a_key_and_its_nested_block",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "- 1\n\t\n- 2\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_inside_a_block_sequence",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: 1\n    \t\nb: 2\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_standing_deeper_than_the_entries_around_it",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "\t\n",
+   "kind": "contentless_tab",
+   "name": "a_document_carrying_only_a_tabbed_blank_line",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "- key:\n    a: 1\n\t\n    b: 2\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_inside_a_nested_mapping_under_a_sequence_entry",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: |\n  x\n\t\nb: 2\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_after_a_literal_block",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: |\n  x\n\t# note\nb: 2\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_comment_line_after_a_literal_block",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: >\n  x\n\t\nb: 2\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_after_a_folded_block",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "- |\n  x\n\t\n- 2\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_after_a_block_standing_as_a_sequence_entry",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: |\n  x\n\t\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_at_the_document_tail_after_a_block",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: |\n  one\n  \ttwo\n\t\nb: 2\n",
+   "kind": "contentless_tab",
+   "name": "a_contentless_tabbed_line_after_a_block_whose_content_carries_a_tab",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-3"
+  },
+  {
+   "input": "a: abc\n\t\n  def\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_in_a_plain_scalars_blank_run",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-3"
+  },
+  {
+   "input": "a: abc\n  \t\n  def\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_behind_spaces_in_a_plain_scalars_blank_run",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-3"
+  },
+  {
+   "input": "a: abc\n  def\n\t\nb: 2\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_after_a_plain_scalars_last_continuation_line",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: abc\n\t# note\nb: 2\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_comment_line_after_a_plain_scalar",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: {x: 1,\n\t\ny: 2}\n",
+   "kind": "contentless_tab",
+   "name": "a_blank_tabbed_line_in_a_flow_mapping",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: {x: 1,\n\t# note\ny: 2}\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_comment_line_in_a_flow_mapping",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: [1,\n\t\n2]\n",
+   "kind": "contentless_tab",
+   "name": "a_blank_tabbed_line_in_a_flow_sequence",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: [1, 2]\n\t\nb: 2\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_on_the_line_after_a_flow_collection_closes",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "\t\n---\na: 1\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_before_the_start_marker",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "\t# note\n---\na: 1\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_comment_line_before_the_start_marker",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "---\n\t\na: 1\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_between_the_start_marker_and_the_content",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: 1\n...\n\t\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_after_the_end_marker",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: 1\n...\n\t# note\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_comment_line_after_the_end_marker",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "%YAML 1.2\n\t\n---\na: 1\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_between_a_directive_and_its_start_marker",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "'abc'\n\t\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_after_a_root_quoted_scalar",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: 1\r\n\t\r\nb: 2\r\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_in_a_crlf_document",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: 1\u2028\t\nb: 2\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_piece_after_a_wide_line_separator_at_the_structural_level",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: |\n  x\n\t\n  y\n",
+   "kind": "contentless_tab",
+   "name": "a_tab_only_line_inside_a_literal_blocks_span",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-3"
+  },
+  {
+   "input": "a: |\n    x\n  \t\n    y\n",
+   "kind": "contentless_tab",
+   "name": "a_spaces_and_tab_line_falling_short_of_the_block_indentation",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-3"
+  },
+  {
+   "input": "a: |\n\t\n  x\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_before_a_blocks_first_content_line",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-3"
+  },
+  {
+   "input": "a: |2\n\t\n  x\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_before_a_blocks_first_content_line_under_an_indicator",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-3"
+  },
+  {
+   "input": "a: abc\n\t# note\n  def\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_comment_line_between_a_plain_scalars_continuation_lines",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-3"
+  },
+  {
+   "input": "a: 1\n\tb: 2\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_content_line_at_the_structural_level",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "a"
+      },
+      {
+       "t": "text",
+       "v": "echo hi\n\techo bye\n"
+      }
+     ]
+    ]
+   },
+   "input": "a: |\n  echo hi\n  \techo bye\n",
+   "kind": "contentless_tab",
+   "name": "a_spaces_and_tab_line_composing_as_block_content",
+   "source": "S36-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "a"
+      },
+      {
+       "t": "text",
+       "v": "x\n\t# not a comment\n"
+      }
+     ]
+    ]
+   },
+   "input": "a: |\n  x\n  \t# not a comment\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_comment_shaped_line_inside_a_blocks_extent",
+   "source": "S36-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "a"
+      },
+      {
+       "t": "text",
+       "v": "x\n\t\n"
+      }
+     ]
+    ]
+   },
+   "input": "a: |\n  x\n  \t\n",
+   "kind": "contentless_tab",
+   "name": "a_spaces_and_tab_line_after_the_content_whose_spaces_reach_the_block_indentation",
+   "source": "S36-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "a"
+      },
+      {
+       "t": "text",
+       "v": "\t\nx\n"
+      }
+     ]
+    ]
+   },
+   "input": "a: |\n  \t\n  x\n",
+   "kind": "contentless_tab",
+   "name": "a_spaces_and_tab_line_before_the_first_content_line_whose_spaces_reach",
+   "source": "S36-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "a"
+      },
+      {
+       "t": "text",
+       "v": "x\n  \t y\nz\n"
+      }
+     ]
+    ]
+   },
+   "input": "a: |\n  x\n    \t y\n  z\n",
+   "kind": "contentless_tab",
+   "name": "a_spaces_and_tab_line_among_the_content_whose_spaces_exceed_the_block_indentation",
+   "source": "S36-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "a"
+      },
+      {
+       "t": "text",
+       "v": "abc\ndef"
+      }
+     ]
+    ]
+   },
+   "input": "a: 'abc\n\t\n  def'\n",
+   "kind": "contentless_tab",
+   "name": "a_blank_tabbed_line_inside_a_single_quoted_scalar",
+   "source": "S36-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "a"
+      },
+      {
+       "t": "text",
+       "v": "abc\ndef"
+      }
+     ]
+    ]
+   },
+   "input": "a: \"abc\n\t\n  def\"\n",
+   "kind": "contentless_tab",
+   "name": "a_blank_tabbed_line_inside_a_double_quoted_scalar",
+   "source": "S36-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "a"
+      },
+      {
+       "t": "text",
+       "v": "abc\ndef"
+      }
+     ]
+    ]
+   },
+   "input": "a: 'abc\n  \t\n  def'\n",
+   "kind": "contentless_tab",
+   "name": "a_blank_tabbed_line_behind_spaces_inside_a_quoted_scalar",
+   "source": "S36-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "a"
+      },
+      {
+       "t": "text",
+       "v": "abc # x def"
+      }
+     ]
+    ]
+   },
+   "input": "a: 'abc\n\t# x\n  def'\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_comment_shaped_line_inside_a_quoted_scalar",
+   "source": "S36-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "abc\ndef"
+      }
+     ]
+    ]
+   },
+   "input": "{k: 'abc\n\t\n  def'}\n",
+   "kind": "contentless_tab",
+   "name": "a_blank_tabbed_line_inside_a_quoted_scalar_standing_open_in_a_flow_collection",
+   "source": "S36-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "a"
+      },
+      {
+       "t": "text",
+       "v": "abc\u2028\ndef"
+      }
+     ]
+    ]
+   },
+   "input": "a: 'abc\u2028\t\n  def'\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_line_after_a_wide_break_inside_a_quoted_scalar",
+   "source": "S36-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "a"
+      },
+      {
+       "t": "int",
+       "v": "1"
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "int",
+       "v": "2"
+      }
+     ]
+    ]
+   },
+   "input": "a: 1\n\nb: 2\n",
+   "kind": "contentless_tab",
+   "name": "an_untabbed_blank_line_between_two_mapping_entries",
+   "source": "S36-6"
+  }
+ ],
+ "generated_by": "tools/gen_slice36.py against PyYAML 6.0.1, every case a shared standing"
+}
