@@ -75,6 +75,18 @@ CASES = [
     ("a_spaces_and_tab_line_before_the_first_content_line_refuses", "S38-5", "k: |\n   \t\n  x\n", True),
     ("a_no_break_space_line_excluded_under_a_key_refuses", "S38-2", "k: |\n      \n  \u00a0\nj: 1\n", True),
     ("a_no_break_space_line_excluded_at_the_root_refuses", "S38-2", "|\n      \n  \u00a0\n", True),
+    ("a_no_break_space_line_at_column_zero_refuses", "S38-2", "k: |\n      \n\u00a0\nj: 1\n", True),
+    ("a_no_break_space_line_at_column_zero_at_the_root_refuses", "S38-2", "|\n      \n\u00a0\n", True),
+    ("a_no_break_space_line_at_column_zero_in_a_sequence_refuses", "S38-2", "- |\n      \n\u00a0\n- b\n", True),
+    ("a_no_break_space_line_at_the_headers_indentation_refuses", "S38-2", "a:\n  k: |\n        \n  \u00a0\nj: 1\n", True),
+    ("a_no_break_space_line_at_the_headers_indentation_with_a_sibling_refuses", "S38-2", "a:\n  k: |\n        \n  \u00a0\n  j: 1\n", True),
+    ("a_no_break_space_comment_line_excluded_under_a_key_refuses", "S38-2", "k: |\n      \n  \u00a0# c\nj: 1\n", True),
+    ("a_no_break_space_comment_line_excluded_in_a_sequence_refuses", "S38-2", "- |\n      \n  \u00a0# c\n- b\n", True),
+    ("a_no_break_space_standing_before_a_spaced_hash_refuses", "S38-2", "k: |\n      \n  \u00a0 # c\nj: 1\n", True),
+    ("an_em_space_comment_line_excluded_under_a_key_refuses", "S38-2", "k: |\n      \n  \u2003# c\nj: 1\n", True),
+    ("a_no_break_space_comment_line_at_column_zero_refuses", "S38-2", "k: |\n      \n\u00a0# c\nj: 1\n", True),
+    ("a_plain_comment_line_excluded_by_the_determination_reads", "S38-6", "k: |\n      \n  # c\nj: 1\n", False),
+    ("a_no_break_space_comment_line_standing_as_content_reads", "S38-2", "k: |\n  \u00a0# c\n", False),
 ]
 
 

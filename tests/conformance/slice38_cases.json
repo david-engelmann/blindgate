@@ -647,6 +647,128 @@
    "name": "a_no_break_space_line_excluded_at_the_root_refuses",
    "python_error": "PyYAML refuses the document",
    "source": "S38-2"
+  },
+  {
+   "input": "k: |\n      \n\u00a0\nj: 1\n",
+   "kind": "block_indent_determination",
+   "name": "a_no_break_space_line_at_column_zero_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "|\n      \n\u00a0\n",
+   "kind": "block_indent_determination",
+   "name": "a_no_break_space_line_at_column_zero_at_the_root_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "- |\n      \n\u00a0\n- b\n",
+   "kind": "block_indent_determination",
+   "name": "a_no_break_space_line_at_column_zero_in_a_sequence_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "a:\n  k: |\n        \n  \u00a0\nj: 1\n",
+   "kind": "block_indent_determination",
+   "name": "a_no_break_space_line_at_the_headers_indentation_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "a:\n  k: |\n        \n  \u00a0\n  j: 1\n",
+   "kind": "block_indent_determination",
+   "name": "a_no_break_space_line_at_the_headers_indentation_with_a_sibling_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "k: |\n      \n  \u00a0# c\nj: 1\n",
+   "kind": "block_indent_determination",
+   "name": "a_no_break_space_comment_line_excluded_under_a_key_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "- |\n      \n  \u00a0# c\n- b\n",
+   "kind": "block_indent_determination",
+   "name": "a_no_break_space_comment_line_excluded_in_a_sequence_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "k: |\n      \n  \u00a0 # c\nj: 1\n",
+   "kind": "block_indent_determination",
+   "name": "a_no_break_space_standing_before_a_spaced_hash_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "k: |\n      \n  \u2003# c\nj: 1\n",
+   "kind": "block_indent_determination",
+   "name": "an_em_space_comment_line_excluded_under_a_key_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "k: |\n      \n\u00a0# c\nj: 1\n",
+   "kind": "block_indent_determination",
+   "name": "a_no_break_space_comment_line_at_column_zero_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": ""
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "j"
+      },
+      {
+       "t": "int",
+       "v": "1"
+      }
+     ]
+    ]
+   },
+   "input": "k: |\n      \n  # c\nj: 1\n",
+   "kind": "block_indent_determination",
+   "name": "a_plain_comment_line_excluded_by_the_determination_reads",
+   "source": "S38-6"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\u00a0# c\n"
+      }
+     ]
+    ]
+   },
+   "input": "k: |\n  \u00a0# c\n",
+   "kind": "block_indent_determination",
+   "name": "a_no_break_space_comment_line_standing_as_content_reads",
+   "source": "S38-2"
   }
  ],
  "generated_by": "tools/gen_slice38.py against PyYAML 6.0.1, every case a shared standing"

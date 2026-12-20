@@ -389,3 +389,87 @@ fn test_blank_lines_standing_before_structure_read_as_they_read() {
     assert_eq!(code_j, 0);
     assert_eq!(out_j, expected_json);
 }
+
+#[test]
+fn test_a_line_the_skip_would_pass_over_in_silence_refuses_at_or_behind_the_header() {
+    // Amendment the second. A first content line
+    // of the silence class standing at or behind
+    // the header line's indentation ends the
+    // scalar before the exclusion arm is reached,
+    // and where it falls short of the widest blank
+    // line standing before it the structural skip
+    // would cross it in silence, so it refuses at
+    // the determination in the deeper line words.
+    // On the head before this amendment each form
+    // reads with the scalar empty and the line
+    // vanished entire.
+    for doc in [
+        "k: |\n      \n\u{a0}\nj: 1\n",
+        "|\n      \n\u{a0}\n",
+        "- |\n      \n\u{a0}\n- b\n",
+        "a:\n  k: |\n        \n  \u{a0}\nj: 1\n",
+        "a:\n  k: |\n        \n  \u{a0}\n  j: 1\n",
+    ] {
+        let err = parse_yaml(doc).unwrap_err();
+        assert_eq!(err, DEEPER, "the class refuses in the deeper words");
+    }
+}
+
+#[test]
+fn test_a_line_the_skip_would_pass_over_in_silence_refuses_behind_a_hash() {
+    // Amendment the second. The skip sets a line
+    // aside not only where its text trims to
+    // nothing but also where its trimmed text
+    // opens with a hash, and a first content line
+    // whose hash stands behind whitespace beyond
+    // the space is content in the arbiter's
+    // reading, the hash opening no comment there,
+    // so where the determination leaves such a
+    // line within the shape of S38-2 it refuses at
+    // the determination in the deeper line words,
+    // in the exclusion interval and at column zero
+    // alike. On the head before this amendment
+    // each form reads with the scalar empty.
+    for doc in [
+        "k: |\n      \n  \u{a0}# c\nj: 1\n",
+        "- |\n      \n  \u{a0}# c\n- b\n",
+        "k: |\n      \n  \u{a0} # c\nj: 1\n",
+        "k: |\n      \n  \u{2003}# c\nj: 1\n",
+        "k: |\n      \n\u{a0}# c\nj: 1\n",
+    ] {
+        let err = parse_yaml(doc).unwrap_err();
+        assert_eq!(err, DEEPER, "the class refuses in the deeper words");
+    }
+}
+
+#[test]
+fn test_a_plain_comment_line_reads_and_a_line_of_the_class_standing_as_content_reads() {
+    // Guard. A comment line spelled in plain
+    // characters is the skip's own ground in both
+    // readers, and one the determination excludes
+    // reads with the scalar empty and the next
+    // entry standing, in the exclusion interval
+    // and at column zero alike, and one carrying
+    // the class's character after its hash reads
+    // the same way, the character standing inside
+    // the comment's own text. A line of the class
+    // standing where no blank line exceeds it is
+    // not excluded and composes as content, its
+    // hash standing in the value. Each document
+    // reads at the head before this amendment.
+    let doc = parse_yaml("k: |\n      \n  # c\nj: 1\n").expect("the document reads");
+    assert_eq!(doc.get("k"), Some(&text("")), "the scalar stands empty");
+    assert_eq!(doc.get("j"), Some(&int("1")), "the next entry stands");
+    let doc = parse_yaml("k: |\n      \n# c\nj: 1\n").expect("the document reads");
+    assert_eq!(doc.get("k"), Some(&text("")), "the scalar stands empty");
+    assert_eq!(doc.get("j"), Some(&int("1")), "the next entry stands");
+    let doc = parse_yaml("k: |\n      \n  # c\u{a0}\nj: 1\n").expect("the document reads");
+    assert_eq!(doc.get("k"), Some(&text("")), "the scalar stands empty");
+    assert_eq!(doc.get("j"), Some(&int("1")), "the next entry stands");
+    let doc = parse_yaml("k: |\n  \u{a0}# c\n").expect("the document reads");
+    assert_eq!(
+        doc.get("k"),
+        Some(&text("\u{a0}# c\n")),
+        "the class line composes as content where nothing falls short"
+    );
+}
