@@ -4,7 +4,7 @@ All notable changes to blindgate are recorded in this file.
 
 ## 0.27.0 on 2026-12-20
 
-- Complete slice 38, raising the block scalar determination where the header carries no digit to the greater of the first content line's indentation and the widest blank line standing before it, so a first content line falling short of that count is not the scalar's content and falls to the enclosing structure's refusal, with the first line falls short family stated as ground and the silence class the reviews widened refused at the determination itself under amendment the second.
+- Complete slice 38, raising the block scalar determination where the header carries no digit to the greater of the first content line's indentation and the widest blank line standing before it, so a first content line falling short of that count is not the scalar's content and falls to the enclosing structure, refusing as that structure refuses a line standing deeper than itself, with the first line falls short family stated as ground and the silence class the reviews widened refused at the determination itself under amendment the second.
 
 ## 0.26.0 on 2026-12-20
 
