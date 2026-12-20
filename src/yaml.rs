@@ -117,10 +117,23 @@ fn before_comment(text: &str) -> &str {
 /// they registered. A name standing with no value yet is
 /// an anchor whose value is still composing, and an alias
 /// that reaches it stands in the recursive spelling S20-3
-/// states as this port's limit.
+/// states as this port's limit. A completed anchor carries
+/// the written standing of S39-2 beside its value, the
+/// flattened written count of its composition, standing as
+/// nothing where the count could not be read, written once
+/// at completion and never revised.
+/// One anchor's holding in the table, its composed
+/// value and the written standing recorded beside it
+/// under S39-2, the standing standing as nothing where
+/// the count could not be read.
+struct AnchorValue {
+    value: Value,
+    standing: Option<usize>,
+}
+
 #[derive(Default)]
 struct AnchorTable {
-    entries: Vec<(String, Option<Value>)>,
+    entries: Vec<(String, Option<AnchorValue>)>,
 }
 
 impl AnchorTable {
@@ -132,10 +145,13 @@ impl AnchorTable {
         Ok(())
     }
 
-    fn complete(&mut self, name: &str, value: &Value) {
+    fn complete(&mut self, name: &str, value: &Value, standing: Option<usize>) {
         for (held, slot) in self.entries.iter_mut() {
             if held == name {
-                *slot = Some(value.clone());
+                *slot = Some(AnchorValue {
+                    value: value.clone(),
+                    standing,
+                });
                 return;
             }
         }
@@ -145,7 +161,7 @@ impl AnchorTable {
         for (held, slot) in &self.entries {
             if held == name {
                 return match slot {
-                    Some(value) => Ok(value.clone()),
+                    Some(held) => Ok(held.value.clone()),
                     None => Err(
                         "an alias names the anchor that holds it, which the subset does not carry"
                             .to_string(),
@@ -154,6 +170,24 @@ impl AnchorTable {
             }
         }
         Err("an alias names no anchor in the document".to_string())
+    }
+
+    /// The written standing recorded against a name, under
+    /// S39-2. A name whose value still composes, a name the
+    /// table does not hold, and a standing that could not
+    /// be counted all read as nothing, and the aliased pair
+    /// judgement refuses on nothing as it refuses on any
+    /// standing other than one.
+    fn standing(&self, name: &str) -> Option<usize> {
+        for (held, slot) in &self.entries {
+            if held == name {
+                return match slot {
+                    Some(held) => held.standing,
+                    None => None,
+                };
+            }
+        }
+        None
     }
 }
 
@@ -683,6 +717,52 @@ fn pair_judgement(judge_pair: bool, written_entries: usize) -> Result<(), String
     Ok(())
 }
 
+/// The aliased pair judgement of S39-3, standing at the
+/// two alias arms. An element of a judged sequence
+/// arriving by alias stands as a pair only where the
+/// standing recorded against its anchor is exactly one.
+/// Any other standing refuses as a tag stands on a value
+/// of another kind, a standing standing unknown and a
+/// standing standing unrecorded alike, and the judgement
+/// never falls back to the composed mapping alone.
+fn aliased_pair_judgement(judge_pair: bool, standing: Option<usize>) -> Result<(), String> {
+    if judge_pair && standing != Some(1) {
+        return Err(
+            "a tag stands on a value of another kind, which the subset does not carry".to_string(),
+        );
+    }
+    Ok(())
+}
+
+/// Add one contribution to a running count, under S39-4.
+/// A count that stands unknown anywhere in the sum leaves
+/// the sum unknown, so a standing that could not be
+/// counted propagates as S39-2 states and is never
+/// replaced by a composed count. A sum that stands past
+/// the machine's number stands unknown on the same rule,
+/// the addition checked, so an uncountable standing
+/// refuses under judgement in place of wrapping to a
+/// wrong number or failing the reading on its own
+/// thread, under amendment the first to slice 39.
+fn count_add(total: Option<usize>, part: Option<usize>) -> Option<usize> {
+    match (total, part) {
+        (Some(total), Some(part)) => total.checked_add(part),
+        _ => None,
+    }
+}
+
+/// The contribution one composed element makes to the
+/// sum of the sequence reading that holds it, under
+/// S39-4. A collection contributes the count its own
+/// composition left standing, and a scalar contributes
+/// nothing.
+fn element_contribution(item: &Value, stash: Option<usize>) -> Option<usize> {
+    match item {
+        Value::Map(_) | Value::List(_) => stash,
+        _ => Some(0),
+    }
+}
+
 /// The text a routing judgement reads. A line or a
 /// value led by an anchor spelling is judged by the text
 /// the anchor stands before, because the anchor is never
@@ -769,6 +849,15 @@ struct Parser {
     /// entries as written.
     pair_judge: bool,
     element_judge: bool,
+    /// The written standing of S39-2, the flattened
+    /// written count of the collection that composed
+    /// last, standing as nothing where the count could
+    /// not be read. Every collection composition leaves
+    /// its count standing here as its last act, the
+    /// anchor table records it beside the value at
+    /// completion, and the two alias arms set it from
+    /// the table as they resolve.
+    count_stash: Option<usize>,
     handles: TagHandles,
     version_directive_stood: bool,
 }
@@ -841,6 +930,7 @@ impl Parser {
             pending_tag: None,
             pair_judge: false,
             element_judge: false,
+            count_stash: None,
             handles: TagHandles::default(),
             version_directive_stood: false,
         })
@@ -1119,7 +1209,7 @@ impl Parser {
                     };
                     self.pair_judge = saved_judge;
                     if let Some(name) = anchor {
-                        self.anchors.complete(name, &value);
+                        self.anchors.complete(name, &value, self.count_stash);
                     }
                     return Ok(value);
                 }
@@ -1166,6 +1256,13 @@ impl Parser {
         let judge_pair = self.element_judge;
         self.element_judge = false;
         let mut written_entries = 0usize;
+        // The flattened written count of S39-4, counted
+        // beside the written entries. A merge key adds
+        // the contribution its value left standing in
+        // the stash at the moment the value composed,
+        // read here before the merge groups are taken
+        // from it, and an ordinary entry adds one.
+        let mut count: Option<usize> = Some(0);
         let mut entries: Vec<(Value, Value)> = Vec::new();
         let mut merge_groups: Vec<Vec<(Value, Value)>> = Vec::new();
         while let Some(cur) = self.peek()? {
@@ -1200,8 +1297,10 @@ impl Parser {
                     );
                 }
                 if merge_key {
+                    count = count_add(count, self.count_stash);
                     merge_groups.extend(merge_groups_of(value)?);
                 } else {
+                    count = count_add(count, Some(1));
                     yaml_map_insert(&mut entries, key, value);
                 }
                 continue;
@@ -1236,8 +1335,10 @@ impl Parser {
                 );
             }
             if split.merge_key {
+                count = count_add(count, self.count_stash);
                 merge_groups.extend(merge_groups_of(value)?);
             } else {
+                count = count_add(count, Some(1));
                 yaml_map_insert(&mut entries, split.key, value);
             }
         }
@@ -1246,6 +1347,7 @@ impl Parser {
         } else {
             assemble_mapping(merge_groups, entries)
         };
+        self.count_stash = count;
         pair_judgement(judge_pair, written_entries)?;
         Ok(value)
     }
@@ -1388,6 +1490,11 @@ impl Parser {
         self.pair_judge = false;
         self.element_judge = false;
         let mut items = Vec::new();
+        // The merge sum of S39-4, accumulated over the
+        // elements as they compose, each element
+        // contributing the count its own composition
+        // left standing.
+        let mut sum: Option<usize> = Some(0);
         while let Some(cur) = self.peek()? {
             if cur.indent < indent {
                 break;
@@ -1418,6 +1525,7 @@ impl Parser {
                     _ => Value::Null,
                 };
                 self.element_judge = false;
+                sum = count_add(sum, element_contribution(&item, self.count_stash));
                 items.push(item);
                 continue;
             }
@@ -1442,7 +1550,8 @@ impl Parser {
                             _ => Value::Null,
                         };
                         self.element_judge = false;
-                        self.anchors.complete(name, &item);
+                        self.anchors.complete(name, &item, self.count_stash);
+                        sum = count_add(sum, element_contribution(&item, self.count_stash));
                         items.push(item);
                         continue;
                     }
@@ -1467,8 +1576,10 @@ impl Parser {
                 self.parse_value_from(rest_pend, indent, indent, depth)?
             };
             self.element_judge = false;
+            sum = count_add(sum, element_contribution(&item, self.count_stash));
             items.push(item);
         }
+        self.count_stash = sum;
         Ok(Value::List(items))
     }
 }
@@ -1764,7 +1875,7 @@ impl Parser {
                 }
                 if let Some(name) = anchor {
                     self.anchors.begin(name)?;
-                    self.anchors.complete(name, &found.key);
+                    self.anchors.complete(name, &found.key, None);
                 }
             }
             return Ok(split);
@@ -2002,7 +2113,7 @@ impl Parser {
                 };
                 self.pair_judge = saved_judge;
                 if let Some(name) = anchor {
-                    self.anchors.complete(name, &value);
+                    self.anchors.complete(name, &value, self.count_stash);
                 }
                 Ok(value)
             }
@@ -2016,7 +2127,19 @@ impl Parser {
                         "a tag stands on an alias, which the subset does not carry".to_string()
                     );
                 }
-                self.anchors.resolve(name)
+                let value = self.anchors.resolve(name)?;
+                // The alias arm of S39-3. The resolved
+                // value carries its anchor's recorded
+                // standing into whatever consumes it
+                // next, and where a judged sequence's
+                // element judgement stands and the value
+                // is a mapping, the standing is consulted
+                // here, at exactly one or not at all.
+                self.count_stash = self.anchors.standing(name);
+                if let Value::Map(_) = value {
+                    aliased_pair_judgement(self.element_judge, self.count_stash)?;
+                }
+                Ok(value)
             }
             Some(b'|') | Some(b'>') => {
                 let value = self.parse_block_scalar(&lead, parent_indent, block_indent)?;
@@ -2716,6 +2839,19 @@ struct FlowSource<'a> {
     /// names stand.
     pair_judge: bool,
     element_judge: bool,
+    /// The written standing of S39-2, standing as the
+    /// block Parser's field of the same name stands.
+    count_stash: Option<usize>,
+    /// The standing of an element that stood as an alias
+    /// to a mapping, recorded by the flow alias arm where
+    /// a judged sequence's element judgement stands, so
+    /// the sequence reading can judge the element once
+    /// its pair decision has stood, under amendment the
+    /// first to slice 39. The record stands empty where
+    /// the element just read did not stand as such an
+    /// alias, and its inner standing stands empty where
+    /// the anchor's count could not be counted.
+    deferred_alias: Option<Option<usize>>,
     handles: TagHandles,
 }
 
@@ -2767,6 +2903,8 @@ impl<'a> FlowSource<'a> {
             pending_tag: None,
             pair_judge: false,
             element_judge: false,
+            count_stash: None,
+            deferred_alias: None,
             handles,
         }
     }
@@ -3045,7 +3183,7 @@ impl<'a> FlowSource<'a> {
                         };
                         if let Some(name) = &anchor {
                             self.anchors.begin(name)?;
-                            self.anchors.complete(name, &value);
+                            self.anchors.complete(name, &value, None);
                         }
                         Ok(value)
                     }
@@ -3068,7 +3206,7 @@ impl<'a> FlowSource<'a> {
                             None => value,
                         };
                         if let Some(name) = &anchor {
-                            self.anchors.complete(name, &value);
+                            self.anchors.complete(name, &value, self.count_stash);
                         }
                         Ok(value)
                     }
@@ -3088,7 +3226,7 @@ impl<'a> FlowSource<'a> {
                             None => value,
                         };
                         if let Some(name) = &anchor {
-                            self.anchors.complete(name, &value);
+                            self.anchors.complete(name, &value, None);
                         }
                         Ok(value)
                     }
@@ -3101,7 +3239,32 @@ impl<'a> FlowSource<'a> {
                         "a tag stands on an alias, which the subset does not carry".to_string()
                     );
                 }
-                self.anchors.resolve(&name)
+                let value = self.anchors.resolve(&name)?;
+                // The alias arm of S39-3, standing as the
+                // block reading's alias arm stands in its
+                // stash, and parting from it in its
+                // consultation. The resolved value carries
+                // its anchor's recorded standing into
+                // whatever consumes it next. Where a judged
+                // sequence's element judgement stands on a
+                // mapping, the standing does not stand
+                // consulted here, because the sequence
+                // reading has not yet decided whether the
+                // element stands as an element or as a
+                // pair's key, and no standing is consulted
+                // for an alias standing as a pair's key
+                // under S39-6. The standing stands recorded
+                // in the deferred record instead, for the
+                // sequence reading to consult once the
+                // element stands as an element, under
+                // amendment the first to slice 39.
+                self.count_stash = self.anchors.standing(&name);
+                if let Value::Map(_) = value {
+                    if self.element_judge {
+                        self.deferred_alias = Some(self.count_stash);
+                    }
+                }
+                Ok(value)
             }
             Some('|') | Some('>') => {
                 Err("a block scalar stands in flow, which the subset does not carry".to_string())
@@ -3145,9 +3308,14 @@ impl<'a> FlowSource<'a> {
         self.element_judge = false;
         self.bump();
         let mut items = Vec::new();
+        // The merge sum of S39-4, accumulated over the
+        // elements as they compose, as the block sequence
+        // reading accumulates it.
+        let mut sum: Option<usize> = Some(0);
         self.skip_space();
         if self.peek() == Some(']') {
             self.bump();
+            self.count_stash = sum;
             return Ok(Value::List(items));
         }
         loop {
@@ -3184,16 +3352,25 @@ impl<'a> FlowSource<'a> {
             } else {
                 None
             };
+            self.deferred_alias = None;
             if judge_pairs {
                 self.element_judge = true;
             }
             let mut item = self.node(depth + 1)?;
             self.element_judge = false;
+            // The deferred record the element's own reading
+            // left standing, taken now, before the pair
+            // value's reading can write over it, and judged
+            // below once the pair decision has stood, under
+            // amendment the first to slice 39.
+            let deferred_alias = self.deferred_alias.take();
+            let mut contribution = element_contribution(&item, self.count_stash);
             let item_end = self.pos;
             self.skip_space();
-            if (self.peek() == Some(':') && !matches!(item, Value::List(_) | Value::Map(_)))
-                || explicit
-            {
+            let stands_as_a_pair = (self.peek() == Some(':')
+                && !matches!(item, Value::List(_) | Value::Map(_)))
+                || explicit;
+            if stands_as_a_pair {
                 // A single pair mapping standing in a sequence.
                 let value = if self.peek() == Some(':') {
                     self.bump();
@@ -3215,7 +3392,14 @@ impl<'a> FlowSource<'a> {
                     if judge_pairs {
                         return Err("a tag stands on a value of another kind, which the subset does not carry".to_string());
                     }
+                    // The assembled element contributes
+                    // the count its merge value left
+                    // standing as it composed, read here
+                    // before the merge groups are taken
+                    // from it, under S39-4.
+                    let merge_contribution = self.count_stash;
                     let assembled = assemble_mapping(merge_groups_of(value)?, Vec::new());
+                    sum = count_add(sum, merge_contribution);
                     items.push(assembled);
                     self.skip_space();
                     match self.peek() {
@@ -3224,11 +3408,13 @@ impl<'a> FlowSource<'a> {
                             self.skip_space();
                             if self.peek() == Some(']') {
                                 self.bump();
+                                self.count_stash = sum;
                                 return Ok(Value::List(items));
                             }
                         }
                         Some(']') => {
                             self.bump();
+                            self.count_stash = sum;
                             return Ok(Value::List(items));
                         }
                         _ => return Err("a flow entry is not followed by a comma".to_string()),
@@ -3266,7 +3452,28 @@ impl<'a> FlowSource<'a> {
                 let mut pair = Vec::new();
                 yaml_map_insert(&mut pair, item, value);
                 item = Value::Map(pair);
+                // A pair built by this reading itself
+                // contributes exactly one, whatever its
+                // value composed, under S39-4.
+                contribution = Some(1);
             }
+            if !stands_as_a_pair {
+                // The deferred judgement of amendment the
+                // first to slice 39. The element stood as
+                // an element and not as a pair's key, so
+                // the standing the alias arm recorded
+                // stands consulted now, where the entry
+                // closes as an element stands. An entry
+                // that does not close as one keeps the
+                // comma wording ahead of the judgement,
+                // as the base head's reading ordered them.
+                if let Some(standing) = deferred_alias {
+                    if matches!(self.peek(), Some(',') | Some(']')) {
+                        aliased_pair_judgement(judge_pairs, standing)?;
+                    }
+                }
+            }
+            sum = count_add(sum, contribution);
             items.push(item);
             self.skip_space();
             match self.peek() {
@@ -3275,11 +3482,13 @@ impl<'a> FlowSource<'a> {
                     self.skip_space();
                     if self.peek() == Some(']') {
                         self.bump();
+                        self.count_stash = sum;
                         return Ok(Value::List(items));
                     }
                 }
                 Some(']') => {
                     self.bump();
+                    self.count_stash = sum;
                     return Ok(Value::List(items));
                 }
                 _ => return Err("a flow entry is not followed by a comma".to_string()),
@@ -3360,7 +3569,7 @@ impl<'a> FlowSource<'a> {
                 }
                 if let Some(name) = &anchor {
                     self.anchors.begin(name)?;
-                    self.anchors.complete(name, &key);
+                    self.anchors.complete(name, &key, None);
                 }
                 Ok((key, plain))
             }
@@ -3405,12 +3614,17 @@ impl<'a> FlowSource<'a> {
         let judge_pair = self.element_judge;
         self.element_judge = false;
         let mut written_entries = 0usize;
+        // The flattened written count of S39-4, counted
+        // beside the written entries as the block mapping
+        // reading counts it.
+        let mut count: Option<usize> = Some(0);
         self.bump();
         let mut entries: Vec<(Value, Value)> = Vec::new();
         let mut merge_groups: Vec<Vec<(Value, Value)>> = Vec::new();
         self.skip_space();
         if self.peek() == Some('}') {
             self.bump();
+            self.count_stash = count;
             pair_judgement(judge_pair, written_entries)?;
             return Ok(Value::Map(entries));
         }
@@ -3469,8 +3683,10 @@ impl<'a> FlowSource<'a> {
                             .to_string(),
                     );
                 }
+                count = count_add(count, self.count_stash);
                 merge_groups.extend(merge_groups_of(value)?);
             } else {
+                count = count_add(count, Some(1));
                 yaml_map_insert(&mut entries, key, value);
             }
             self.skip_space();
@@ -3480,12 +3696,14 @@ impl<'a> FlowSource<'a> {
                     self.skip_space();
                     if self.peek() == Some('}') {
                         self.bump();
+                        self.count_stash = count;
                         pair_judgement(judge_pair, written_entries)?;
                         return Ok(assemble_mapping(merge_groups, entries));
                     }
                 }
                 Some('}') => {
                     self.bump();
+                    self.count_stash = count;
                     pair_judgement(judge_pair, written_entries)?;
                     return Ok(assemble_mapping(merge_groups, entries));
                 }
@@ -3783,7 +4001,13 @@ impl Parser {
         );
         source.pair_judge = self.pair_judge;
         source.element_judge = self.element_judge;
+        source.count_stash = self.count_stash;
         let value = source.node(depth)?;
+        // The stash copies back out with the value, so a
+        // flow collection standing as a block mapping's
+        // merge value leaves its count standing for the
+        // block reading to consume, under S39-2.
+        self.count_stash = source.count_stash;
         let (end_raw, remainder) = source.remainder();
         // A tabbed line standing in the flow reading's
         // span refuses in the standing words under

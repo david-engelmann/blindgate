@@ -1,0 +1,641 @@
+{
+ "cases": [
+  {
+   "input": "m: &m {x: 1, x: 2}\nb: !!omap [*m]\n",
+   "kind": "aliased_pair",
+   "name": "an_aliased_pair_with_a_flow_anchor_carrying_a_repeated_key",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-3"
+  },
+  {
+   "input": "m: &m {x: 1, x: 2}\nb: !!pairs [*m]\n",
+   "kind": "aliased_pair",
+   "name": "an_aliased_pair_under_pairs_with_a_flow_anchor_carrying_a_repeated_key",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-3"
+  },
+  {
+   "input": "m: &m\n  x: 1\n  x: 2\nb: !!omap\n  - *m\n",
+   "kind": "aliased_pair",
+   "name": "an_aliased_pair_with_a_block_anchor_carrying_a_repeated_key",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-3"
+  },
+  {
+   "input": "m: &m\n  x: 1\n  x: 2\nb: !!pairs\n  - *m\n",
+   "kind": "aliased_pair",
+   "name": "an_aliased_pair_under_pairs_with_a_block_anchor",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-3"
+  },
+  {
+   "input": "m: &m {x: 1, x: 2, x: 3}\nb: !!omap [*m]\n",
+   "kind": "aliased_pair",
+   "name": "an_anchor_whose_key_stands_written_three_times",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-3"
+  },
+  {
+   "input": "m: &m {x: 1, x: 2}\nb: !!omap [{a: 1}, *m]\n",
+   "kind": "aliased_pair",
+   "name": "an_aliased_pair_standing_after_a_spelled_element",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-3"
+  },
+  {
+   "input": "m: &m {x: 1, x: 2}\nb: !!omap [*m, *m]\n",
+   "kind": "aliased_pair",
+   "name": "two_aliases_to_one_anchor_carrying_a_repeated_key",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-3"
+  },
+  {
+   "input": "g: &g {p: 1}\nm: &m {x: 1, x: 2}\nb: !!omap [*g, *m]\n",
+   "kind": "aliased_pair",
+   "name": "a_good_alias_standing_before_a_bad_alias",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-3"
+  },
+  {
+   "input": "m: &m {x: 1, x: 2}\nb: !!omap [{a: !!omap [*m]}]\n",
+   "kind": "aliased_pair",
+   "name": "an_aliased_pair_nested_one_level_down",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-3"
+  },
+  {
+   "input": "m: &m {x: 1, x: 2}\nb: !!omap [{a: !!omap [{c: !!omap [*m]}]}]\n",
+   "kind": "aliased_pair",
+   "name": "an_aliased_pair_nested_two_levels_down",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-3"
+  },
+  {
+   "input": "m: &m {<<: {p: 1, p: 2}}\nb: !!omap [*m]\n",
+   "kind": "aliased_pair",
+   "name": "an_anchor_whose_spelled_merge_value_writes_a_key_twice",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-4"
+  },
+  {
+   "input": "a1: &a1 {p: 1, p: 2}\nm: &m {<<: *a1}\nb: !!omap [*m]\n",
+   "kind": "aliased_pair",
+   "name": "an_anchor_whose_merge_value_arrives_by_alias_carrying_two_entries",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-4"
+  },
+  {
+   "input": "a1: &a1 {p: 1, p: 2}\nm: &m {<<: [*a1]}\nb: !!omap [*m]\n",
+   "kind": "aliased_pair",
+   "name": "a_merge_sequence_whose_element_arrives_by_alias",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-4"
+  },
+  {
+   "input": "m: &m {<<: [{<<: {p: 1, p: 2}}]}\nb: !!omap [*m]\n",
+   "kind": "aliased_pair",
+   "name": "a_merge_sequence_whose_element_carries_a_merge",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-4"
+  },
+  {
+   "input": "m: &m {<<: [{<<: [{<<: {p: 1, p: 2}}]}]}\nb: !!omap [*m]\n",
+   "kind": "aliased_pair",
+   "name": "a_merge_count_recursing_through_three_levels",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-4"
+  },
+  {
+   "input": "a1: &a1 {p: 1}\na2: &a2 {p: 2}\nm: &m {<<: [*a1, *a2]}\nb: !!omap [*m]\n",
+   "kind": "aliased_pair",
+   "name": "an_anchor_gathering_one_key_from_two_aliased_sources",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-4"
+  },
+  {
+   "input": "m: &m {<<: [{p: 1}, {p: 2}]}\nb: !!omap [*m]\n",
+   "kind": "aliased_pair",
+   "name": "an_anchor_gathering_one_key_from_two_spelled_sources",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-4"
+  },
+  {
+   "input": "a1: &a1 {p: 1, p: 2}\na2: &a2 {<<: *a1}\nm: &m {<<: *a2}\nb: !!omap [*m]\n",
+   "kind": "aliased_pair",
+   "name": "a_merge_reached_through_a_chain_of_two_aliases",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-4"
+  },
+  {
+   "input": "a1: &a1 {p: 1, p: 2}\nm: &m {<<: [*a1, {q: 1}]}\nb: !!omap [*m]\n",
+   "kind": "aliased_pair",
+   "name": "a_merge_sequence_mixing_an_aliased_source_with_a_spelled_one",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-4"
+  },
+  {
+   "input": "s: &s [{p: 1}, {p: 2}]\nm: &m {<<: *s}\nb: !!omap [*m]\n",
+   "kind": "aliased_pair",
+   "name": "a_merge_value_arriving_by_alias_to_an_anchored_sequence",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-4"
+  },
+  {
+   "input": "s: &s\n  - {x: 1, x: 2}\nm: &m {<<: *s}\nb: !!omap [*m]\n",
+   "kind": "aliased_pair",
+   "name": "a_merge_value_arriving_by_alias_to_an_anchored_block_sequence",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-4"
+  },
+  {
+   "input": "m: &m {true: 1, 1: 2}\nb: !!omap [*m]\n",
+   "kind": "aliased_pair",
+   "name": "an_anchor_in_the_numeric_key_family",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-4"
+  },
+  {
+   "input": "m: &m\n  ? x\n  : 1\n  ? x\n  : 2\nb: !!omap [*m]\n",
+   "kind": "aliased_pair",
+   "name": "an_anchor_written_in_explicit_key_spelling",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-4"
+  },
+  {
+   "input": "list:\n  - &m\n    x: 1\n    x: 2\nb: !!omap [*m]\n",
+   "kind": "aliased_pair",
+   "name": "an_anchor_completed_standing_alone_on_a_dash_line",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-2"
+  },
+  {
+   "input": "m: &m\n  <<: {p: 1, p: 2}\nb: !!omap [*m]\n",
+   "kind": "aliased_pair",
+   "name": "a_flow_merge_value_spelled_inside_a_block_anchor",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-2"
+  },
+  {
+   "input": "list:\n  - &m {x: 1, x: 2}\nb: !!omap [*m]\n",
+   "kind": "aliased_pair",
+   "name": "an_anchor_completed_inside_a_flow_mapping_on_a_block_sequence",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-2"
+  },
+  {
+   "input": "outer:\n  m: &m {<<: {p: 1, p: 2}}\nb: !!omap [*m]\n",
+   "kind": "aliased_pair",
+   "name": "a_flow_anchor_with_a_flow_merge_value_standing_nested",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "m"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "x"
+           },
+           {
+            "t": "int",
+            "v": "1"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "m: &m {x: 1}\nb: !!omap [*m]\n",
+   "kind": "aliased_pair",
+   "name": "an_aliased_pair_whose_anchor_carries_one_entry_reads",
+   "source": "S39-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "m"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "x"
+           },
+           {
+            "t": "int",
+            "v": "1"
+           }
+          ]
+         ]
+        },
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "a"
+           },
+           {
+            "t": "int",
+            "v": "2"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "m: &m\n  x: 1\nb: !!omap\n  - *m\n  - a: 2\n",
+   "kind": "aliased_pair",
+   "name": "an_aliased_pair_with_a_block_anchor_carrying_one_entry_reads",
+   "source": "S39-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "a1"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "p"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "m"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "p"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "p"
+           },
+           {
+            "t": "int",
+            "v": "1"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "a1: &a1 {p: 1}\nm: &m {<<: *a1}\nb: !!omap [*m]\n",
+   "kind": "aliased_pair",
+   "name": "a_lone_merge_in_the_anchor_reads_as_an_aliased_pair",
+   "source": "S39-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "x"
+           },
+           {
+            "t": "int",
+            "v": "1"
+           }
+          ]
+         ]
+        },
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "x"
+           },
+           {
+            "t": "int",
+            "v": "1"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "b: !!omap [&m {x: 1}, *m]\n",
+   "kind": "aliased_pair",
+   "name": "an_anchored_pair_aliased_inside_its_own_sequence_reads",
+   "source": "S39-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "inner"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "p"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "m"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "a"
+         },
+         {
+          "t": "map",
+          "v": [
+           [
+            {
+             "t": "text",
+             "v": "p"
+            },
+            {
+             "t": "int",
+             "v": "2"
+            }
+           ]
+          ]
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "a"
+           },
+           {
+            "t": "map",
+            "v": [
+             [
+              {
+               "t": "text",
+               "v": "p"
+              },
+              {
+               "t": "int",
+               "v": "2"
+              }
+             ]
+            ]
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "inner: &i {p: 1, p: 2}\nm: &m {a: *i}\nb: !!omap [*m]\n",
+   "kind": "aliased_pair",
+   "name": "a_collapse_inside_an_aliased_pairs_value_reads",
+   "source": "S39-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "m"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "x"
+           },
+           {
+            "t": "int",
+            "v": "1"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "c"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "x"
+           },
+           {
+            "t": "int",
+            "v": "1"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "m: &m {x: 1}\nb: &b !!omap [*m]\nc: *b\n",
+   "kind": "aliased_pair",
+   "name": "an_anchored_judged_sequence_aliased_whole_reads",
+   "source": "S39-5"
+  }
+ ],
+ "generated_by": "tools/gen_slice39.py against PyYAML 6.0.1, every case a shared standing"
+}
