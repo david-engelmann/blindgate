@@ -738,10 +738,15 @@ fn aliased_pair_judgement(judge_pair: bool, standing: Option<usize>) -> Result<(
 /// A count that stands unknown anywhere in the sum leaves
 /// the sum unknown, so a standing that could not be
 /// counted propagates as S39-2 states and is never
-/// replaced by a composed count.
+/// replaced by a composed count. A sum that stands past
+/// the machine's number stands unknown on the same rule,
+/// the addition checked, so an uncountable standing
+/// refuses under judgement in place of wrapping to a
+/// wrong number or failing the reading on its own
+/// thread, under amendment the first to slice 39.
 fn count_add(total: Option<usize>, part: Option<usize>) -> Option<usize> {
     match (total, part) {
-        (Some(total), Some(part)) => Some(total + part),
+        (Some(total), Some(part)) => total.checked_add(part),
         _ => None,
     }
 }
@@ -2837,6 +2842,16 @@ struct FlowSource<'a> {
     /// The written standing of S39-2, standing as the
     /// block Parser's field of the same name stands.
     count_stash: Option<usize>,
+    /// The standing of an element that stood as an alias
+    /// to a mapping, recorded by the flow alias arm where
+    /// a judged sequence's element judgement stands, so
+    /// the sequence reading can judge the element once
+    /// its pair decision has stood, under amendment the
+    /// first to slice 39. The record stands empty where
+    /// the element just read did not stand as such an
+    /// alias, and its inner standing stands empty where
+    /// the anchor's count could not be counted.
+    deferred_alias: Option<Option<usize>>,
     handles: TagHandles,
 }
 
@@ -2889,6 +2904,7 @@ impl<'a> FlowSource<'a> {
             pair_judge: false,
             element_judge: false,
             count_stash: None,
+            deferred_alias: None,
             handles,
         }
     }
@@ -3225,15 +3241,28 @@ impl<'a> FlowSource<'a> {
                 }
                 let value = self.anchors.resolve(&name)?;
                 // The alias arm of S39-3, standing as the
-                // block reading's alias arm stands. The
-                // resolved value carries its anchor's
-                // recorded standing into whatever consumes
-                // it next, and the standing is consulted
-                // where a judged sequence's element
-                // judgement stands on a mapping.
+                // block reading's alias arm stands in its
+                // stash, and parting from it in its
+                // consultation. The resolved value carries
+                // its anchor's recorded standing into
+                // whatever consumes it next. Where a judged
+                // sequence's element judgement stands on a
+                // mapping, the standing does not stand
+                // consulted here, because the sequence
+                // reading has not yet decided whether the
+                // element stands as an element or as a
+                // pair's key, and no standing is consulted
+                // for an alias standing as a pair's key
+                // under S39-6. The standing stands recorded
+                // in the deferred record instead, for the
+                // sequence reading to consult once the
+                // element stands as an element, under
+                // amendment the first to slice 39.
                 self.count_stash = self.anchors.standing(&name);
                 if let Value::Map(_) = value {
-                    aliased_pair_judgement(self.element_judge, self.count_stash)?;
+                    if self.element_judge {
+                        self.deferred_alias = Some(self.count_stash);
+                    }
                 }
                 Ok(value)
             }
@@ -3323,17 +3352,25 @@ impl<'a> FlowSource<'a> {
             } else {
                 None
             };
+            self.deferred_alias = None;
             if judge_pairs {
                 self.element_judge = true;
             }
             let mut item = self.node(depth + 1)?;
             self.element_judge = false;
+            // The deferred record the element's own reading
+            // left standing, taken now, before the pair
+            // value's reading can write over it, and judged
+            // below once the pair decision has stood, under
+            // amendment the first to slice 39.
+            let deferred_alias = self.deferred_alias.take();
             let mut contribution = element_contribution(&item, self.count_stash);
             let item_end = self.pos;
             self.skip_space();
-            if (self.peek() == Some(':') && !matches!(item, Value::List(_) | Value::Map(_)))
-                || explicit
-            {
+            let stands_as_a_pair = (self.peek() == Some(':')
+                && !matches!(item, Value::List(_) | Value::Map(_)))
+                || explicit;
+            if stands_as_a_pair {
                 // A single pair mapping standing in a sequence.
                 let value = if self.peek() == Some(':') {
                     self.bump();
@@ -3419,6 +3456,22 @@ impl<'a> FlowSource<'a> {
                 // contributes exactly one, whatever its
                 // value composed, under S39-4.
                 contribution = Some(1);
+            }
+            if !stands_as_a_pair {
+                // The deferred judgement of amendment the
+                // first to slice 39. The element stood as
+                // an element and not as a pair's key, so
+                // the standing the alias arm recorded
+                // stands consulted now, where the entry
+                // closes as an element stands. An entry
+                // that does not close as one keeps the
+                // comma wording ahead of the judgement,
+                // as the base head's reading ordered them.
+                if let Some(standing) = deferred_alias {
+                    if matches!(self.peek(), Some(',') | Some(']')) {
+                        aliased_pair_judgement(judge_pairs, standing)?;
+                    }
+                }
             }
             sum = count_add(sum, contribution);
             items.push(item);
