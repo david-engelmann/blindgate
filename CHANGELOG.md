@@ -2,6 +2,10 @@
 
 All notable changes to blindgate are recorded in this file.
 
+## 0.26.0 on 2026-12-20
+
+- Complete slice 37, reading the omap and pairs tags as a list of one pair mappings with the pair judgement standing at composition, narrowing the stated limit of S21-4 for those two names with binary and set left unread, and the aliased pair standing as a stated limit under amendment the second.
+
 ## 0.25.0 on 2026-12-19
 
 - Complete slice 36, retiring the scan's exemption for a tabbed line carrying no content so the line refuses in the standing words wherever no scalar reading consumes it as its own, with the tabbed piece standing after a quoted scalar's closing quote and the contentless tabbed line continuing a plain scalar in a flow collection refused in the standing words by the repair the reviews charged.
