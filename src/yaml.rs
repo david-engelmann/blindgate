@@ -669,14 +669,13 @@ fn tag_kind_check(tag: Tag, value: Value) -> Result<Value, String> {
 /// where it carries exactly one entry as its entries
 /// stand written, before duplicate collapse and before
 /// merge expansion, and that entry is not a merge key.
+/// The merge key refusal stands eager at the entry
+/// routes of both readings, before any merge value is
+/// read, so this helper reads the written count alone.
 /// Any other standing refuses as a tag stands on a
 /// value of another kind.
-fn pair_judgement(
-    judge_pair: bool,
-    written_entries: usize,
-    merge_stood: bool,
-) -> Result<(), String> {
-    if judge_pair && (written_entries != 1 || merge_stood) {
+fn pair_judgement(judge_pair: bool, written_entries: usize) -> Result<(), String> {
+    if judge_pair && written_entries != 1 {
         return Err(
             "a tag stands on a value of another kind, which the subset does not carry".to_string(),
         );
@@ -1161,14 +1160,12 @@ impl Parser {
         // an omap or pairs tag, its entries are counted
         // as written, the count standing apart from the
         // composed entries the insert rule collapses,
-        // and a merge key among them is recorded, so
-        // the judgement at the end reads the pair's
+        // so the judgement at the end reads the pair's
         // standing as written and not the composed
         // mapping alone.
         let judge_pair = self.element_judge;
         self.element_judge = false;
         let mut written_entries = 0usize;
-        let mut merge_stood = false;
         let mut entries: Vec<(Value, Value)> = Vec::new();
         let mut merge_groups: Vec<Vec<(Value, Value)>> = Vec::new();
         while let Some(cur) = self.peek()? {
@@ -1192,7 +1189,6 @@ impl Parser {
             if is_explicit_entry(text) {
                 let (key, value, merge_key) = self.parse_explicit_entry(&cur, indent, depth)?;
                 written_entries += 1;
-                merge_stood |= merge_key;
                 if judge_pair && merge_key {
                     // A judged pair carrying a merge key
                     // refuses under S37-4 before the merge
@@ -1229,7 +1225,6 @@ impl Parser {
                 self.parse_value_from(rest, indent, indent, depth)?
             };
             written_entries += 1;
-            merge_stood |= split.merge_key;
             if judge_pair && split.merge_key {
                 // A judged pair carrying a merge key
                 // refuses under S37-4 before the merge
@@ -1251,7 +1246,7 @@ impl Parser {
         } else {
             assemble_mapping(merge_groups, entries)
         };
-        pair_judgement(judge_pair, written_entries, merge_stood)?;
+        pair_judgement(judge_pair, written_entries)?;
         Ok(value)
     }
 
@@ -3326,19 +3321,17 @@ impl<'a> FlowSource<'a> {
         // composition site, as it stands at the block
         // mapping reading. The entries are counted as
         // written, apart from the composed entries the
-        // insert rule collapses, and a merge key among
-        // them is recorded.
+        // insert rule collapses.
         let judge_pair = self.element_judge;
         self.element_judge = false;
         let mut written_entries = 0usize;
-        let mut merge_stood = false;
         self.bump();
         let mut entries: Vec<(Value, Value)> = Vec::new();
         let mut merge_groups: Vec<Vec<(Value, Value)>> = Vec::new();
         self.skip_space();
         if self.peek() == Some('}') {
             self.bump();
-            pair_judgement(judge_pair, written_entries, merge_stood)?;
+            pair_judgement(judge_pair, written_entries)?;
             return Ok(Value::Map(entries));
         }
         loop {
@@ -3396,7 +3389,6 @@ impl<'a> FlowSource<'a> {
                             .to_string(),
                     );
                 }
-                merge_stood = true;
                 merge_groups.extend(merge_groups_of(value)?);
             } else {
                 yaml_map_insert(&mut entries, key, value);
@@ -3408,13 +3400,13 @@ impl<'a> FlowSource<'a> {
                     self.skip_space();
                     if self.peek() == Some('}') {
                         self.bump();
-                        pair_judgement(judge_pair, written_entries, merge_stood)?;
+                        pair_judgement(judge_pair, written_entries)?;
                         return Ok(assemble_mapping(merge_groups, entries));
                     }
                 }
                 Some('}') => {
                     self.bump();
-                    pair_judgement(judge_pair, written_entries, merge_stood)?;
+                    pair_judgement(judge_pair, written_entries)?;
                     return Ok(assemble_mapping(merge_groups, entries));
                 }
                 _ => return Err("a flow entry is not followed by a comma".to_string()),
