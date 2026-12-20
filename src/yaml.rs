@@ -15,7 +15,9 @@
 //! refuse, and tabs in indentation refuse outside a
 //! block scalar's content, which reads them under
 //! slice 31, and a quoted scalar's continuation,
-//! which reads them under slice 35. Nesting is
+//! which reads them under slice 35, and a tabbed
+//! line carrying no content refuses at the
+//! structural level under slice 36. Nesting is
 //! bounded at four thousand and the reading runs
 //! on a spawned thread with a 256 MiB stack.
 //! PyYAML's error texts are not reproduced, so a refusal
@@ -50,11 +52,12 @@ struct RawLine {
     /// The standing tab reading's judgement of the line,
     /// recorded where the line is cut, under S31-1. A
     /// line stands tabbed where a tab stands in its
-    /// leading whitespace and the line holds more than
-    /// blanks and does not open a comment. The judgement
-    /// fires where a reading takes the line up, never in
-    /// the scan, so a block scalar's content lines stand
-    /// judged by the block reading instead.
+    /// leading whitespace, a line carrying no content
+    /// standing tabbed on the same marking from slice
+    /// 36. The judgement fires where a reading takes
+    /// the line up, never in the scan, so a block
+    /// scalar's content lines stand judged by the block
+    /// reading instead.
     tabbed: bool,
     /// The wide break that opened this line, when a line
     /// separator or paragraph separator split it from the
@@ -768,10 +771,6 @@ impl Parser {
                     _ => break,
                 }
             }
-            let content = &line[indent..];
-            let content = content.strip_prefix('\t').unwrap_or(content);
-            let tabbed =
-                tabbed && !content.trim().is_empty() && !content.trim_start().starts_with('#');
             lines.push(RawLine {
                 indent,
                 text: line[indent..].to_string(),
@@ -798,6 +797,18 @@ impl Parser {
         while index < self.lines.len() {
             let line = &self.lines[index];
             if is_ignorable(line) {
+                // A contentless tabbed line the skip
+                // crosses refuses in the standing words
+                // from slice 36, its ground standing as
+                // the tab itself. A block scalar's
+                // content lines are taken raw by the
+                // block reading and never reach this
+                // judgement, and a quoted scalar's own
+                // blank lines are consumed by its
+                // reading and never reach it either.
+                if line.tabbed {
+                    return Err("the document is indented with a tab".to_string());
+                }
                 index += 1;
                 continue;
             }
@@ -2162,6 +2173,14 @@ impl Parser {
             let mut breaks = 1usize;
             let mut probe = index;
             while probe < self.lines.len() && self.lines[probe].text.trim().is_empty() {
+                // A tabbed blank line standing in the
+                // scalar's blank run refuses in the
+                // standing words under S36-3, a plain
+                // scalar holding no blank line extent
+                // of its own.
+                if self.lines[probe].tabbed {
+                    return Err("the document is indented with a tab".to_string());
+                }
                 breaks += 1;
                 probe += 1;
             }
@@ -2217,6 +2236,12 @@ impl Parser {
         let mut start = 1usize;
         let mut join_before = String::new();
         loop {
+            // The raw line each piece of this logical line
+            // stands on, beside the byte its text starts
+            // at in the joined line, so the close can tell
+            // the pieces standing inside the scalar from
+            // the pieces standing past its closing quote.
+            let mut piece_starts: Vec<(usize, usize)> = vec![(current_raw, 0)];
             // A wide break inside the scalar is data, so
             // the pieces a wide break split from this
             // physical line rejoin it with the very
@@ -2235,12 +2260,32 @@ impl Parser {
                 for _ in 0..next.indent {
                     current.push(' ');
                 }
+                piece_starts.push((current_raw + 1, current.len()));
                 current.push_str(&next.text);
                 current_raw += 1;
             }
             let (segment, close) = scan_quoted_line(&current, start, quote)?;
             match close {
                 Some(end) => {
+                    // A tabbed piece carrying no content
+                    // that stands past the piece the
+                    // closing quote stands on stands
+                    // outside the scalar, and refuses in
+                    // the standing words under S36-2, as
+                    // amendment the first to slice 36
+                    // records. The pieces standing before
+                    // the close are the scalar's own under
+                    // S35-3 and stand untouched.
+                    let closed_on = piece_starts
+                        .iter()
+                        .rposition(|(_, start)| *start < end)
+                        .expect("the closing quote stands on a piece of its line");
+                    for (raw, _) in &piece_starts[closed_on + 1..] {
+                        let piece = &self.lines[*raw];
+                        if piece.tabbed && is_ignorable(piece) {
+                            return Err("the document is indented with a tab".to_string());
+                        }
+                    }
                     let remainder = current[end..].to_string();
                     raw_segments.push((join_before, segment));
                     self.pos = current_raw + 1;
@@ -3166,6 +3211,20 @@ impl<'a> FlowSource<'a> {
     /// The scalar ends at a flow indicator, at a colon
     /// followed by a blank or a flow indicator, or at a
     /// comment. Blanks inside fold to one space.
+    /// Whether the character the stream stands on
+    /// stands on a line carrying no content, its
+    /// segment's text standing as whitespace alone or
+    /// opening a comment. The whitespace is the
+    /// subset's separation whitespace, space and tab
+    /// alone, so a character the Unicode tables call
+    /// whitespace stands as content here, as it stands
+    /// in the stream.
+    fn tab_stands_on_a_contentless_line(&self) -> bool {
+        let segment = &self.segs[self.line_of[self.pos]].1;
+        let trimmed = segment.trim_matches(|ch: char| ch == ' ' || ch == '\t');
+        trimmed.is_empty() || trimmed.starts_with('#')
+    }
+
     fn flow_plain(&mut self) -> Result<String, String> {
         // A dash followed by a blank, a tab, a line break,
         // or the end of the text is a block sequence entry
@@ -3227,7 +3286,18 @@ impl<'a> FlowSource<'a> {
                     // token, and refuses as PyYAML's scanner
                     // refuses it. A tab before any text is
                     // separation and folds as a blank does.
+                    // A tab standing on a line carrying no
+                    // content is no part of the token, the
+                    // scalar's continuation line standing
+                    // as whitespace alone up to its break
+                    // or as a comment, and it refuses in
+                    // the standing words under S36-2, as
+                    // amendment the first to slice 36
+                    // records.
                     if ch == '\t' && !out.is_empty() {
+                        if self.tab_stands_on_a_contentless_line() {
+                            return Err("the document is indented with a tab".to_string());
+                        }
                         return Err(
                             "a tab stands inside a plain scalar, which the subset does not carry"
                                 .to_string(),
