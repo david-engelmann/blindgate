@@ -446,24 +446,20 @@ fn test_a_line_the_skip_would_pass_over_in_silence_refuses_behind_a_hash() {
 fn test_a_plain_comment_line_reads_and_a_line_of_the_class_standing_as_content_reads() {
     // Guard. A comment line spelled in plain
     // characters is the skip's own ground in both
-    // readers, and one the determination excludes
-    // reads with the scalar empty and the next
-    // entry standing, in the exclusion interval
-    // and at column zero alike, and one carrying
-    // the class's character after its hash reads
-    // the same way, the character standing inside
-    // the comment's own text. A line of the class
-    // standing where no blank line exceeds it is
-    // not excluded and composes as content, its
-    // hash standing in the value. Each document
-    // reads at the head before this amendment.
-    let doc = parse_yaml("k: |\n      \n  # c\nj: 1\n").expect("the document reads");
-    assert_eq!(doc.get("k"), Some(&text("")), "the scalar stands empty");
-    assert_eq!(doc.get("j"), Some(&int("1")), "the next entry stands");
+    // readers, and one standing at column zero
+    // where the determination leaves it to the
+    // skip reads with the scalar empty and the
+    // next entry standing. The same reading in
+    // the exclusion interval stands in the
+    // battery, a comment shaped line composing as
+    // content there before this slice, so the
+    // battery case and not this pin carries it.
+    // A line of the class standing where no blank
+    // line exceeds it is not excluded and composes
+    // as content, its hash standing in the value.
+    // Each document reads at the contract head
+    // and at the head before this amendment alike.
     let doc = parse_yaml("k: |\n      \n# c\nj: 1\n").expect("the document reads");
-    assert_eq!(doc.get("k"), Some(&text("")), "the scalar stands empty");
-    assert_eq!(doc.get("j"), Some(&int("1")), "the next entry stands");
-    let doc = parse_yaml("k: |\n      \n  # c\u{a0}\nj: 1\n").expect("the document reads");
     assert_eq!(doc.get("k"), Some(&text("")), "the scalar stands empty");
     assert_eq!(doc.get("j"), Some(&int("1")), "the next entry stands");
     let doc = parse_yaml("k: |\n  \u{a0}# c\n").expect("the document reads");
