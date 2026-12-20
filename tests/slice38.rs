@@ -189,7 +189,11 @@ fn test_a_wide_blank_before_a_block_with_no_content_line_reads() {
     // the wide blank before it raising nothing,
     // under S38-3. Each document reads at the head
     // before this slice.
-    for doc in ["k: |\n      \nj: 1\n", "k: |-\n      \nj: 1\n", "k: >\n      \nj: 1\n"] {
+    for doc in [
+        "k: |\n      \nj: 1\n",
+        "k: |-\n      \nj: 1\n",
+        "k: >\n      \nj: 1\n",
+    ] {
         let doc = parse_yaml(doc).expect("the document reads");
         assert_eq!(doc.get("k"), Some(&text("")), "the scalar stands empty");
         assert_eq!(doc.get("j"), Some(&int("1")), "the next entry stands");
@@ -256,7 +260,10 @@ fn test_the_first_line_falls_short_family_refuses_in_the_geometry_words() {
     // determination and never skipped, so the words
     // move of S36-3 never reaches it.
     let err = parse_yaml("k: |\n   \t\n  x\n").unwrap_err();
-    assert_eq!(err, DEEPER, "the recorded shape refuses in the deeper words");
+    assert_eq!(
+        err, DEEPER,
+        "the recorded shape refuses in the deeper words"
+    );
     let err = parse_yaml("k: >\n   \t\n  x\n").unwrap_err();
     assert_eq!(err, DEEPER, "the folded form refuses the same way");
     let err = parse_yaml("- |\n   \t\n  x\n").unwrap_err();
