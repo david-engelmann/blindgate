@@ -215,9 +215,9 @@ fn read_anchor_name(text: &str) -> Result<(&str, &str), String> {
 }
 
 /// The type a tag names, one of the carried types of
-/// S21-3. A tag resolves the value it stands on as the
-/// type it names, a scalar by its text and a collection
-/// by its kind.
+/// S21-3 and S37-3. A tag resolves the value it stands
+/// on as the type it names, a scalar by its text and a
+/// collection by its kind.
 #[derive(Clone, Copy, PartialEq)]
 enum Tag {
     Str,
@@ -228,6 +228,8 @@ enum Tag {
     Timestamp,
     Seq,
     Map,
+    Omap,
+    Pairs,
 }
 
 /// The carried type a shorthand tag's name names, or
@@ -242,6 +244,8 @@ fn tag_for_name(name: &str) -> Option<Tag> {
         "timestamp" => Some(Tag::Timestamp),
         "seq" => Some(Tag::Seq),
         "map" => Some(Tag::Map),
+        "omap" => Some(Tag::Omap),
+        "pairs" => Some(Tag::Pairs),
         _ => None,
     }
 }
@@ -594,7 +598,7 @@ fn resolve_tagged_scalar(tag: Tag, text: &str) -> Result<Value, String> {
             Some(stamp) => Ok(Value::Timestamp(stamp)),
             None => Err(unresolved()),
         },
-        Tag::Seq | Tag::Map => Err(
+        Tag::Seq | Tag::Map | Tag::Omap | Tag::Pairs => Err(
             "a tag stands on a value of another kind, which the subset does not carry".to_string(),
         ),
     }
@@ -627,14 +631,57 @@ fn tagged_float(text: &str) -> Option<f64> {
 /// Hold a composed value against the kind its tag names,
 /// under S21-3. A collection tag on its own kind reads
 /// the value whole, and any other standing refuses under
-/// S21-5 as a value of another kind.
+/// S21-5 as a value of another kind. An omap or pairs
+/// tag reads a list whose every element stands as a
+/// pair mapping of one entry on the composed list,
+/// under S37-3, and any other standing refuses the same
+/// way. The composed check is the backstop of the pair
+/// judgement. The judgement on the pair's entries as
+/// written stands at composition, in the two mapping
+/// readings, because duplicate collapse and merge
+/// expansion are finished before this check can run.
 fn tag_kind_check(tag: Tag, value: Value) -> Result<Value, String> {
     match (tag, &value) {
         (Tag::Seq, Value::List(_)) | (Tag::Map, Value::Map(_)) => Ok(value),
+        (Tag::Omap, Value::List(items)) | (Tag::Pairs, Value::List(items)) => {
+            if items
+                .iter()
+                .all(|item| matches!(item, Value::Map(entries) if entries.len() == 1))
+            {
+                Ok(value)
+            } else {
+                Err(
+                    "a tag stands on a value of another kind, which the subset does not carry"
+                        .to_string(),
+                )
+            }
+        }
         _ => Err(
             "a tag stands on a value of another kind, which the subset does not carry".to_string(),
         ),
     }
+}
+
+/// The pair judgement of S37-3 and S37-4, standing at
+/// composition in the two mapping readings. A mapping
+/// composing as the element of a sequence standing
+/// under an omap or pairs tag stands as a pair only
+/// where it carries exactly one entry as its entries
+/// stand written, before duplicate collapse and before
+/// merge expansion, and that entry is not a merge key.
+/// Any other standing refuses as a tag stands on a
+/// value of another kind.
+fn pair_judgement(
+    judge_pair: bool,
+    written_entries: usize,
+    merge_stood: bool,
+) -> Result<(), String> {
+    if judge_pair && (written_entries != 1 || merge_stood) {
+        return Err(
+            "a tag stands on a value of another kind, which the subset does not carry".to_string(),
+        );
+    }
+    Ok(())
 }
 
 /// The text a routing judgement reads. A line or a
@@ -714,6 +761,15 @@ struct Parser {
     pending: Option<Pend>,
     anchors: AnchorTable,
     pending_tag: Option<Tag>,
+    /// The pair judgement's two standings, under S37-3.
+    /// A pair tag standing on the value about to
+    /// compose sets the first, and the sequence that
+    /// composes under it takes it and sets the second
+    /// for each element in turn, so the mapping reading
+    /// that composes the element judges the pair on its
+    /// entries as written.
+    pair_judge: bool,
+    element_judge: bool,
     handles: TagHandles,
     version_directive_stood: bool,
 }
@@ -784,6 +840,8 @@ impl Parser {
             pending: None,
             anchors: AnchorTable::default(),
             pending_tag: None,
+            pair_judge: false,
+            element_judge: false,
             handles: TagHandles::default(),
             version_directive_stood: false,
         })
@@ -1032,6 +1090,13 @@ impl Parser {
                         Some(next) if next.indent >= indent => Some(next),
                         _ => None,
                     };
+                    // A pair tag standing on the block
+                    // sets the pair judgement for its
+                    // composition, under S37-3.
+                    let saved_judge = self.pair_judge;
+                    if matches!(tag, Some(Tag::Omap | Tag::Pairs)) {
+                        self.pair_judge = true;
+                    }
                     let value = match (tag, followed) {
                         (Some(tag), None) => resolve_tagged_scalar(tag, "")?,
                         (Some(tag), Some(next)) => {
@@ -1053,6 +1118,7 @@ impl Parser {
                         (None, Some(_)) => self.parse_block(parent_indent, depth + 1)?,
                         (None, None) => Value::Null,
                     };
+                    self.pair_judge = saved_judge;
                     if let Some(name) = anchor {
                         self.anchors.complete(name, &value);
                     }
@@ -1089,6 +1155,20 @@ impl Parser {
     }
 
     fn parse_mapping(&mut self, indent: usize, depth: usize) -> Result<Value, String> {
+        // The pair judgement of S37-3 stands at this
+        // composition site. Where this mapping composes
+        // as the element of a sequence standing under
+        // an omap or pairs tag, its entries are counted
+        // as written, the count standing apart from the
+        // composed entries the insert rule collapses,
+        // and a merge key among them is recorded, so
+        // the judgement at the end reads the pair's
+        // standing as written and not the composed
+        // mapping alone.
+        let judge_pair = self.element_judge;
+        self.element_judge = false;
+        let mut written_entries = 0usize;
+        let mut merge_stood = false;
         let mut entries: Vec<(Value, Value)> = Vec::new();
         let mut merge_groups: Vec<Vec<(Value, Value)>> = Vec::new();
         while let Some(cur) = self.peek()? {
@@ -1111,6 +1191,8 @@ impl Parser {
             }
             if is_explicit_entry(text) {
                 let (key, value, merge_key) = self.parse_explicit_entry(&cur, indent, depth)?;
+                written_entries += 1;
+                merge_stood |= merge_key;
                 if merge_key {
                     merge_groups.extend(merge_groups_of(value)?);
                 } else {
@@ -1136,17 +1218,21 @@ impl Parser {
                 self.pending = Some(rest.clone());
                 self.parse_value_from(rest, indent, indent, depth)?
             };
+            written_entries += 1;
+            merge_stood |= split.merge_key;
             if split.merge_key {
                 merge_groups.extend(merge_groups_of(value)?);
             } else {
                 yaml_map_insert(&mut entries, split.key, value);
             }
         }
-        if merge_groups.is_empty() {
-            Ok(Value::Map(entries))
+        let value = if merge_groups.is_empty() {
+            Value::Map(entries)
         } else {
-            Ok(assemble_mapping(merge_groups, entries))
-        }
+            assemble_mapping(merge_groups, entries)
+        };
+        pair_judgement(judge_pair, written_entries, merge_stood)?;
+        Ok(value)
     }
 
     /// Parse one explicit entry of a block mapping, the
@@ -1276,6 +1362,16 @@ impl Parser {
     }
 
     fn parse_sequence(&mut self, indent: usize, depth: usize) -> Result<Value, String> {
+        // The pair judgement of S37-3. A sequence
+        // composing under an omap or pairs tag takes
+        // the standing judgement and judges each
+        // element as a pair as it composes. A sequence
+        // standing as an element is not itself the pair
+        // mapping, so an element judgement standing on
+        // entry is spent here.
+        let judge_pairs = self.pair_judge;
+        self.pair_judge = false;
+        self.element_judge = false;
         let mut items = Vec::new();
         while let Some(cur) = self.peek()? {
             if cur.indent < indent {
@@ -1299,10 +1395,14 @@ impl Parser {
             if strip_comment(&rest).trim().is_empty() {
                 self.consume(&cur);
                 let next = self.peek()?;
+                if judge_pairs {
+                    self.element_judge = true;
+                }
                 let item = match next {
                     Some(next) if next.indent > indent => self.parse_block(indent, depth + 1)?,
                     _ => Value::Null,
                 };
+                self.element_judge = false;
                 items.push(item);
                 continue;
             }
@@ -1317,12 +1417,16 @@ impl Parser {
                         // not, so the value is null there.
                         self.anchors.begin(name)?;
                         self.consume(&cur);
+                        if judge_pairs {
+                            self.element_judge = true;
+                        }
                         let item = match self.peek()? {
                             Some(next) if next.indent > indent => {
                                 self.parse_block(indent, depth + 1)?
                             }
                             _ => Value::Null,
                         };
+                        self.element_judge = false;
                         self.anchors.complete(name, &item);
                         items.push(item);
                         continue;
@@ -1337,6 +1441,9 @@ impl Parser {
             };
             self.consume(&cur);
             self.pending = Some(rest_pend.clone());
+            if judge_pairs {
+                self.element_judge = true;
+            }
             let item = if is_seq_start(route_text(&rest, &self.handles)) {
                 self.parse_sequence(item_column, depth + 1)?
             } else if starts_mapping(route_text(&rest, &self.handles)) {
@@ -1344,6 +1451,7 @@ impl Parser {
             } else {
                 self.parse_value_from(rest_pend, indent, indent, depth)?
             };
+            self.element_judge = false;
             items.push(item);
         }
         Ok(Value::List(items))
@@ -1809,6 +1917,13 @@ impl Parser {
                 if let Some(name) = anchor {
                     self.anchors.begin(name)?;
                 }
+                // A pair tag standing on the value
+                // sets the pair judgement for its
+                // composition, under S37-3.
+                let saved_judge = self.pair_judge;
+                if matches!(tag, Some(Tag::Omap | Tag::Pairs)) {
+                    self.pair_judge = true;
+                }
                 let value = if rest.is_empty() || rest.starts_with('#') {
                     // The value stands on the lines after.
                     // A following collection composes whole
@@ -1850,7 +1965,7 @@ impl Parser {
                             }
                         }
                         (Some(tag), None) => match tag {
-                            Tag::Seq | Tag::Map => {
+                            Tag::Seq | Tag::Map | Tag::Omap | Tag::Pairs => {
                                 return Err("a tag stands on a value of another kind, which the subset does not carry".to_string());
                             }
                             _ => resolve_tagged_scalar(tag, "")?,
@@ -1870,6 +1985,7 @@ impl Parser {
                         None => value,
                     }
                 };
+                self.pair_judge = saved_judge;
                 if let Some(name) = anchor {
                     self.anchors.complete(name, &value);
                 }
@@ -2500,6 +2616,11 @@ struct FlowSource<'a> {
     prev: Option<char>,
     anchors: &'a mut AnchorTable,
     pending_tag: Option<Tag>,
+    /// The pair judgement's two standings, under S37-3,
+    /// standing as the block Parser's fields of the same
+    /// names stand.
+    pair_judge: bool,
+    element_judge: bool,
     handles: TagHandles,
 }
 
@@ -2549,6 +2670,8 @@ impl<'a> FlowSource<'a> {
             prev: None,
             anchors,
             pending_tag: None,
+            pair_judge: false,
+            element_judge: false,
             handles,
         }
     }
@@ -2835,7 +2958,16 @@ impl<'a> FlowSource<'a> {
                         if let Some(name) = &anchor {
                             self.anchors.begin(name)?;
                         }
+                        // A pair tag standing on the
+                        // collection sets the pair
+                        // judgement for its composition,
+                        // under S37-3.
+                        let saved_judge = self.pair_judge;
+                        if matches!(tag, Some(Tag::Omap | Tag::Pairs)) {
+                            self.pair_judge = true;
+                        }
                         let value = self.node(depth)?;
+                        self.pair_judge = saved_judge;
                         let value = match tag {
                             Some(tag) => tag_kind_check(tag, value)?,
                             None => value,
@@ -2850,7 +2982,12 @@ impl<'a> FlowSource<'a> {
                             self.anchors.begin(name)?;
                         }
                         self.pending_tag = tag;
+                        let saved_judge = self.pair_judge;
+                        if matches!(tag, Some(Tag::Omap | Tag::Pairs)) {
+                            self.pair_judge = true;
+                        }
                         let value = self.node(depth)?;
+                        self.pair_judge = saved_judge;
                         let value = match self.pending_tag.take() {
                             Some(tag) => tag_kind_check(tag, value)?,
                             None => value,
@@ -2901,6 +3038,16 @@ impl<'a> FlowSource<'a> {
     }
 
     fn flow_sequence(&mut self, depth: usize) -> Result<Value, String> {
+        // The pair judgement of S37-3, standing as the
+        // block sequence reading states it. This
+        // sequence takes the standing judgement where
+        // it composes under an omap or pairs tag, and a
+        // sequence standing as an element is not itself
+        // the pair mapping, so an element judgement
+        // standing on entry is spent here.
+        let judge_pairs = self.pair_judge;
+        self.pair_judge = false;
+        self.element_judge = false;
         self.bump();
         let mut items = Vec::new();
         self.skip_space();
@@ -2942,7 +3089,11 @@ impl<'a> FlowSource<'a> {
             } else {
                 None
             };
+            if judge_pairs {
+                self.element_judge = true;
+            }
             let mut item = self.node(depth + 1)?;
+            self.element_judge = false;
             let item_end = self.pos;
             self.skip_space();
             if (self.peek() == Some(':') && !matches!(item, Value::List(_) | Value::Map(_)))
@@ -3131,12 +3282,23 @@ impl<'a> FlowSource<'a> {
     }
 
     fn flow_mapping(&mut self, depth: usize) -> Result<Value, String> {
+        // The pair judgement of S37-3 stands at this
+        // composition site, as it stands at the block
+        // mapping reading. The entries are counted as
+        // written, apart from the composed entries the
+        // insert rule collapses, and a merge key among
+        // them is recorded.
+        let judge_pair = self.element_judge;
+        self.element_judge = false;
+        let mut written_entries = 0usize;
+        let mut merge_stood = false;
         self.bump();
         let mut entries: Vec<(Value, Value)> = Vec::new();
         let mut merge_groups: Vec<Vec<(Value, Value)>> = Vec::new();
         self.skip_space();
         if self.peek() == Some('}') {
             self.bump();
+            pair_judgement(judge_pair, written_entries, merge_stood)?;
             return Ok(Value::Map(entries));
         }
         loop {
@@ -3182,7 +3344,9 @@ impl<'a> FlowSource<'a> {
             } else {
                 return Err("a flow mapping entry carries no colon".to_string());
             };
+            written_entries += 1;
             if plain_spelling && key == Value::Text("<<".to_string()) {
+                merge_stood = true;
                 merge_groups.extend(merge_groups_of(value)?);
             } else {
                 yaml_map_insert(&mut entries, key, value);
@@ -3194,11 +3358,13 @@ impl<'a> FlowSource<'a> {
                     self.skip_space();
                     if self.peek() == Some('}') {
                         self.bump();
+                        pair_judgement(judge_pair, written_entries, merge_stood)?;
                         return Ok(assemble_mapping(merge_groups, entries));
                     }
                 }
                 Some('}') => {
                     self.bump();
+                    pair_judgement(judge_pair, written_entries, merge_stood)?;
                     return Ok(assemble_mapping(merge_groups, entries));
                 }
                 _ => return Err("a flow entry is not followed by a comma".to_string()),
@@ -3493,6 +3659,8 @@ impl Parser {
             &mut self.anchors,
             self.handles.clone(),
         );
+        source.pair_judge = self.pair_judge;
+        source.element_judge = self.element_judge;
         let value = source.node(depth)?;
         let (end_raw, remainder) = source.remainder();
         // A tabbed line standing in the flow reading's
