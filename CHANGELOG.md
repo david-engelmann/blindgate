@@ -2,6 +2,10 @@
 
 All notable changes to blindgate are recorded in this file.
 
+## 0.28.0 on 2026-12-20
+
+- Complete slice 39, judging an element of a sequence standing under an omap or pairs tag that arrives by alias on the written standing recorded against its anchor at its composition, the flattened written count for a mapping and the merge sum for a sequence, refusing in the another kind wording where that standing stands at any number other than one or stands unknown or unrecorded, with the counting addition checked under amendment the first so a count past the machine's number stands unknown, the flow sequence consultation deferred past the pair decision so an alias standing as a pair's key is never consulted, and an anchor nested as a block mapping's value whose mapping carries a merge standing as a stated limit outside the count rule.
+
 ## 0.27.0 on 2026-12-20
 
 - Complete slice 38, raising the block scalar determination where the header carries no digit to the greater of the first content line's indentation and the widest blank line standing before it, so a first content line falling short of that count is not the scalar's content and falls to the enclosing structure, refusing as that structure refuses a line standing deeper than itself, with the first line falls short family stated as ground and the silence class the reviews widened refused at the determination itself under amendment the second.
