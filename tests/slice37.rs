@@ -31,6 +31,8 @@ const ANOTHER_KIND: &str =
 
 const UNREAD: &str = "a tag the subset does not read stands in the document";
 
+const EXPLICIT_KEY: &str = "a collection stands as an explicit key";
+
 fn stand_file(name: &str, text: &str) -> PathBuf {
     let path =
         std::env::temp_dir().join(format!("blindgate-slice37-{}-{name}", std::process::id()));
@@ -297,6 +299,78 @@ fn test_an_omap_value_reads_through_the_workflow_door() {
         BTreeSet::from(["build".to_string(), "check".to_string()]),
         "the door enumerates both jobs with the omap value standing in a place it passes over"
     );
+}
+
+#[test]
+fn test_a_merge_key_in_an_unbraced_flow_pair_refuses() {
+    // A pair spelled without braces in flow is built
+    // inside the sequence reading itself, and the
+    // merge key it can carry is judged there, under
+    // S37-4. The implicit spelling and the explicit
+    // spelling both refuse in the another kind
+    // wording. A quoted merge spelling stands as an
+    // ordinary key and reads, as the arbiter reads it.
+    for doc in [
+        "a: !!omap [<<: {p: 1}]\n",
+        "a: !!pairs [<<: {p: 1}]\n",
+        "a: !!omap [? <<: {p: 1}]\n",
+    ] {
+        let err = parse_yaml(doc).unwrap_err();
+        assert!(
+            err.contains(ANOTHER_KIND),
+            "document {doc:?} refuses in the another kind wording, got {err}"
+        );
+    }
+    let doc = parse_yaml("a: !!omap [\"<<\": {p: 1}]\n").expect("the document reads");
+    assert_eq!(
+        doc.get("a"),
+        Some(&Value::List(vec![pair(
+            text("<<"),
+            pair(text("p"), int("1"))
+        )])),
+        "the quoted spelling reads as the pair carrying the merge spelling as its key"
+    );
+}
+
+#[test]
+fn test_a_merge_key_with_a_scalar_merge_value_refuses_in_the_tag_words() {
+    // A judged pair carrying a merge key refuses in
+    // the another kind wording whatever the merge
+    // key's value stands as, under S37-4. The merge
+    // machinery's own wording for a value that does
+    // not stand as a mapping is not the pair's
+    // refusal, and the judgement reaches the key
+    // before that machinery reads the value.
+    for doc in [
+        "a: !!omap [{<<: 1}]\n",
+        "a: !!pairs [{<<: 1}]\n",
+        "a: !!omap\n  - <<: 1\n",
+    ] {
+        let err = parse_yaml(doc).unwrap_err();
+        assert!(
+            err.contains(ANOTHER_KIND),
+            "document {doc:?} refuses in the another kind wording, got {err}"
+        );
+    }
+}
+
+#[test]
+fn test_a_collection_key_on_an_explicit_flow_pair_refuses() {
+    // The one pair mapping an explicit flow pair
+    // builds is built inside the sequence reading,
+    // and a collection standing as its key refuses in
+    // the explicit key wording, under S37-4 and the
+    // model's scalar keys. The braced spelling of the
+    // same pair refuses in the flow words at the flow
+    // mapping reading, and the two spellings of one
+    // pair do not part.
+    for doc in ["a: !!omap [? [1]: 2]\n", "a: !!omap [? {x: 1}: 2]\n"] {
+        let err = parse_yaml(doc).unwrap_err();
+        assert!(
+            err.contains(EXPLICIT_KEY),
+            "document {doc:?} refuses in the explicit key wording, got {err}"
+        );
+    }
 }
 
 #[test]

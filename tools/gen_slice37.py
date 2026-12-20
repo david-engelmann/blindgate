@@ -4,7 +4,7 @@
 Run from the repository root: python3 tools/gen_slice37.py
 
 The slice 37 battery is recorded against PyYAML 6.0.1. Every case but
-one is a shared standing, and that provenance stands stated here once
+two is a shared standing, and that provenance stands stated here once
 rather than case by case. An omap or pairs value composes in the
 arbiter to a list of pairs in document order, and the port reads it as
 the list of one pair mappings the standing model carries, each pair
@@ -12,11 +12,12 @@ standing in its own mapping in the list. A reading case records the
 value PyYAML reads, in the port's recorded encoding, the generator
 rendering the arbiter's pair as the one pair mapping it composes to in
 the port. A refusal case records python_error where PyYAML refuses the
-document. The one case whose refusal is the port's alone, the pair
-whose key is a collection under S37-4, stands in the battery as a
-refusal of the port alone with its provenance line on the case saying
-so. The generator refuses to write the battery when a case parts from
-the standing its name states.
+document. The two cases whose refusal is the port's alone, the pairs
+whose key is a collection under S37-4 in the braced spelling and in
+the explicit flow spelling, stand in the battery as refusals of the
+port alone with their provenance line on each case saying so. The
+generator refuses to write the battery when a case parts from the
+standing its name states.
 """
 
 import datetime
@@ -27,7 +28,7 @@ import yaml
 
 # (name, source obligation, document, standing)
 # The standing is False for a reading, True for a refusal PyYAML
-# shares, and "port_refuses" for the one refusal of the port alone.
+# shares, and "port_refuses" for a refusal of the port alone.
 CASES = [
     ("an_omap_tag_reads_a_block_sequence_of_pairs", "S37-3", "a: !!omap\n  - x: 1\n  - y: 2\n", False),
     ("a_pairs_tag_reads_a_block_sequence_of_pairs", "S37-3", "a: !!pairs\n  - x: 1\n  - y: 2\n", False),
@@ -55,14 +56,19 @@ CASES = [
     ("a_merge_key_inside_a_pair_in_flow", "S37-4", "x: !!omap [{<<: {p: 1}}]\n", True),
     ("a_merge_key_inside_a_pair_in_block", "S37-4", "b: &b {p: 1}\nx: !!omap\n  - <<: *b\n", True),
     ("a_pair_whose_key_is_a_collection", "S37-4", "a: !!omap [{[1]: 2}]\n", "port_refuses"),
+    ("a_merge_key_in_an_unbraced_flow_pair", "S37-4", "a: !!omap [<<: {p: 1}]\n", True),
+    ("a_merge_key_on_an_explicit_flow_pair", "S37-4", "a: !!omap [? <<: {p: 1}]\n", True),
+    ("a_merge_key_with_a_scalar_value_in_flow", "S37-4", "a: !!omap [{<<: 1}]\n", True),
+    ("a_merge_key_with_a_scalar_value_in_block", "S37-4", "a: !!omap\n  - <<: 1\n", True),
+    ("a_collection_key_on_an_explicit_flow_pair", "S37-4", "a: !!omap [? [1]: 2]\n", "port_refuses"),
 ]
 
 PORT_ALONE_PROVENANCE = (
     "PyYAML reads the pair with the list standing as its key; the port "
     "refuses it as a collection standing as a key refuses everywhere in "
     "the subset, the model's keys standing as scalars under PORT4-1, "
-    "the one shape of this slice the arbiter reads and the port refuses "
-    "under S37-4"
+    "the one shape of this slice, in its two spellings, that the "
+    "arbiter reads and the port refuses under S37-4"
 )
 
 
