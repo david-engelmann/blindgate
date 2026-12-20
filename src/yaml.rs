@@ -2068,9 +2068,11 @@ impl Parser {
     /// peek reading skips the blank lines this reading
     /// counts. The block indentation is the digit's count
     /// past the parent indentation where a digit stands,
-    /// and the first content line's own indentation where
-    /// none stands, and a first content line standing at or
-    /// behind the header line's indentation leaves the
+    /// and where none stands the greater of the first
+    /// content line's own indentation and the widest blank
+    /// line standing before it, and a first content line
+    /// standing at or behind the header line's indentation
+    /// or falling short of that widest blank leaves the
     /// block empty.
     fn parse_block_scalar(
         &mut self,
@@ -2166,6 +2168,19 @@ impl Parser {
                 // it in the standing words, under S31-3.
                 if line.text.starts_with('\t') && line.indent < lead_blank_max {
                     return Err("the document is indented with a tab".to_string());
+                }
+                // An untabbed first content line whose
+                // indentation falls short of the widest
+                // blank line standing before it is not the
+                // scalar's content, under S38-2. The block
+                // indentation is the greater of the two
+                // measures, so the scalar reads with no
+                // content line here, and the line stands
+                // unconsumed for the structure around the
+                // header, which refuses it in its own
+                // standing words.
+                if !line.text.starts_with('\t') && line.indent < lead_blank_max {
+                    break;
                 }
                 block_indent = Some(line.indent);
             }
