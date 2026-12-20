@@ -963,6 +963,49 @@ fn slice38_block_indent_determination_cases_match_the_contract() {
     }
 }
 
+fn slice39_recordings() -> Vec<Json> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join("conformance")
+        .join("slice39_cases.json");
+    let text = fs::read_to_string(&path).expect("the slice 39 recordings file stands in the repo");
+    let parsed = JsonParser::new(&text).parse();
+    parsed
+        .get("cases")
+        .expect("the recordings carry cases")
+        .as_list()
+        .to_vec()
+}
+
+#[test]
+fn slice39_aliased_pair_cases_match_the_contract() {
+    let cases: Vec<Json> = slice39_recordings()
+        .into_iter()
+        .filter(|case| case.get("kind").map(|item| item.as_text()) == Some("aliased_pair"))
+        .collect();
+    assert!(!cases.is_empty(), "the recordings hold aliased pair cases");
+    assert_eq!(
+        cases.len(),
+        32,
+        "the slice 39 battery holds its thirty two cases"
+    );
+    for case in &cases {
+        let name = case.get("name").unwrap().as_text().to_string();
+        let input = case.get("input").unwrap().as_text();
+        let result = parse_yaml(input);
+        if case.get("python_error").is_some() {
+            assert!(result.is_err(), "case {name} refuses in the port too");
+        } else {
+            let value = result.unwrap_or_else(|err| panic!("case {name} errors: {err}"));
+            assert_eq!(
+                encode_port_value(&value),
+                *case.get("expected_value").unwrap(),
+                "case {name} value differs"
+            );
+        }
+    }
+}
+
 #[test]
 fn slice22_explicit_key_cases_match_the_contract() {
     let cases: Vec<Json> = slice22_recordings()
