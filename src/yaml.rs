@@ -2180,6 +2180,20 @@ impl Parser {
                 // header, which refuses it in its own
                 // standing words.
                 if !line.text.starts_with('\t') && line.indent < lead_blank_max {
+                    // A line whose whole text is whitespace
+                    // beyond the space, a no break space
+                    // the case in hand, is content the
+                    // structural skip would pass over in
+                    // silence, the scalar reading as empty
+                    // where the arbiter refuses the
+                    // document. It refuses here in the
+                    // deeper line words, under amendment
+                    // the first to slice 38.
+                    if line.text.trim().is_empty() {
+                        return Err(
+                            "a line stands deeper than the structure around it".to_string()
+                        );
+                    }
                     break;
                 }
                 block_indent = Some(line.indent);

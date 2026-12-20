@@ -943,8 +943,8 @@ fn slice38_block_indent_determination_cases_match_the_contract() {
     );
     assert_eq!(
         cases.len(),
-        45,
-        "the slice 38 battery holds its forty five cases"
+        47,
+        "the slice 38 battery holds its forty seven cases"
     );
     for case in &cases {
         let name = case.get("name").unwrap().as_text().to_string();

@@ -286,6 +286,37 @@ fn test_the_first_line_falls_short_family_refuses_in_the_geometry_words() {
 }
 
 #[test]
+fn test_an_excluded_line_of_whitespace_beyond_the_space_refuses_in_the_deeper_words() {
+    // Amendment the first. A first content line
+    // whose whole text is a no break space falls
+    // short of a wider blank line before it, and
+    // the structural skip would pass over it in
+    // silence where the arbiter refuses the
+    // document, so it refuses at the determination
+    // in the deeper line words, in a mapping and
+    // in a sequence and at the root alike. On the
+    // head before the amendment each excluded form
+    // reads with the scalar empty.
+    for doc in [
+        "k: |\n      \n  \u{a0}\nj: 1\n",
+        "k: |\n      \n  \u{a0}\n",
+        "|\n      \n  \u{a0}\n",
+        "a:\n  k: |\n        \n   \u{a0}\n",
+        "- |\n      \n  \u{a0}\n",
+    ] {
+        let err = parse_yaml(doc).unwrap_err();
+        assert_eq!(err, DEEPER, "the class refuses in the deeper words");
+    }
+    // Standing where no blank line exceeds it the
+    // line is not excluded and composes as content,
+    // as it composed before this slice.
+    let doc = parse_yaml("k: |\n  \u{a0}\n").expect("the document reads");
+    assert_eq!(doc.get("k"), Some(&text("\u{a0}\n")));
+    let doc = parse_yaml("k: |\n \n  \u{a0}\n").expect("the document reads");
+    assert_eq!(doc.get("k"), Some(&text("\n\u{a0}\n")));
+}
+
+#[test]
 fn test_blank_lines_standing_before_structure_read_as_they_read() {
     // Guard. The structural skip stands width blind
     // in both readers, and blank lines standing

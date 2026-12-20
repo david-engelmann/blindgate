@@ -73,6 +73,8 @@ CASES = [
     ("a_wide_blank_before_plain_text_content_refuses", "S38-2", "k: |\n      \n  plain text here\n", True),
     ("the_first_of_two_block_scalars_excluded_refuses", "S38-2", "a: |\n      \n  x\nb: 2\n", True),
     ("a_spaces_and_tab_line_before_the_first_content_line_refuses", "S38-5", "k: |\n   \t\n  x\n", True),
+    ("a_no_break_space_line_excluded_under_a_key_refuses", "S38-2", "k: |\n      \n  \u00a0\nj: 1\n", True),
+    ("a_no_break_space_line_excluded_at_the_root_refuses", "S38-2", "|\n      \n  \u00a0\n", True),
 ]
 
 

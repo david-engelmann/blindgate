@@ -633,6 +633,20 @@
    "name": "a_spaces_and_tab_line_before_the_first_content_line_refuses",
    "python_error": "PyYAML refuses the document",
    "source": "S38-5"
+  },
+  {
+   "input": "k: |\n      \n  \u00a0\nj: 1\n",
+   "kind": "block_indent_determination",
+   "name": "a_no_break_space_line_excluded_under_a_key_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "|\n      \n  \u00a0\n",
+   "kind": "block_indent_determination",
+   "name": "a_no_break_space_line_excluded_at_the_root_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
   }
  ],
  "generated_by": "tools/gen_slice38.py against PyYAML 6.0.1, every case a shared standing"
