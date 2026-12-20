@@ -2190,9 +2190,7 @@ impl Parser {
                     // deeper line words, under amendment
                     // the first to slice 38.
                     if line.text.trim().is_empty() {
-                        return Err(
-                            "a line stands deeper than the structure around it".to_string()
-                        );
+                        return Err("a line stands deeper than the structure around it".to_string());
                     }
                     break;
                 }
