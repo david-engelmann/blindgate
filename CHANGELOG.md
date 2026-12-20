@@ -2,6 +2,10 @@
 
 All notable changes to blindgate are recorded in this file.
 
+## 0.27.0 on 2026-12-20
+
+- Complete slice 38, raising the block scalar determination where the header carries no digit to the greater of the first content line's indentation and the widest blank line standing before it, so a first content line falling short of that count is not the scalar's content and falls to the enclosing structure's refusal, with the first line falls short family stated as ground and the silence class the reviews widened refused at the determination itself under amendment the second.
+
 ## 0.26.0 on 2026-12-20
 
 - Complete slice 37, reading the omap and pairs tags as a list of one pair mappings with the pair judgement standing at composition, narrowing the stated limit of S21-4 for those two names with binary and set left unread, and the aliased pair standing as a stated limit under amendment the second.

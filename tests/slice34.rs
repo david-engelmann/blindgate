@@ -200,9 +200,10 @@ fn test_absolute_root_handles_domain_paths_without_cwd() {
     assert_eq!(parsed.reads, vec!["src/lib.rs".to_string()]);
 }
 
-// The crate version moved to 0.26.0 at the slice 37 closure, after moving
-// to 0.25.0 at the slice 36 closure, after moving to 0.24.0 at the slice 35
-// closure, after this pin aligned it to 0.23.0 in this slice, and the two
+// The crate version moved to 0.27.0 at the slice 38 closure, after moving
+// to 0.26.0 at the slice 37 closure, after moving to 0.25.0 at the slice 36
+// closure, after moving to 0.24.0 at the slice 35 closure, after this pin
+// aligned it to 0.23.0 in this slice, and the two
 // cargo assertions below move with those moves as their named mechanical
 // consequence. The launch surfaces the sibling pins read stand at the
 // 0.23.0 alignment until a later slice moves them, and this pin's name
@@ -211,8 +212,8 @@ fn test_absolute_root_handles_domain_paths_without_cwd() {
 fn test_crate_version_aligns_to_0_23_0_with_clean_excludes() {
     let manifest = read_repo_file("Cargo.toml");
     assert!(
-        manifest.contains("version = \"0.26.0\""),
-        "Cargo.toml version must stand at 0.26.0"
+        manifest.contains("version = \"0.27.0\""),
+        "Cargo.toml version must stand at 0.27.0"
     );
     for excluded in ["playground/**", "packaging/**", "scripts/**", "skills/**"] {
         assert!(
@@ -222,8 +223,8 @@ fn test_crate_version_aligns_to_0_23_0_with_clean_excludes() {
     }
     let lock = read_repo_file("Cargo.lock");
     assert!(
-        lock.contains("name = \"blindgate\"\nversion = \"0.26.0\""),
-        "Cargo.lock version must match 0.26.0"
+        lock.contains("name = \"blindgate\"\nversion = \"0.27.0\""),
+        "Cargo.lock version must match 0.27.0"
     );
 }
 
