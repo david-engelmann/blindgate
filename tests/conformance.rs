@@ -843,8 +843,8 @@ fn slice36_contentless_tab_cases_match_the_contract() {
     );
     assert_eq!(
         cases.len(),
-        53,
-        "the slice 36 battery holds its fifty three cases"
+        69,
+        "the slice 36 battery holds its sixty nine cases"
     );
     for case in &cases {
         let name = case.get("name").unwrap().as_text().to_string();

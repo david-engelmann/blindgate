@@ -246,6 +246,118 @@
    "source": "S36-2"
   },
   {
+   "input": "a: 'abc'\u2028\t\nb: 2\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_piece_after_a_single_quoted_scalars_closing_quote",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: \"abc\"\u2028\t\nb: 2\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_piece_after_a_double_quoted_scalars_closing_quote",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: 'abc'\u2029\t\nb: 2\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_piece_after_a_quoted_scalar_across_a_paragraph_separator",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: 'abc'\u2028\t  \nb: 2\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_piece_with_spaces_after_the_tab_after_a_quoted_scalar",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: 'abc'\u2028\t# x\nb: 2\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_comment_piece_after_a_quoted_scalar",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "'abc'\u2028\t\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_piece_after_a_root_quoted_scalar",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "- 'abc'\u2028\t\n- 2\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_piece_after_a_quoted_scalar_standing_as_a_sequence_entry",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "'abc'\u2028\t\n: 1\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_piece_after_a_quoted_key",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: [abc\n\t\n  def]\n",
+   "kind": "contentless_tab",
+   "name": "a_contentless_tabbed_line_continuing_a_plain_scalar_in_a_flow_sequence",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: {k: abc\n\t\n  def}\n",
+   "kind": "contentless_tab",
+   "name": "a_contentless_tabbed_line_continuing_a_plain_scalar_in_a_flow_mapping",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: [abc\n  \t\n  def]\n",
+   "kind": "contentless_tab",
+   "name": "a_contentless_tabbed_line_behind_spaces_continuing_a_plain_scalar_in_a_flow_sequence",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: [abc\n\t# note\n  def]\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_comment_line_continuing_a_plain_scalar_in_a_flow_sequence",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: [[abc\n\t\n  def]]\n",
+   "kind": "contentless_tab",
+   "name": "a_contentless_tabbed_line_continuing_a_plain_scalar_in_a_nested_flow_sequence",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: [abc\n\t\n]\n",
+   "kind": "contentless_tab",
+   "name": "a_contentless_tabbed_line_continuing_a_plain_scalar_before_a_flow_close",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "[abc\n\t\ndef]\n",
+   "kind": "contentless_tab",
+   "name": "a_contentless_tabbed_line_continuing_a_plain_scalar_in_a_root_flow_sequence",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
+   "input": "a: [abc\u2028\t\n, 2]\n",
+   "kind": "contentless_tab",
+   "name": "a_tabbed_blank_piece_after_a_wide_break_continuing_a_plain_scalar_in_a_flow_sequence",
+   "python_error": "PyYAML refuses the document",
+   "source": "S36-2"
+  },
+  {
    "input": "a: |\n  x\n\t\n  y\n",
    "kind": "contentless_tab",
    "name": "a_tab_only_line_inside_a_literal_blocks_span",

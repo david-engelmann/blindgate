@@ -253,3 +253,102 @@ fn test_a_document_whose_blank_and_comment_lines_carry_no_tab_reads_as_it_reads_
     assert_eq!(code_j, 0);
     assert_eq!(out_j, expected_json);
 }
+
+#[test]
+fn test_a_tabbed_piece_standing_after_a_quoted_scalars_closing_quote_refuses_in_the_tab_words() {
+    // The piece stands past the closing quote on the
+    // scalar's own physical line, split from it by a
+    // wide break, so no scalar reading consumes it as
+    // its own and S36-2 refuses it in the standing
+    // words. At the head before the repair the quoted
+    // reading's rejoin consumed the piece inside the
+    // scalar's line and the port read every block
+    // spelling whole.
+    let docs = [
+        "a: 'abc'\u{2028}\t\nb: 2\n",
+        "a: \"abc\"\u{2028}\t\nb: 2\n",
+        "a: 'abc'\u{2029}\t\nb: 2\n",
+        "a: 'abc'\u{2028}\t  \nb: 2\n",
+        "a: 'abc'\u{2028}\t# x\nb: 2\n",
+        "'abc'\u{2028}\t\n",
+        "- 'abc'\u{2028}\t\n- 2\n",
+    ];
+    for doc in docs {
+        let err = parse_yaml(doc).expect_err("the document refuses");
+        assert_eq!(
+            err, TABBED,
+            "the piece after the closing quote refuses in the standing words in {doc:?}"
+        );
+    }
+    // The piece standing inside the scalar reads as
+    // S35-3 states it, the repair reaching no further
+    // than the pieces past the close.
+    let doc = parse_yaml("a: 'abc\u{2028}\t\n  def'\n").expect("the piece inside reads");
+    assert_eq!(
+        doc.get("a"),
+        Some(&text("abc\u{2028}\ndef")),
+        "a tabbed piece standing inside a quoted scalar stands as the scalar's own"
+    );
+    // The flow spellings of the family already refuse
+    // in the standing words through the flow span
+    // check, and the repair does not move them.
+    let err = parse_yaml("a: ['abc'\u{2028}\t\n, 2]\n").expect_err("the document refuses");
+    assert_eq!(err, TABBED);
+}
+
+#[test]
+fn test_a_tabbed_piece_standing_after_a_quoted_key_refuses_in_the_tab_words() {
+    // A words only discrimination. At the head before
+    // the repair this shape refuses as content
+    // standing after the document ends, the piece
+    // consumed inside the quoted reading before any
+    // judgement site could see it, and from the repair
+    // it refuses in the standing tab words, its ground
+    // standing as the tab itself.
+    let err = parse_yaml("'abc'\u{2028}\t\n: 1\n").expect_err("the document refuses");
+    assert_eq!(err, TABBED);
+    let err = parse_yaml("\"abc\"\u{2028}\t\n: 1\n").expect_err("the document refuses");
+    assert_eq!(err, TABBED);
+}
+
+#[test]
+fn test_a_contentless_tabbed_line_continuing_a_plain_scalar_in_a_flow_collection_refuses_in_the_tab_words(
+) {
+    // The line stands in the flow collection's span
+    // outside any quoted scalar, so S36-2 refuses it
+    // in the standing words. At the head before the
+    // repair the flow plain reading met the line's tab
+    // inside its token scan and refused in the flow
+    // token words instead.
+    let docs = [
+        "a: [abc\n\t\n  def]\n",
+        "a: {k: abc\n\t\n  def}\n",
+        "a: [abc\n  \t\n  def]\n",
+        "a: [abc\n\t# note\n  def]\n",
+        "a: [[abc\n\t\n  def]]\n",
+        "a: [abc\n\t\n]\n",
+        "[abc\n\t\ndef]\n",
+        "a: [abc\u{2028}\t\n, 2]\n",
+    ];
+    for doc in docs {
+        let err = parse_yaml(doc).expect_err("the document refuses");
+        assert_eq!(
+            err, TABBED,
+            "the continuation line refuses in the standing words in {doc:?}"
+        );
+    }
+    // A tab standing inside a plain scalar's own text,
+    // or after content on its line, keeps the flow
+    // token words exactly, the repair reaching no
+    // further than the contentless line.
+    let err = parse_yaml("a: [x\ty]\n").expect_err("the document refuses");
+    assert_eq!(
+        err, "a tab stands inside a plain scalar, which the subset does not carry",
+        "the flow token words stand on a content carrying line"
+    );
+    let err = parse_yaml("a: [abc\tdef]\n").expect_err("the document refuses");
+    assert_eq!(
+        err, "a tab stands inside a plain scalar, which the subset does not carry",
+        "the flow token words stand where the tab follows the scalar's own text"
+    );
+}
