@@ -1193,6 +1193,16 @@ impl Parser {
                 let (key, value, merge_key) = self.parse_explicit_entry(&cur, indent, depth)?;
                 written_entries += 1;
                 merge_stood |= merge_key;
+                if judge_pair && merge_key {
+                    // A judged pair carrying a merge key
+                    // refuses under S37-4 before the merge
+                    // value is read, in the another kind
+                    // wording.
+                    return Err(
+                        "a tag stands on a value of another kind, which the subset does not carry"
+                            .to_string(),
+                    );
+                }
                 if merge_key {
                     merge_groups.extend(merge_groups_of(value)?);
                 } else {
@@ -1220,6 +1230,16 @@ impl Parser {
             };
             written_entries += 1;
             merge_stood |= split.merge_key;
+            if judge_pair && split.merge_key {
+                // A judged pair carrying a merge key
+                // refuses under S37-4 before the merge
+                // value is read, in the another kind
+                // wording.
+                return Err(
+                    "a tag stands on a value of another kind, which the subset does not carry"
+                        .to_string(),
+                );
+            }
             if split.merge_key {
                 merge_groups.extend(merge_groups_of(value)?);
             } else {
@@ -3113,6 +3133,13 @@ impl<'a> FlowSource<'a> {
                 if item == Value::Text("<<".to_string())
                     && !matches!(item_lead, Some('\'') | Some('"'))
                 {
+                    // A judged pair carrying a merge key
+                    // refuses under S37-4 before the merge
+                    // is read, in the another kind wording,
+                    // whatever the merge value stands as.
+                    if judge_pairs {
+                        return Err("a tag stands on a value of another kind, which the subset does not carry".to_string());
+                    }
                     let assembled = assemble_mapping(merge_groups_of(value)?, Vec::new());
                     items.push(assembled);
                     self.skip_space();
@@ -3147,6 +3174,19 @@ impl<'a> FlowSource<'a> {
                                 .to_string(),
                         );
                     }
+                }
+                // The pair built here is built by the
+                // sequence reading itself, and a
+                // collection standing as its key refuses
+                // in the explicit key wording, the
+                // model's keys standing as scalars. The
+                // braced spelling of the same pair
+                // refuses at the flow mapping reading.
+                if matches!(item, Value::List(_) | Value::Map(_)) {
+                    return Err(
+                        "a collection stands as an explicit key, which the subset does not carry"
+                            .to_string(),
+                    );
                 }
                 let mut pair = Vec::new();
                 yaml_map_insert(&mut pair, item, value);
@@ -3346,6 +3386,16 @@ impl<'a> FlowSource<'a> {
             };
             written_entries += 1;
             if plain_spelling && key == Value::Text("<<".to_string()) {
+                if judge_pair {
+                    // A judged pair carrying a merge key
+                    // refuses under S37-4 before the merge
+                    // value is read, in the another kind
+                    // wording.
+                    return Err(
+                        "a tag stands on a value of another kind, which the subset does not carry"
+                            .to_string(),
+                    );
+                }
                 merge_stood = true;
                 merge_groups.extend(merge_groups_of(value)?);
             } else {
