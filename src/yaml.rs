@@ -2068,9 +2068,11 @@ impl Parser {
     /// peek reading skips the blank lines this reading
     /// counts. The block indentation is the digit's count
     /// past the parent indentation where a digit stands,
-    /// and the first content line's own indentation where
-    /// none stands, and a first content line standing at or
-    /// behind the header line's indentation leaves the
+    /// and where none stands the greater of the first
+    /// content line's own indentation and the widest blank
+    /// line standing before it, and a first content line
+    /// standing at or behind the header line's indentation
+    /// or falling short of that widest blank leaves the
     /// block empty.
     fn parse_block_scalar(
         &mut self,
@@ -2129,6 +2131,45 @@ impl Parser {
                 None
             }
         };
+        // The structural skip sets a line aside
+        // wherever its text trims to nothing or its
+        // trimmed text opens with a hash, the
+        // judgement is_ignorable records. A line the
+        // skip would cross in silence whose silence
+        // rests on whitespace beyond the space, the
+        // character standing as the line's whole text
+        // or standing before its hash, is content in
+        // the arbiter's reading, the hash opening no
+        // comment there, so the determination refuses
+        // such a line in its own words wherever it
+        // would otherwise leave the line to the skip
+        // within S38-2's shape, under amendment the
+        // second to slice 38. A tabbed line stands
+        // under the tabbed judgements and never in
+        // this class, and a comment line spelled in
+        // plain characters, its hash standing first
+        // in its text, is the skip's own ground in
+        // both readers and stands outside it.
+        let silenced = |line: &RawLine| -> bool {
+            if line.tabbed {
+                return false;
+            }
+            let trimmed = line.text.trim();
+            if trimmed.is_empty() {
+                line.text
+                    .chars()
+                    .any(|c| c.is_whitespace() && c != ' ' && c != '\t')
+            } else if trimmed.starts_with('#') {
+                match line.text.find('#') {
+                    Some(hash) => line.text[..hash]
+                        .chars()
+                        .any(|c| c.is_whitespace() && c != ' ' && c != '\t'),
+                    None => false,
+                }
+            } else {
+                false
+            }
+        };
         struct BlockLine {
             text: String,
             deep: bool,
@@ -2155,6 +2196,19 @@ impl Parser {
                     continue;
                 }
                 if line.indent <= header_indent {
+                    // A line of the silenced class
+                    // standing at or behind the header
+                    // line's indentation ends the scalar
+                    // before the exclusion below is
+                    // reached, and where it falls short
+                    // of the widest blank line standing
+                    // before it the skip would cross it
+                    // in silence, so it refuses here in
+                    // the deeper line words, under
+                    // amendment the second to slice 38.
+                    if line.indent < lead_blank_max && silenced(line) {
+                        return Err("a line stands deeper than the structure around it".to_string());
+                    }
                     items.clear();
                     break;
                 }
@@ -2166,6 +2220,32 @@ impl Parser {
                 // it in the standing words, under S31-3.
                 if line.text.starts_with('\t') && line.indent < lead_blank_max {
                     return Err("the document is indented with a tab".to_string());
+                }
+                // An untabbed first content line whose
+                // indentation falls short of the widest
+                // blank line standing before it is not the
+                // scalar's content, under S38-2. The block
+                // indentation is the greater of the two
+                // measures, so the scalar reads with no
+                // content line here, and the line stands
+                // unconsumed for the structure around the
+                // header, which refuses it in its own
+                // standing words.
+                if !line.text.starts_with('\t') && line.indent < lead_blank_max {
+                    // A line of the silenced class, a no
+                    // break space the case in hand, is
+                    // content the structural skip would
+                    // pass over in silence, the scalar
+                    // reading as empty where the arbiter
+                    // refuses the document. It refuses
+                    // here in the deeper line words,
+                    // under amendment the first to slice
+                    // 38 as widened by amendment the
+                    // second.
+                    if silenced(line) {
+                        return Err("a line stands deeper than the structure around it".to_string());
+                    }
+                    break;
                 }
                 block_indent = Some(line.indent);
             }
