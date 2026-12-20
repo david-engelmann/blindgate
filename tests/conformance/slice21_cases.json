@@ -526,11 +526,41 @@
    "source": "S21-4"
   },
   {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "a"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "x"
+           },
+           {
+            "t": "int",
+            "v": "1"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
    "input": "a: !!omap [x: 1]\n",
    "kind": "tag",
    "name": "an_omap_tag_stands_as_a_stated_limit",
-   "port_refuses": true,
-   "provenance": "PyYAML reads a shape the value model does not carry; the port refuses it under S21-4 as its stated limit",
+   "provenance": "The stated limit of S21-4 stood for this case until slice 37 retired it; the omap tag reads under S37-3 from that slice, and the recorded value stands as the arbiter reads the document",
    "source": "S21-4"
   }
  ],

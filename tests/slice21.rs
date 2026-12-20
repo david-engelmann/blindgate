@@ -94,12 +94,18 @@ fn test_a_tag_and_an_anchor_stand_together_in_either_order() {
 
 #[test]
 fn test_an_unread_tag_refuses() {
+    // The omap spelling stood in this list until
+    // slice 37, whose S37-5 names its leaving as a
+    // mechanical consequence of that slice. The tag
+    // reads from slice 37 under S37-3, and its
+    // readings stand pinned in tests/slice37.rs. The
+    // binary and set spellings stay here, unread as
+    // S21-4 states them.
     for text in [
         "a: !!unknown x\n",
         "a: !custom x\n",
         "a: !!binary aGk=\n",
         "a: !!set {x: null}\n",
-        "a: !!omap [x: 1]\n",
         "a: !<tag:yaml.org,2002:unknown> x\n",
     ] {
         assert_eq!(

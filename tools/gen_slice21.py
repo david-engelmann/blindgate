@@ -35,7 +35,7 @@ CASES = [
     ("a_tag_on_an_alias_refuses_in_both", "S21-5", "a: &x 42\nb: !!str *x\n", "python_error"),
     ("a_binary_tag_stands_as_a_stated_limit", "S21-4", "a: !!binary aGk=\n", "port_refuses"),
     ("a_set_tag_stands_as_a_stated_limit", "S21-4", "a: !!set {x: null, y: null}\n", "port_refuses"),
-    ("an_omap_tag_stands_as_a_stated_limit", "S21-4", "a: !!omap [x: 1]\n", "port_refuses"),
+    ("an_omap_tag_stands_as_a_stated_limit", "S21-4", "a: !!omap [x: 1]\n", "retired_limit"),
 ]
 
 
@@ -52,6 +52,13 @@ def enc(value):
         return {"t": "timestamp", "v": str(value)}
     if isinstance(value, str):
         return {"t": "text", "v": value}
+    if isinstance(value, tuple):
+        # The pair rendering rule of S37-6, gained in
+        # the act S37-5 names. The arbiter's pair, a two
+        # tuple of its key and its value, renders as the
+        # one pair mapping it composes to in the port.
+        key, item = value
+        return {"t": "map", "v": [[enc(key), enc(item)]]}
     if isinstance(value, list):
         return {"t": "list", "v": [enc(v) for v in value]}
     if isinstance(value, dict):
@@ -76,6 +83,14 @@ for name, source, doc, refusal in CASES:
         case["provenance"] = (
             "PyYAML reads a shape the value model does not carry; "
             "the port refuses it under S21-4 as its stated limit"
+        )
+    elif refusal == "retired_limit":
+        case["expected_value"] = enc(yaml.safe_load(doc))
+        case["provenance"] = (
+            "The stated limit of S21-4 stood for this case until "
+            "slice 37 retired it; the omap tag reads under S37-3 "
+            "from that slice, and the recorded value stands as "
+            "the arbiter reads the document"
         )
     else:
         case["expected_value"] = enc(yaml.safe_load(doc))
