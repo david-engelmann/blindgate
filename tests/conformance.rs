@@ -986,8 +986,8 @@ fn slice39_aliased_pair_cases_match_the_contract() {
     assert!(!cases.is_empty(), "the recordings hold aliased pair cases");
     assert_eq!(
         cases.len(),
-        32,
-        "the slice 39 battery holds its thirty two cases"
+        33,
+        "the slice 39 battery holds its thirty three cases"
     );
     for case in &cases {
         let name = case.get("name").unwrap().as_text().to_string();

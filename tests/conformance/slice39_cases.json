@@ -141,6 +141,13 @@
    "source": "S39-4"
   },
   {
+   "input": "s: &s\n  - {x: 1, x: 2}\nm: &m {<<: *s}\nb: !!omap [*m]\n",
+   "kind": "aliased_pair",
+   "name": "a_merge_value_arriving_by_alias_to_an_anchored_block_sequence",
+   "python_error": "PyYAML refuses the document",
+   "source": "S39-4"
+  },
+  {
    "input": "m: &m {true: 1, 1: 2}\nb: !!omap [*m]\n",
    "kind": "aliased_pair",
    "name": "an_anchor_in_the_numeric_key_family",

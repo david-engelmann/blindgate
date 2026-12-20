@@ -51,6 +51,7 @@ CASES = [
     ("a_merge_reached_through_a_chain_of_two_aliases", "S39-4", "a1: &a1 {p: 1, p: 2}\na2: &a2 {<<: *a1}\nm: &m {<<: *a2}\nb: !!omap [*m]\n", True),
     ("a_merge_sequence_mixing_an_aliased_source_with_a_spelled_one", "S39-4", "a1: &a1 {p: 1, p: 2}\nm: &m {<<: [*a1, {q: 1}]}\nb: !!omap [*m]\n", True),
     ("a_merge_value_arriving_by_alias_to_an_anchored_sequence", "S39-4", "s: &s [{p: 1}, {p: 2}]\nm: &m {<<: *s}\nb: !!omap [*m]\n", True),
+    ("a_merge_value_arriving_by_alias_to_an_anchored_block_sequence", "S39-4", "s: &s\n  - {x: 1, x: 2}\nm: &m {<<: *s}\nb: !!omap [*m]\n", True),
     ("an_anchor_in_the_numeric_key_family", "S39-4", "m: &m {true: 1, 1: 2}\nb: !!omap [*m]\n", True),
     ("an_anchor_written_in_explicit_key_spelling", "S39-4", "m: &m\n  ? x\n  : 1\n  ? x\n  : 2\nb: !!omap [*m]\n", True),
     ("an_anchor_completed_standing_alone_on_a_dash_line", "S39-2", "list:\n  - &m\n    x: 1\n    x: 2\nb: !!omap [*m]\n", True),

@@ -474,3 +474,147 @@ fn test_a_document_carrying_no_aliased_pair_reads_as_it_read() {
     assert_eq!(code_j, 0);
     assert_eq!(out_j, expected_json);
 }
+
+#[test]
+fn test_an_overflowing_count_stands_unknown_and_refuses_under_judgement() {
+    // The doubling chain of amendment the first to slice
+    // 39. Each anchor merges the one before it twice, so
+    // its flattened written count doubles at every step,
+    // and the count stands past the machine's number
+    // before the chain ends. A count that cannot be
+    // counted stands unknown under S39-2, and a judged
+    // alias standing on an anchor whose count ran through
+    // the overflow refuses in the another kind wording on
+    // both judged routes, the mapping merge route and
+    // the sequence accumulation route.
+    let mut chain = String::from("a0: &a0 {x: 0}\n");
+    for step in 1..=64 {
+        chain.push_str(&format!(
+            "a{step}: &a{step} {{<<: [*a{}, *a{}]}}\n",
+            step - 1,
+            step - 1
+        ));
+    }
+    let through_a_mapping = format!("{chain}af: &af {{<<: *a64, x: 1}}\nb: !!omap [*af]\n");
+    let err = parse_yaml(&through_a_mapping).unwrap_err();
+    assert!(
+        err.contains(ANOTHER_KIND),
+        "the mapping route refuses in the another kind wording: {err}"
+    );
+    let through_a_sequence =
+        format!("{chain}s: &s [*a63, *a63]\nm: &m {{<<: *s, x: 1}}\nb: !!omap [*m]\n");
+    let err = parse_yaml(&through_a_sequence).unwrap_err();
+    assert!(
+        err.contains(ANOTHER_KIND),
+        "the sequence route refuses in the another kind wording: {err}"
+    );
+}
+
+#[test]
+fn test_a_document_whose_counts_overflow_reads_untagged_as_it_read() {
+    // The same chain standing untagged. No standing is
+    // consulted on an untagged reading, so the document
+    // reads on its composed values exactly as the base
+    // head reads it, every anchor composing to the one
+    // entry mapping however far its count ran.
+    let mut chain = String::from("a0: &a0 {x: 0}\n");
+    for step in 1..=64 {
+        chain.push_str(&format!(
+            "a{step}: &a{step} {{<<: [*a{}, *a{}]}}\n",
+            step - 1,
+            step - 1
+        ));
+    }
+    let doc = parse_yaml(&chain).expect("the untagged chain reads");
+    assert_eq!(
+        doc.get("a0"),
+        Some(&pair(text("x"), int("0"))),
+        "the first anchor composes to the one entry mapping"
+    );
+    assert_eq!(
+        doc.get("a64"),
+        Some(&pair(text("x"), int("0"))),
+        "the last anchor composes to the one entry mapping"
+    );
+}
+
+#[test]
+fn test_an_alias_standing_as_a_pair_key_in_a_flow_sequence_is_not_consulted() {
+    // The key spellings of amendment the first to slice
+    // 39. The anchor carries two written entries and one
+    // composed entry, so a consultation on the key
+    // spellings would refuse in the another kind
+    // wording, and no standing is consulted for an alias
+    // standing as a pair's key under S39-6. The explicit
+    // spellings refuse in the collection key wording and
+    // the implicit spellings in the flow entry wording,
+    // as the base head refuses them, and the element
+    // spelling standing beside them refuses in the
+    // another kind wording, which proves the judgement
+    // itself stands where the alias stands as an
+    // element.
+    const COLLECTION_KEY: &str =
+        "a collection stands as an explicit key, which the subset does not carry";
+    const FLOW_ENTRY: &str = "a flow entry is not followed by a comma";
+    for doc in [
+        "m: &m {x: 1, x: 2}\nb: !!omap [? *m: v]\n",
+        "m: &m {x: 1, x: 2}\nb: !!omap [? *m : v]\n",
+        "m: &m {x: 1, x: 2}\nb: !!pairs [? *m: v]\n",
+    ] {
+        let err = parse_yaml(doc).unwrap_err();
+        assert!(
+            err.contains(COLLECTION_KEY),
+            "the explicit key spelling refuses in the collection key wording: {err}"
+        );
+    }
+    for doc in [
+        "m: &m {x: 1, x: 2}\nb: !!omap [*m: v]\n",
+        "m: &m {x: 1, x: 2}\nb: !!omap [*m : v]\n",
+        "m: &m {x: 1, x: 2}\nb: !!pairs [*m: v]\n",
+    ] {
+        let err = parse_yaml(doc).unwrap_err();
+        assert!(
+            err.contains(FLOW_ENTRY),
+            "the implicit key spelling refuses in the flow entry wording: {err}"
+        );
+    }
+    let err = parse_yaml("m: &m {x: 1, x: 2}\nb: !!omap [*m]\n").unwrap_err();
+    assert!(
+        err.contains(ANOTHER_KIND),
+        "the element spelling refuses in the another kind wording: {err}"
+    );
+}
+
+#[test]
+fn test_an_anchored_block_sequence_standing_as_a_merge_value_contributes_its_sum() {
+    // The block sequence merge sum of amendment the
+    // first to slice 39. The anchored block sequence
+    // carries one element, and the element carries two
+    // written entries, so the sum the merge consumes
+    // stands at two where the element count and the
+    // composed length both stand at one. The judged
+    // alias refuses in the another kind wording, in the
+    // flow spelled element form, in the block spelled
+    // element form, and where the sequence stands
+    // spelled in place as the merge value with an
+    // aliased element, and the one entry control reads
+    // with its pair standing.
+    for doc in [
+        "s: &s\n  - {x: 1, x: 2}\nm: &m {<<: *s}\nb: !!omap [*m]\n",
+        "s: &s\n  -\n    x: 1\n    x: 2\nm: &m {<<: *s}\nb: !!omap [*m]\n",
+        "a: &a {x: 1, x: 2}\nm: &m\n  <<:\n    - *a\nb: !!omap [*m]\n",
+    ] {
+        let err = parse_yaml(doc).unwrap_err();
+        assert!(
+            err.contains(ANOTHER_KIND),
+            "the block sequence merge sum refuses in the another kind wording: {err}"
+        );
+    }
+    let doc = parse_yaml("s: &s\n  - {x: 1}\nm: &m {<<: *s}\nb: !!omap [*m]\n")
+        .expect("the one entry control reads");
+    assert_eq!(
+        doc.get("b"),
+        Some(&Value::List(vec![pair(text("x"), int("1"))])),
+        "the control composes the one pair the merge carries"
+    );
+}
