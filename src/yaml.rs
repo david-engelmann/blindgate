@@ -3214,11 +3214,14 @@ impl<'a> FlowSource<'a> {
     /// Whether the character the stream stands on
     /// stands on a line carrying no content, its
     /// segment's text standing as whitespace alone or
-    /// opening a comment, the same reading the block
-    /// side's ignorable test gives a line.
+    /// opening a comment. The whitespace is the
+    /// subset's separation whitespace, space and tab
+    /// alone, so a character the Unicode tables call
+    /// whitespace stands as content here, as it stands
+    /// in the stream.
     fn tab_stands_on_a_contentless_line(&self) -> bool {
         let segment = &self.segs[self.line_of[self.pos]].1;
-        let trimmed = segment.trim();
+        let trimmed = segment.trim_matches(|ch: char| ch == ' ' || ch == '\t');
         trimmed.is_empty() || trimmed.starts_with('#')
     }
 

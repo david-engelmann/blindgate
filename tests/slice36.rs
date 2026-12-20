@@ -351,4 +351,13 @@ fn test_a_contentless_tabbed_line_continuing_a_plain_scalar_in_a_flow_collection
         err, "a tab stands inside a plain scalar, which the subset does not carry",
         "the flow token words stand where the tab follows the scalar's own text"
     );
+    // A line carrying a no break space carries
+    // content, the subset's whitespace standing as
+    // space and tab alone, and the tab standing after
+    // it keeps the flow token words.
+    let err = parse_yaml("a: [abc\n\u{00A0}\t\n  def]\n").expect_err("the document refuses");
+    assert_eq!(
+        err, "a tab stands inside a plain scalar, which the subset does not carry",
+        "the flow token words stand where the line carries a no break space"
+    );
 }
