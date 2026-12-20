@@ -1,0 +1,639 @@
+{
+ "cases": [
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\nx\n"
+      }
+     ]
+    ]
+   },
+   "input": "k: |\n \n  x\n",
+   "kind": "block_indent_determination",
+   "name": "a_blank_line_narrower_than_the_first_content_line_reads",
+   "source": "S38-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\nx\n"
+      }
+     ]
+    ]
+   },
+   "input": "k: |\n  \n  x\n",
+   "kind": "block_indent_determination",
+   "name": "a_blank_line_at_the_first_content_lines_width_reads",
+   "source": "S38-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\nx\n"
+      }
+     ]
+    ]
+   },
+   "input": "k: |\n\n  x\n",
+   "kind": "block_indent_determination",
+   "name": "an_empty_blank_line_before_the_first_content_line_reads",
+   "source": "S38-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": ""
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "j"
+      },
+      {
+       "t": "int",
+       "v": "1"
+      }
+     ]
+    ]
+   },
+   "input": "k: |\n      \nj: 1\n",
+   "kind": "block_indent_determination",
+   "name": "a_wide_blank_before_a_block_with_no_content_line_reads",
+   "source": "S38-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\nx\n"
+      }
+     ]
+    ]
+   },
+   "input": "k: |\n      \n        x\n",
+   "kind": "block_indent_determination",
+   "name": "a_first_content_line_deeper_than_a_wide_blank_governs",
+   "source": "S38-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\nx\n"
+      }
+     ]
+    ]
+   },
+   "input": "k: |\n      \n      x\n",
+   "kind": "block_indent_determination",
+   "name": "a_first_content_line_at_a_wide_blanks_width_reads",
+   "source": "S38-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\nx\n"
+      }
+     ]
+    ]
+   },
+   "input": "k: |\n \n      x\n",
+   "kind": "block_indent_determination",
+   "name": "the_blank_measure_standing_in_the_content_lines_own_run_reads",
+   "source": "S38-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": ""
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "j"
+      },
+      {
+       "t": "int",
+       "v": "1"
+      }
+     ]
+    ]
+   },
+   "input": "k: |-\n      \nj: 1\n",
+   "kind": "block_indent_determination",
+   "name": "a_wide_blank_before_a_stripped_block_with_no_content_line_reads",
+   "source": "S38-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": ""
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "j"
+      },
+      {
+       "t": "int",
+       "v": "1"
+      }
+     ]
+    ]
+   },
+   "input": "k: >\n      \nj: 1\n",
+   "kind": "block_indent_determination",
+   "name": "a_wide_blank_before_a_folded_block_with_no_content_line_reads",
+   "source": "S38-3"
+  },
+  {
+   "expected_value": {
+    "t": "list",
+    "v": [
+     {
+      "t": "text",
+      "v": ""
+     },
+     {
+      "t": "text",
+      "v": "x"
+     }
+    ]
+   },
+   "input": "- |\n      \n- x\n",
+   "kind": "block_indent_determination",
+   "name": "a_scalar_left_empty_before_a_sequences_next_entry_reads",
+   "source": "S38-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "    \nx\n"
+      }
+     ]
+    ]
+   },
+   "input": "k: |2\n      \n  x\n",
+   "kind": "block_indent_determination",
+   "name": "a_digit_reads_a_wider_blanks_excess_as_content",
+   "source": "S38-6"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\nx\n"
+      }
+     ]
+    ]
+   },
+   "input": "k: |2\n \n  x\n",
+   "kind": "block_indent_determination",
+   "name": "a_digit_reads_past_a_narrower_blank",
+   "source": "S38-6"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "  \nx\n"
+      }
+     ]
+    ]
+   },
+   "input": "k: |4\n      \n    x\n",
+   "kind": "block_indent_determination",
+   "name": "a_digit_of_four_reads_a_wider_blanks_excess_as_content",
+   "source": "S38-6"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\t\n x\n"
+      }
+     ]
+    ]
+   },
+   "input": "k: |\n \t\n  x\n",
+   "kind": "block_indent_determination",
+   "name": "a_tabbed_line_with_fewer_spaces_than_the_content_reads",
+   "source": "S38-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\t\nx\n"
+      }
+     ]
+    ]
+   },
+   "input": "k: |\n  \t\n  x\n",
+   "kind": "block_indent_determination",
+   "name": "a_tabbed_line_with_spaces_matching_the_content_reads",
+   "source": "S38-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\t# c\n x\n"
+      }
+     ]
+    ]
+   },
+   "input": "k: |\n \t# c\n  x\n",
+   "kind": "block_indent_determination",
+   "name": "a_tabbed_comment_shaped_line_taken_up_as_content_reads",
+   "source": "S38-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\n\tx\n"
+      }
+     ]
+    ]
+   },
+   "input": "k: |\n      \n      \tx\n",
+   "kind": "block_indent_determination",
+   "name": "a_tabbed_content_line_at_the_widest_blank_reads",
+   "source": "S38-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\n\tx\n"
+      }
+     ]
+    ]
+   },
+   "input": "k: |\n  \n  \tx\n",
+   "kind": "block_indent_determination",
+   "name": "a_tabbed_content_line_matching_a_blank_reads",
+   "source": "S38-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "k:\n      \n  x: 1\n",
+   "kind": "block_indent_determination",
+   "name": "a_wide_blank_before_a_nested_mappings_first_entry_reads",
+   "source": "S38-6"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "plain"
+      }
+     ]
+    ]
+   },
+   "input": "k:\n      \n  plain\n",
+   "kind": "block_indent_determination",
+   "name": "a_wide_blank_before_a_plain_scalar_value_reads",
+   "source": "S38-6"
+  },
+  {
+   "input": "k: |\n      \n  x\n",
+   "kind": "block_indent_determination",
+   "name": "a_blank_line_wider_than_the_first_content_line_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "k: |\n      \n    x\n",
+   "kind": "block_indent_determination",
+   "name": "a_wide_blank_before_a_deeper_first_content_line_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "k: |\n \n      \n  x\n",
+   "kind": "block_indent_determination",
+   "name": "the_widest_blank_standing_last_governs",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "k: |\n      \n \n  x\n",
+   "kind": "block_indent_determination",
+   "name": "the_widest_blank_standing_first_governs",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "k: >\n      \n  x\n",
+   "kind": "block_indent_determination",
+   "name": "a_blank_line_wider_than_a_folded_blocks_first_content_line_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "|\n      \n  x\n",
+   "kind": "block_indent_determination",
+   "name": "a_blank_line_wider_than_a_root_blocks_first_content_line_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "- |\n      \n  x\n",
+   "kind": "block_indent_determination",
+   "name": "a_blank_line_wider_than_a_sequence_entrys_first_content_line_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "a:\n  k: |\n        \n    x\n",
+   "kind": "block_indent_determination",
+   "name": "a_blank_line_wider_than_a_nested_blocks_first_content_line_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "k: |-\n      \n  x\n",
+   "kind": "block_indent_determination",
+   "name": "a_wide_blank_under_strip_chomping_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "k: |+\n      \n  x\n",
+   "kind": "block_indent_determination",
+   "name": "a_wide_blank_under_keep_chomping_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "k: |\n      \n  x\n  y\n",
+   "kind": "block_indent_determination",
+   "name": "a_wide_blank_before_two_content_lines_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "k: |\n      \n x\n",
+   "kind": "block_indent_determination",
+   "name": "a_wide_blank_before_a_minimal_first_content_line_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "- |\n        \n    x\n- |\n  y\n",
+   "kind": "block_indent_determination",
+   "name": "a_wide_blank_before_the_first_of_two_sequence_scalars_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "- |\n      \n  - x\n",
+   "kind": "block_indent_determination",
+   "name": "an_excluded_line_spelled_as_a_sequence_entry_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "a:\n  k: |\n        \n    x\n  j: 1\n",
+   "kind": "block_indent_determination",
+   "name": "an_excluded_line_with_a_sibling_entry_after_it_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "|\n      \n  x: 1\n",
+   "kind": "block_indent_determination",
+   "name": "an_excluded_line_spelled_as_a_mapping_at_the_root_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "a:\n    k: |\n          \n     x\n",
+   "kind": "block_indent_determination",
+   "name": "a_wide_blank_under_a_deeply_indented_header_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "k: |\r\n      \r\n  x\r\n",
+   "kind": "block_indent_determination",
+   "name": "a_wide_blank_in_crlf_form_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "a: |\n  x\nb: |\n      \n  y\n",
+   "kind": "block_indent_determination",
+   "name": "a_wide_blank_before_the_second_of_two_block_scalars_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "- |\n      \n  x: 1\n",
+   "kind": "block_indent_determination",
+   "name": "an_excluded_line_spelled_as_a_mapping_entry_in_a_sequence_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "k: &a |\n      \n  x\n",
+   "kind": "block_indent_determination",
+   "name": "a_wide_blank_under_an_anchored_header_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "k: |\n      \n  x",
+   "kind": "block_indent_determination",
+   "name": "a_wide_blank_with_the_document_ending_without_a_break_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "k: |\n      \n  plain text here\n",
+   "kind": "block_indent_determination",
+   "name": "a_wide_blank_before_plain_text_content_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "a: |\n      \n  x\nb: 2\n",
+   "kind": "block_indent_determination",
+   "name": "the_first_of_two_block_scalars_excluded_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-2"
+  },
+  {
+   "input": "k: |\n   \t\n  x\n",
+   "kind": "block_indent_determination",
+   "name": "a_spaces_and_tab_line_before_the_first_content_line_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S38-5"
+  }
+ ],
+ "generated_by": "tools/gen_slice38.py against PyYAML 6.0.1, every case a shared standing"
+}
