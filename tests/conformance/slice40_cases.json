@@ -1,0 +1,992 @@
+{
+ "cases": [
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "x\n"
+      }
+     ]
+    ]
+   },
+   "input": "k:\n  |\n  x\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_literal_bare_header_under_a_key_reads",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "x y\n"
+      }
+     ]
+    ]
+   },
+   "input": "k:\n  >\n  x\n  y\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_folded_bare_header_under_a_key_reads",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "x"
+      }
+     ]
+    ]
+   },
+   "input": "k:\n  |-\n  x\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_strip_bare_header_under_a_key_reads",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "x\n"
+      }
+     ]
+    ]
+   },
+   "input": "k:\n  |+\n  x\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_keep_bare_header_under_a_key_reads",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "a"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "b"
+         },
+         {
+          "t": "text",
+          "v": "x\n"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "a:\n  b:\n    |\n    x\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_bare_header_in_a_nested_mapping_reads",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "x\n"
+      }
+     ]
+    ]
+   },
+   "input": "k:\n    |\n  x\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_header_deeper_than_its_content_reads",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "x\n"
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "j"
+      },
+      {
+       "t": "int",
+       "v": "1"
+      }
+     ]
+    ]
+   },
+   "input": "k:\n  |\n  x\nj: 1\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_bare_header_with_a_sibling_after_it_reads",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "x\n"
+      }
+     ]
+    ]
+   },
+   "input": "k:\n  # note\n  |\n  x\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_comment_line_between_key_and_header_reads",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "list",
+    "v": [
+     {
+      "t": "text",
+      "v": "x\n"
+     }
+    ]
+   },
+   "input": "-\n  |\n  x\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_bare_header_after_a_dash_alone_reads",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "list",
+    "v": [
+     {
+      "t": "map",
+      "v": [
+       [
+        {
+         "t": "text",
+         "v": "k"
+        },
+        {
+         "t": "text",
+         "v": "x\n"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "input": "- k:\n    |\n    x\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_bare_header_in_a_sequence_entrys_mapping_reads",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "list",
+    "v": [
+     {
+      "t": "text",
+      "v": "a\n"
+     },
+     {
+      "t": "text",
+      "v": "b\n"
+     }
+    ]
+   },
+   "input": "-\n  |\n  a\n-\n  |\n  b\n",
+   "kind": "block_scalar_bare_header",
+   "name": "two_bare_headers_in_one_sequence_read",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "a"
+      },
+      {
+       "t": "text",
+       "v": "x\n"
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "text",
+       "v": "y\n"
+      }
+     ]
+    ]
+   },
+   "input": "a:\n  |\n  x\nb:\n  |\n  y\n",
+   "kind": "block_scalar_bare_header",
+   "name": "two_bare_headers_in_one_mapping_read",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "x\n"
+      }
+     ]
+    ]
+   },
+   "input": "k:\n  | # note\n  x\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_bare_header_carrying_a_comment_reads",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "list",
+    "v": [
+     {
+      "t": "map",
+      "v": [
+       [
+        {
+         "t": "text",
+         "v": "a"
+        },
+        {
+         "t": "int",
+         "v": "1"
+        }
+       ],
+       [
+        {
+         "t": "text",
+         "v": "b"
+        },
+        {
+         "t": "text",
+         "v": "x\n"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "input": "- a: 1\n  b:\n    |\n    x\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_bare_header_as_a_sequence_entrys_second_key_reads",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "x\n"
+      }
+     ]
+    ]
+   },
+   "input": "'k':\n  |\n  x\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_bare_header_under_a_quoted_key_reads",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "x\n\ny\n"
+      }
+     ]
+    ]
+   },
+   "input": "k:\n  |\n  x\n\n  y\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_bare_header_with_an_internal_blank_reads",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "x"
+      }
+     ]
+    ]
+   },
+   "input": "k:\n  >-\n  x\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_folded_strip_bare_header_reads",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "- a\n"
+      }
+     ]
+    ]
+   },
+   "input": "k:\n  |\n  - a\n",
+   "kind": "block_scalar_bare_header",
+   "name": "sequence_shaped_content_under_a_bare_header_reads",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "x\n"
+      }
+     ]
+    ]
+   },
+   "input": "k:\n  |\n x\n",
+   "kind": "block_scalar_bare_header",
+   "name": "content_between_the_structure_and_the_header_reads",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "x\n"
+      }
+     ]
+    ]
+   },
+   "input": "? k\n:\n  |\n  x\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_bare_header_after_an_explicit_key_reads",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "x\n"
+      }
+     ]
+    ]
+   },
+   "input": "k: &a\n  |\n  x\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_bare_header_behind_an_anchor_on_the_key_line_reads",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "x\n"
+      }
+     ]
+    ]
+   },
+   "input": "k: !!str\n  |\n  x\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_bare_header_behind_a_tag_on_the_key_line_reads",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "text",
+    "v": "x\n"
+   },
+   "input": "---\n  |\n  x\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_bare_header_after_a_document_marker_reads",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "text",
+    "v": "x\n"
+   },
+   "input": "%YAML 1.2\n---\n  |\n  x\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_bare_header_after_a_directive_reads",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "# c\n"
+      }
+     ]
+    ]
+   },
+   "input": "k:\n  |\n  # c\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_comment_shaped_content_line_under_a_bare_header_reads",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "# c\n"
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "j"
+      },
+      {
+       "t": "int",
+       "v": "1"
+      }
+     ]
+    ]
+   },
+   "input": "k:\n  |\n  # c\nj: 1\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_comment_shaped_content_line_with_a_sibling_after_it_reads",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\tx\n"
+      }
+     ]
+    ]
+   },
+   "input": "k:\n  |\n  \tx\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_tabbed_content_line_under_a_bare_header_reads",
+   "source": "S40-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\nx\n"
+      }
+     ]
+    ]
+   },
+   "input": "k:\n  |\n \n  x\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_narrow_blank_before_a_bare_headers_content_reads",
+   "source": "S40-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\n"
+      }
+     ]
+    ]
+   },
+   "input": "k: |+\n\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_contentless_keep_with_one_blank_before_the_end_reads",
+   "source": "S40-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\n\n"
+      }
+     ]
+    ]
+   },
+   "input": "k: |+\n\n\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_contentless_keep_with_two_blanks_before_the_end_reads",
+   "source": "S40-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\n"
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "j"
+      },
+      {
+       "t": "int",
+       "v": "1"
+      }
+     ]
+    ]
+   },
+   "input": "k: |+\n\nj: 1\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_contentless_keep_with_one_blank_before_a_sibling_reads",
+   "source": "S40-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\n\n"
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "j"
+      },
+      {
+       "t": "int",
+       "v": "1"
+      }
+     ]
+    ]
+   },
+   "input": "k: |+\n\n\nj: 1\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_contentless_keep_with_two_blanks_before_a_sibling_reads",
+   "source": "S40-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\n"
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "j"
+      },
+      {
+       "t": "int",
+       "v": "1"
+      }
+     ]
+    ]
+   },
+   "input": "k: >+\n\nj: 1\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_contentless_folded_keep_before_a_sibling_reads",
+   "source": "S40-4"
+  },
+  {
+   "expected_value": {
+    "t": "text",
+    "v": "\n"
+   },
+   "input": "|+\n\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_contentless_keep_at_the_root_with_one_blank_reads",
+   "source": "S40-4"
+  },
+  {
+   "expected_value": {
+    "t": "text",
+    "v": "\n\n"
+   },
+   "input": "|+\n\n\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_contentless_keep_at_the_root_with_two_blanks_reads",
+   "source": "S40-4"
+  },
+  {
+   "expected_value": {
+    "t": "list",
+    "v": [
+     {
+      "t": "text",
+      "v": "\n"
+     },
+     {
+      "t": "int",
+      "v": "1"
+     }
+    ]
+   },
+   "input": "- |+\n\n- 1\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_contentless_keep_in_a_sequence_reads",
+   "source": "S40-4"
+  },
+  {
+   "expected_value": {
+    "t": "list",
+    "v": [
+     {
+      "t": "text",
+      "v": "\n\n"
+     },
+     {
+      "t": "int",
+      "v": "2"
+     }
+    ]
+   },
+   "input": "- |+\n\n\n- 2\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_contentless_keep_with_two_blanks_in_a_sequence_reads",
+   "source": "S40-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\n"
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "j"
+      },
+      {
+       "t": "int",
+       "v": "1"
+      }
+     ]
+    ]
+   },
+   "input": "k: |+\n    \nj: 1\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_contentless_keep_with_a_wide_blank_before_a_sibling_reads",
+   "source": "S40-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\n\n"
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "j"
+      },
+      {
+       "t": "int",
+       "v": "1"
+      }
+     ]
+    ]
+   },
+   "input": "k: |2+\n\n\nj: 1\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_contentless_keep_on_the_digit_route_reads",
+   "source": "S40-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\n\n"
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "j"
+      },
+      {
+       "t": "int",
+       "v": "1"
+      }
+     ]
+    ]
+   },
+   "input": "k:\n  |+\n\n\nj: 1\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_contentless_keep_on_the_bare_header_route_reads",
+   "source": "S40-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "k"
+      },
+      {
+       "t": "text",
+       "v": "\n"
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "j"
+      },
+      {
+       "t": "int",
+       "v": "1"
+      }
+     ]
+    ]
+   },
+   "input": "k: |+\r\n\r\nj: 1\r\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_contentless_keep_in_crlf_form_reads",
+   "source": "S40-4"
+  },
+  {
+   "input": "k:\n  |\nx\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_content_line_at_the_structures_indentation_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S40-3"
+  },
+  {
+   "input": "|\nx\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_root_header_whose_content_stands_at_column_zero_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S40-3"
+  },
+  {
+   "input": "k:\n  |\n      \n  x\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_wide_blank_before_a_bare_headers_content_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S40-3"
+  },
+  {
+   "input": "k: |\n      \n  x\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_wide_blank_before_a_key_line_headers_content_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S40-3"
+  },
+  {
+   "input": "k:\n  |\n      \n  \tx\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_tabbed_line_behind_a_wide_blank_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S40-3"
+  },
+  {
+   "input": "k:\n|\n x\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_header_at_the_keys_own_indentation_refuses_in_the_port_alone",
+   "port_refuses": true,
+   "provenance": "PyYAML reads the value under the key; the port refuses it in the words a mapping entry carries no colon, the header standing at the structure's own indentation not being taken as a value by the value routes under S40-6, the family's edge shape in its key spelling, that the arbiter reads and the port refuses",
+   "source": "S40-6"
+  },
+  {
+   "input": "-\n|\n x\n",
+   "kind": "block_scalar_bare_header",
+   "name": "a_header_at_the_sequences_own_indentation_refuses_in_the_port_alone",
+   "port_refuses": true,
+   "provenance": "PyYAML reads the entry; the port refuses it in the words content stands after the document ends, the header standing at the structure's own indentation not being taken as a value by the value routes under S40-6, the family's edge shape in its sequence spelling, that the arbiter reads and the port refuses",
+   "source": "S40-6"
+  }
+ ],
+ "generated_by": "tools/gen_slice40.py against PyYAML 6.0.1, every case but the two named a shared standing"
+}
