@@ -2194,14 +2194,19 @@ impl Parser {
     /// and where none stands the greater of the first
     /// content line's own indentation and the widest blank
     /// line standing before it, and a first content line
-    /// standing at or behind the header line's indentation
-    /// or falling short of that widest blank leaves the
-    /// block empty.
+    /// standing at or behind the enclosing structure's
+    /// indentation or falling short of that widest blank
+    /// leaves the block empty. The header line's own
+    /// indentation stands handed by the routes and
+    /// stands unconsulted from slice 40, the
+    /// determination judging against the enclosing
+    /// structure's indentation on every route, under
+    /// S40-2.
     fn parse_block_scalar(
         &mut self,
         lead: &str,
         parent_indent: usize,
-        header_indent: usize,
+        _header_indent: usize,
     ) -> Result<Value, String> {
         let junk =
             || "a block scalar header carries a character the subset does not read".to_string();
@@ -2318,21 +2323,31 @@ impl Parser {
                     at += 1;
                     continue;
                 }
-                if line.indent <= header_indent {
+                if line.indent <= parent_indent {
                     // A line of the silenced class
-                    // standing at or behind the header
-                    // line's indentation ends the scalar
-                    // before the exclusion below is
-                    // reached, and where it falls short
-                    // of the widest blank line standing
-                    // before it the skip would cross it
-                    // in silence, so it refuses here in
-                    // the deeper line words, under
-                    // amendment the second to slice 38.
+                    // standing at or behind the enclosing
+                    // structure's indentation ends the
+                    // scalar before the exclusion below
+                    // is reached, and where it falls
+                    // short of the widest blank line
+                    // standing before it the skip would
+                    // cross it in silence, so it refuses
+                    // here in the deeper line words,
+                    // under amendment the second to
+                    // slice 38.
                     if line.indent < lead_blank_max && silenced(line) {
                         return Err("a line stands deeper than the structure around it".to_string());
                     }
-                    items.clear();
+                    // The gathered blank items stand
+                    // cleared here, except under keep
+                    // chomping, where they stand
+                    // carried to the assembly, which
+                    // reads them as one break apiece
+                    // where no content line stands,
+                    // under S40-4.
+                    if chomping != Some(b'+') {
+                        items.clear();
+                    }
                     break;
                 }
                 // A first content line whose text begins
@@ -2409,7 +2424,28 @@ impl Parser {
         self.pos = at;
         let last_content = match items.iter().rposition(|item| !item.blank) {
             Some(at) => at,
-            None => return Ok(Value::Text(String::new())),
+            None => {
+                // No content line stands. Under keep
+                // chomping the gathered blank items
+                // read as one break apiece, each break
+                // standing in the form the item's own
+                // closing stands in, as the literal
+                // assembly renders a blank item's
+                // closing among content, under S40-4.
+                // Under every other chomping the
+                // scalar reads empty as it reads
+                // today.
+                if chomping == Some(b'+') {
+                    let mut out = String::new();
+                    for item in &items {
+                        if let Some(c) = item.closing {
+                            out.push(c);
+                        }
+                    }
+                    return Ok(Value::Text(out));
+                }
+                return Ok(Value::Text(String::new()));
+            }
         };
         let mut out = String::new();
         if !folded {
