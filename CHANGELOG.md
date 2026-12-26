@@ -4,7 +4,7 @@ All notable changes to blindgate are recorded in this file.
 
 ## 0.29.0 on 2026-12-26
 
-- Complete slice 40, judging a block scalar header standing alone on its own line against the enclosing structure's indentation in place of the header line's own, so the header reads with its content standing at the header's own indentation on every route that reaches the scalar reading on lines of its own, and keeping one break for each blank line standing after the header of a contentless block scalar under keep chomping, the gathered blanks standing carried at the determination's at or behind exit and read as one break apiece in each item's own closing form at the assembly, with the family's edge, a header standing at the enclosing structure's own indentation, standing outside the slice in the value routes.
+- Complete slice 40, judging the first content line of a block scalar whose header stands alone on its own line against the enclosing structure's indentation in place of the header line's own, so the header reads with its content standing at the header's own indentation on every route that reaches the scalar reading on lines of its own, and keeping one break for each blank line standing after the header of a contentless block scalar under keep chomping, the gathered blanks standing carried at the determination's at or behind exit and read as one break apiece in each item's own closing form at the assembly, with the family's edge, a header standing at the enclosing structure's own indentation, standing outside the slice in the value routes.
 
 ## 0.28.0 on 2026-12-20
 
