@@ -1,0 +1,2666 @@
+{
+ "cases": [
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "m"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "x"
+           },
+           {
+            "t": "int",
+            "v": "1"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "m: &m {<<: {x: 1}}\nb: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "a_top_level_anchor_carrying_a_merge_reads_as_a_judged_element",
+   "source": "S41-2"
+  },
+  {
+   "input": "outer:\n  m: &m {<<: {x: 1}}\nb: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "a_nested_anchor_carrying_a_merge_refuses_as_a_judged_element",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-2"
+  },
+  {
+   "input": "outer:\n  m: &m {<<: {x: 1}}\nb: !!pairs [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "a_nested_anchor_carrying_a_merge_refuses_under_the_pairs_tag",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-2"
+  },
+  {
+   "input": "outer: {m: &m {<<: {x: 1}}}\nb: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "a_nested_anchor_under_a_flow_outer_mapping_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "outer"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "m"
+         },
+         {
+          "t": "map",
+          "v": [
+           [
+            {
+             "t": "text",
+             "v": "x"
+            },
+            {
+             "t": "int",
+             "v": "1"
+            }
+           ]
+          ]
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "b"
+         },
+         {
+          "t": "list",
+          "v": [
+           {
+            "t": "map",
+            "v": [
+             [
+              {
+               "t": "text",
+               "v": "x"
+              },
+              {
+               "t": "int",
+               "v": "1"
+              }
+             ]
+            ]
+           }
+          ]
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "outer:\n  m: &m {<<: {x: 1}}\n  b: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "an_anchor_at_the_judged_sequences_depth_in_one_mapping_reads",
+   "source": "S41-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "a"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "m"
+         },
+         {
+          "t": "map",
+          "v": [
+           [
+            {
+             "t": "text",
+             "v": "x"
+            },
+            {
+             "t": "int",
+             "v": "1"
+            }
+           ]
+          ]
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "c"
+         },
+         {
+          "t": "list",
+          "v": [
+           {
+            "t": "map",
+            "v": [
+             [
+              {
+               "t": "text",
+               "v": "x"
+              },
+              {
+               "t": "int",
+               "v": "1"
+              }
+             ]
+            ]
+           }
+          ]
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "a:\n  m: &m {<<: {x: 1}}\nb:\n  c: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "an_anchor_at_the_judged_sequences_depth_across_siblings_reads",
+   "source": "S41-2"
+  },
+  {
+   "expected_value": {
+    "t": "list",
+    "v": [
+     {
+      "t": "map",
+      "v": [
+       [
+        {
+         "t": "text",
+         "v": "x"
+        },
+        {
+         "t": "int",
+         "v": "1"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "list",
+      "v": [
+       {
+        "t": "map",
+        "v": [
+         [
+          {
+           "t": "text",
+           "v": "x"
+          },
+          {
+           "t": "int",
+           "v": "1"
+          }
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "input": "- &m {<<: {x: 1}}\n- !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "an_anchor_standing_as_a_sequence_element_at_the_root_reads",
+   "source": "S41-2"
+  },
+  {
+   "input": "outer:\n  - &m {<<: {x: 1}}\nb: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "an_anchor_inside_a_sequence_elements_mapping_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-2"
+  },
+  {
+   "input": "a:\n  b:\n    m: &m {<<: {x: 1}}\nc: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "an_anchor_nested_twice_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "m"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "a"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "b"
+         },
+         {
+          "t": "list",
+          "v": [
+           {
+            "t": "map",
+            "v": [
+             [
+              {
+               "t": "text",
+               "v": "x"
+              },
+              {
+               "t": "int",
+               "v": "1"
+              }
+             ]
+            ]
+           }
+          ]
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "m: &m {<<: {x: 1}}\na:\n  b: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "an_anchor_shallower_than_the_judged_sequence_reads",
+   "source": "S41-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "outer"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "m"
+         },
+         {
+          "t": "map",
+          "v": [
+           [
+            {
+             "t": "text",
+             "v": "x"
+            },
+            {
+             "t": "int",
+             "v": "1"
+            }
+           ]
+          ]
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "x"
+           },
+           {
+            "t": "int",
+            "v": "1"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "outer:\n  m: &m {x: 1}\nb: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "an_anchor_carrying_no_merge_reads_as_a_judged_element",
+   "source": "S41-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "outer"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "m"
+         },
+         {
+          "t": "map",
+          "v": [
+           [
+            {
+             "t": "text",
+             "v": "x"
+            },
+            {
+             "t": "int",
+             "v": "1"
+            }
+           ]
+          ]
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "x"
+           },
+           {
+            "t": "int",
+            "v": "1"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "outer:\n  m: &m {<<: {x: 1}}\nb: [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "a_nested_anchor_read_by_an_unjudged_alias_reads",
+   "source": "S41-2"
+  },
+  {
+   "input": "outer:\n  m: &m {<<: {x: 1}, x: 2}\nb: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "an_anchor_whose_count_stands_at_two_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-2"
+  },
+  {
+   "input": "t: &t {x: 1}\nouter:\n  m: &m {<<: *t}\nb: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "an_anchor_whose_merge_arrives_by_alias_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-2"
+  },
+  {
+   "input": "outer:\n  m: &m {<<: [{x: 1}]}\nb: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "an_anchor_whose_merge_is_spelled_as_a_sequence_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-2"
+  },
+  {
+   "input": "outer:\n  m: &m {<<: {<<: {x: 1}}}\nb: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "an_anchor_whose_merge_value_carries_its_own_merge_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-2"
+  },
+  {
+   "input": "outer:\n  m: &m {<<: &n {x: 1}}\nb: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "an_anchor_whose_merge_value_is_an_anchored_mapping_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-2"
+  },
+  {
+   "input": "outer:\n  m: &m {<<: {}, x: 1}\nb: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "an_anchor_whose_merge_contributes_nothing_beside_one_pair_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-2"
+  },
+  {
+   "input": "outer:\n  m: &m {<<: {x: 1}, <<: {}}\nb: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "an_anchor_with_two_merges_standing_at_a_raw_two_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "top"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "m"
+         },
+         {
+          "t": "map",
+          "v": [
+           [
+            {
+             "t": "text",
+             "v": "x"
+            },
+            {
+             "t": "int",
+             "v": "1"
+            }
+           ]
+          ]
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "use"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "x"
+           },
+           {
+            "t": "int",
+            "v": "1"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "top:\n  m: &m {<<: {x: 1}}\nuse: {<<: *m}\nb: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "a_shallower_merge_use_standing_before_cures_the_anchor",
+   "source": "S41-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "top"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "m"
+         },
+         {
+          "t": "map",
+          "v": [
+           [
+            {
+             "t": "text",
+             "v": "x"
+            },
+            {
+             "t": "int",
+             "v": "1"
+            }
+           ]
+          ]
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "deep"
+         },
+         {
+          "t": "map",
+          "v": [
+           [
+            {
+             "t": "text",
+             "v": "b"
+            },
+            {
+             "t": "list",
+             "v": [
+              {
+               "t": "map",
+               "v": [
+                [
+                 {
+                  "t": "text",
+                  "v": "x"
+                 },
+                 {
+                  "t": "int",
+                  "v": "1"
+                 }
+                ]
+               ]
+              }
+             ]
+            }
+           ]
+          ]
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "use"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "top:\n  m: &m {<<: {x: 1}}\n  deep:\n    b: !!omap [*m]\nuse: {<<: *m}\n",
+   "kind": "merge_value_frontier",
+   "name": "a_later_merge_use_standing_after_a_shallower_anchor_leaves_it_reading",
+   "source": "S41-7"
+  },
+  {
+   "input": "top:\n  m: &m {<<: {x: 1}}\n  use: {<<: *m}\nb: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "a_merge_use_deeper_than_the_judged_sequence_does_not_cure",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-3"
+  },
+  {
+   "input": "s: [k: &m {<<: {x: 1}}]\na:\n  b: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "an_anchor_standing_as_a_flow_pairs_value_refuses_at_the_pairs_depth",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-3"
+  },
+  {
+   "input": "outer:\n  ? &m {<<: {x: 1}}\n  : v\nb: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "an_anchor_standing_in_key_position_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-2"
+  },
+  {
+   "input": "outer:\n  m: &m\n    <<: {x: 1}\nb: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "a_nested_anchor_in_block_spelling_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-2"
+  },
+  {
+   "input": "outer:\n  m: &m {<<: &n [{x: 1}]}\nb: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "an_anchor_whose_merge_value_is_an_anchored_sequence_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "outer"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "m"
+         },
+         {
+          "t": "map",
+          "v": [
+           [
+            {
+             "t": "text",
+             "v": "x"
+            },
+            {
+             "t": "int",
+             "v": "1"
+            }
+           ]
+          ]
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "outer:\n  m: &m {<<: {x: 1}}\nb: {<<: *m}\n",
+   "kind": "merge_value_frontier",
+   "name": "a_nested_anchor_consumed_as_a_merge_source_reads_unjudged",
+   "source": "S41-2"
+  },
+  {
+   "input": "outer:\n  m: &m {<<: {x: 1}, b: !!omap [*m]}\n",
+   "kind": "merge_value_frontier",
+   "name": "a_judged_sequence_inside_the_anchors_own_composition_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-2"
+  },
+  {
+   "input": "outer:\n  m: &m {<<: {x: 1}}\nb: !!omap\n  - *m\n",
+   "kind": "merge_value_frontier",
+   "name": "a_nested_anchor_refuses_before_a_block_spelled_judged_sequence",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-2"
+  },
+  {
+   "input": "{outer: {m: &m {<<: {x: 1}}}, b: !!omap [*m]}\n",
+   "kind": "merge_value_frontier",
+   "name": "a_nested_anchor_in_a_wholly_flow_document_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-2"
+  },
+  {
+   "input": "outer: {m: &m {<<: {x: 1}}}\nb: !!pairs [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "a_nested_anchor_refuses_under_pairs_with_a_flow_outer_mapping",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "outer"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "m"
+         },
+         {
+          "t": "map",
+          "v": [
+           [
+            {
+             "t": "text",
+             "v": "<<"
+            },
+            {
+             "t": "map",
+             "v": [
+              [
+               {
+                "t": "text",
+                "v": "x"
+               },
+               {
+                "t": "int",
+                "v": "1"
+               }
+              ]
+             ]
+            }
+           ]
+          ]
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "<<"
+           },
+           {
+            "t": "map",
+            "v": [
+             [
+              {
+               "t": "text",
+               "v": "x"
+              },
+              {
+               "t": "int",
+               "v": "1"
+              }
+             ]
+            ]
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "outer:\n  m: &m {'<<': {x: 1}}\nb: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "a_quoted_merge_spelling_inside_a_nested_anchor_reads_as_an_ordinary_key",
+   "source": "S41-3"
+  },
+  {
+   "input": "outer:\n  m: &m {<<: 5}\nb: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "a_scalar_merge_value_nested_in_the_anchor_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-2"
+  },
+  {
+   "input": "m: &m {<<: 5}\nb: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "a_scalar_merge_value_at_the_top_level_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-2"
+  },
+  {
+   "input": "- k:\n    m: &m {<<: {x: 1}}\n- !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "an_anchor_inside_a_block_sequence_elements_mapping_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "outer"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "m"
+         },
+         {
+          "t": "map",
+          "v": [
+           [
+            {
+             "t": "text",
+             "v": "x"
+            },
+            {
+             "t": "int",
+             "v": "1"
+            }
+           ]
+          ]
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "b"
+         },
+         {
+          "t": "list",
+          "v": [
+           {
+            "t": "map",
+            "v": [
+             [
+              {
+               "t": "text",
+               "v": "x"
+              },
+              {
+               "t": "int",
+               "v": "1"
+              }
+             ]
+            ]
+           }
+          ]
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "outer: {m: &m {<<: {x: 1}}, b: !!omap [*m]}\n",
+   "kind": "merge_value_frontier",
+   "name": "an_anchor_at_the_judged_sequences_depth_in_one_flow_mapping_reads",
+   "source": "S41-2"
+  },
+  {
+   "input": "a:\n  b:\n    m: &m {<<: {x: 1}}\nc:\n  d: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "an_anchor_across_two_subtrees_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "a"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "m"
+         },
+         {
+          "t": "map",
+          "v": [
+           [
+            {
+             "t": "text",
+             "v": "x"
+            },
+            {
+             "t": "int",
+             "v": "1"
+            }
+           ]
+          ]
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "c"
+         },
+         {
+          "t": "map",
+          "v": [
+           [
+            {
+             "t": "text",
+             "v": "d"
+            },
+            {
+             "t": "list",
+             "v": [
+              {
+               "t": "map",
+               "v": [
+                [
+                 {
+                  "t": "text",
+                  "v": "x"
+                 },
+                 {
+                  "t": "int",
+                  "v": "1"
+                 }
+                ]
+               ]
+              }
+             ]
+            }
+           ]
+          ]
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "a:\n  m: &m {<<: {x: 1}}\nb:\n  c:\n    d: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "an_anchor_shallower_than_its_judged_sequence_reads_with_no_later_use",
+   "source": "S41-2"
+  },
+  {
+   "input": "outer:\n  m: &m {<<: {x: 1}}\nb: !!omap [{*m: v}]\n",
+   "kind": "merge_value_frontier",
+   "name": "an_alias_standing_as_a_flow_pairs_key_refuses_in_the_port_alone",
+   "port_refuses": true,
+   "provenance": "PyYAML reads the alias standing as a flow pair's key and builds the pair; the port refuses it in the words an alias names a collection standing as a key, which the subset does not carry, under the collection key standings, the alias never standing consulted as a judged element because it stands as a key",
+   "source": "S41-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "top"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "seq"
+         },
+         {
+          "t": "list",
+          "v": [
+           {
+            "t": "map",
+            "v": [
+             [
+              {
+               "t": "text",
+               "v": "x"
+              },
+              {
+               "t": "int",
+               "v": "1"
+              }
+             ]
+            ]
+           }
+          ]
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "use"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "x"
+           },
+           {
+            "t": "int",
+            "v": "1"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "top:\n  seq: &s [&m {<<: {x: 1}}]\nuse: {<<: *s}\nb: !!omap [*m]\n",
+   "kind": "merge_value_frontier",
+   "name": "a_merge_use_cures_through_an_anchored_sequence_merge_value",
+   "source": "S41-3"
+  },
+  {
+   "input": "top:\n  m: &m {<<: {x: 1}}\nb: !!omap [*m]\nuse: {<<: *m}\n",
+   "kind": "merge_value_frontier",
+   "name": "a_merge_use_standing_after_the_judged_sequence_does_not_cure",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-3"
+  },
+  {
+   "input": "a:\n  b:\n    m: &m {<<: {x: 1}}\nc:\n  d: !!omap [*m]\nuse: {<<: *m}\n",
+   "kind": "merge_value_frontier",
+   "name": "a_later_shallower_merge_use_leaves_a_deeper_anchor_refused_in_the_port_alone",
+   "port_refuses": true,
+   "provenance": "PyYAML reads the document, the merge use standing after the judged sequence in the document and shallower than it flattening the anchor in a filling the arbiter's schedule runs first; the port refuses it in the another kind wording, its cure bank standing built in document order and holding no entry the later use could bank before the consultation, under the stated limit of S41-7",
+   "source": "S41-7"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "t"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "t: &t {x: 1, y: 2}\nb: {<<: !!omap [*t]}\n",
+   "kind": "merge_value_frontier",
+   "name": "a_tagged_merge_sequence_whose_element_arrives_by_alias_reads",
+   "source": "S41-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "t"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "t: &t {x: 1, y: 2}\nb: {<<: !!pairs [*t]}\n",
+   "kind": "merge_value_frontier",
+   "name": "a_tagged_merge_sequence_under_the_pairs_tag_reads",
+   "source": "S41-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "t"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "t: &t {x: 1, y: 2}\nb:\n  <<: !!omap\n    - *t\n",
+   "kind": "merge_value_frontier",
+   "name": "a_tagged_merge_value_in_block_spelling_reads",
+   "source": "S41-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "b: {<<: !!omap [{x: 1, y: 2}]}\n",
+   "kind": "merge_value_frontier",
+   "name": "a_tagged_merge_sequence_with_a_spelled_element_reads",
+   "source": "S41-4"
+  },
+  {
+   "input": "t: &t {x: 1, y: 2}\nu: &u {z: 3}\nb: {<<: [!!omap [*t], *u]}\n",
+   "kind": "merge_value_frontier",
+   "name": "a_tagged_sequence_standing_inside_a_merge_sequence_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "b: {<<: !!omap {x: 1, y: 2}}\n",
+   "kind": "merge_value_frontier",
+   "name": "a_tagged_mapping_standing_as_the_merge_value_reads",
+   "source": "S41-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "b: {<<: !!pairs {x: 1, y: 2}}\n",
+   "kind": "merge_value_frontier",
+   "name": "a_tagged_mapping_standing_as_the_merge_value_under_pairs_reads",
+   "source": "S41-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "b: {<<: !!map {x: 1, y: 2}}\n",
+   "kind": "merge_value_frontier",
+   "name": "a_map_tag_on_a_mapping_merge_value_reads",
+   "source": "S41-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "b: {<<: !!seq [{x: 1}]}\n",
+   "kind": "merge_value_frontier",
+   "name": "a_seq_tag_on_a_sequence_merge_value_reads",
+   "source": "S41-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "b: {<<: !!str {x: 1, y: 2}}\n",
+   "kind": "merge_value_frontier",
+   "name": "a_str_tag_on_a_mapping_merge_value_reads",
+   "source": "S41-4"
+  },
+  {
+   "input": "b: {<<: !!int 5}\n",
+   "kind": "merge_value_frontier",
+   "name": "an_int_tag_on_a_scalar_merge_value_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "t"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "<<"
+         },
+         {
+          "t": "map",
+          "v": [
+           [
+            {
+             "t": "text",
+             "v": "x"
+            },
+            {
+             "t": "int",
+             "v": "1"
+            }
+           ]
+          ]
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "t: &t {x: 1}\nb: {!!str <<: *t}\n",
+   "kind": "merge_value_frontier",
+   "name": "a_tagged_merge_spelling_in_flow_stands_as_an_ordinary_key",
+   "source": "S41-6"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "t"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "<<"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "t: &t {x: 1}\n!!str <<: *t\n",
+   "kind": "merge_value_frontier",
+   "name": "a_tagged_merge_spelling_in_block_stands_as_an_ordinary_key",
+   "source": "S41-6"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "t"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "t: &t {x: 1, y: 2}\nb: {<<: &a !!omap [*t]}\n",
+   "kind": "merge_value_frontier",
+   "name": "an_anchored_tagged_merge_value_with_no_later_use_reads",
+   "source": "S41-5"
+  },
+  {
+   "input": "t: &t {x: 1, y: 2}\nb: {<<: &a !!omap [*t]}\nc: *a\n",
+   "kind": "merge_value_frontier",
+   "name": "an_anchored_tagged_merge_value_refuses_at_its_later_use",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-5"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "t"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "t: &t {x: 1}\nb: {<<: !!omap [*t]}\n",
+   "kind": "merge_value_frontier",
+   "name": "a_tagged_merge_sequence_whose_element_stands_at_one_reads",
+   "source": "S41-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "b: {<<: !!omap [{x: 1}, {y: 2}]}\n",
+   "kind": "merge_value_frontier",
+   "name": "a_tagged_merge_sequence_of_two_spelled_single_entries_reads",
+   "source": "S41-4"
+  },
+  {
+   "input": "t: &t {x: 1, y: 2}\nb: {<<: {x: !!omap [*t]}}\n",
+   "kind": "merge_value_frontier",
+   "name": "a_tagged_sequence_standing_as_an_ordinary_value_inside_a_frontier_mapping_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "x"
+      },
+      {
+       "t": "int",
+       "v": "1"
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "y"
+      },
+      {
+       "t": "int",
+       "v": "2"
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "t"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "t: &t {x: 1, y: 2}\n? <<\n: !!omap [*t]\n",
+   "kind": "merge_value_frontier",
+   "name": "a_tagged_merge_value_on_an_explicit_entry_reads",
+   "source": "S41-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "t"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "9"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "t: &t {x: 1, y: 2}\nb: {<<: {<<: !!omap [*t], y: 9}}\n",
+   "kind": "merge_value_frontier",
+   "name": "a_tagged_merge_value_behind_a_frontier_merge_reads",
+   "source": "S41-4"
+  },
+  {
+   "input": "t: &t {x: 1, y: 2}\nb: !!omap [{<<: !!omap [*t]}]\n",
+   "kind": "merge_value_frontier",
+   "name": "a_judged_element_carrying_a_merge_key_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S41-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": []
+      }
+     ]
+    ]
+   },
+   "input": "b: {<<: !!omap []}\n",
+   "kind": "merge_value_frontier",
+   "name": "an_empty_tagged_merge_value_reads",
+   "source": "S41-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "b:\n  <<: !!omap\n    - {x: 1, y: 2}\n",
+   "kind": "merge_value_frontier",
+   "name": "a_tagged_merge_value_with_spelled_elements_in_block_spelling_reads",
+   "source": "S41-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "b: {<<: [!!omap {x: 1, y: 2}]}\n",
+   "kind": "merge_value_frontier",
+   "name": "a_tagged_mapping_inside_a_merge_sequence_reads",
+   "source": "S41-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "t"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "c"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "x"
+           },
+           {
+            "t": "int",
+            "v": "1"
+           }
+          ],
+          [
+           {
+            "t": "text",
+            "v": "y"
+           },
+           {
+            "t": "int",
+            "v": "2"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "t: &t {x: 1, y: 2}\nb: {<<: &a [*t]}\nc: *a\n",
+   "kind": "merge_value_frontier",
+   "name": "an_untagged_anchored_merge_sequence_read_by_alias_afterwards_reads",
+   "source": "S41-5"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "t"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "t: &t {x: 1}\nb: {<<: !!pairs [*t, {y: 2}]}\n",
+   "kind": "merge_value_frontier",
+   "name": "a_tagged_merge_sequence_of_mixed_elements_reads",
+   "source": "S41-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "t"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "t: &t {x: 1, y: 2}\nb:\n  <<: !!omap [*t]\n",
+   "kind": "merge_value_frontier",
+   "name": "a_tagged_merge_sequence_on_the_key_line_in_block_spelling_reads",
+   "source": "S41-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "t"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "z"
+         },
+         {
+          "t": "int",
+          "v": "3"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "t: &t {x: 1, y: 2}\nb: {<<: !!omap [*t], z: 3}\n",
+   "kind": "merge_value_frontier",
+   "name": "a_tagged_merge_value_beside_an_ordinary_entry_reads",
+   "source": "S41-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "t"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "<<"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "t: &t {x: 1}\n? !!str <<\n: *t\n",
+   "kind": "merge_value_frontier",
+   "name": "a_tagged_merge_spelling_on_an_explicit_entry_stands_as_an_ordinary_key",
+   "source": "S41-6"
+  }
+ ],
+ "generated_by": "tools/gen_slice41.py against PyYAML 6.0.1, every case but the two named a shared standing"
+}
