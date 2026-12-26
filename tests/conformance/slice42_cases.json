@@ -1,0 +1,1051 @@
+{
+ "cases": [
+  {
+   "input": "b: {<<: &s [!!str {x: 1}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "a_str_tag_on_an_element_refuses_at_the_later_reading",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-2"
+  },
+  {
+   "input": "b: {<<: &s [!!int {x: 1}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "an_int_tag_on_an_element_refuses_at_the_later_reading",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-2"
+  },
+  {
+   "input": "b: {<<: &s [!!bool {x: 1}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "a_bool_tag_on_an_element_refuses_at_the_later_reading",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-3"
+  },
+  {
+   "input": "b: {<<: &s [!!null {x: 1}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "a_null_tag_on_an_element_refuses_at_the_later_reading",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-3"
+  },
+  {
+   "input": "b: {<<: &s [!!float {x: 1}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "a_float_tag_on_an_element_refuses_at_the_later_reading",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-3"
+  },
+  {
+   "input": "b: {<<: &s [!!timestamp {x: 1}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "a_timestamp_tag_on_an_element_refuses_at_the_later_reading",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-3"
+  },
+  {
+   "input": "b: {<<: &s [!!seq {x: 1}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "a_seq_tag_on_an_element_refuses_at_the_later_reading",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "c"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "x"
+           },
+           {
+            "t": "int",
+            "v": "1"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "b: {<<: &s [!!map {x: 1}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "a_map_tag_on_an_element_reads",
+   "source": "S42-3"
+  },
+  {
+   "input": "b: {<<: &s [!!omap {x: 1}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "an_omap_tag_on_an_element_refuses_at_the_later_reading",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-3"
+  },
+  {
+   "input": "b: {<<: &s [!!pairs {x: 1}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "a_pairs_tag_on_an_element_refuses_at_the_later_reading",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-3"
+  },
+  {
+   "input": "b:\n  <<: &s [!!str {x: 1}]\nc:\n  - *s\n",
+   "kind": "descendant_tag",
+   "name": "a_str_tag_on_an_element_refuses_on_the_block_merge_route",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-3"
+  },
+  {
+   "input": "b: {<<: &s [{a: 1}, !!str {x: 1}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "a_tag_on_the_second_element_refuses_at_the_later_reading",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-2"
+  },
+  {
+   "input": "b: {<<: &s [!!str {x: 1}]}\nc: {d: *s}\n",
+   "kind": "descendant_tag",
+   "name": "a_str_tag_on_an_element_refuses_at_a_flow_mapping_value_use",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-3"
+  },
+  {
+   "input": "b: {<<: &s [!!str {x: 1}]}\n? *s\n: v\n",
+   "kind": "descendant_tag",
+   "name": "a_later_use_standing_as_an_explicit_key_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-5"
+  },
+  {
+   "input": "b: {<<: &s [!!str {x: 1}]}\nc: {<<: *s}\nd: *s\n",
+   "kind": "descendant_tag",
+   "name": "a_str_tag_on_an_element_refuses_at_the_plain_use_after_a_merge_use",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "b: {<<: &s [!!str {x: 1}]}\n",
+   "kind": "descendant_tag",
+   "name": "an_element_tag_with_no_later_use_reads",
+   "source": "S42-6"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "c"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "b: {<<: &s [!!str {x: 1}]}\nc: {<<: *s}\n",
+   "kind": "descendant_tag",
+   "name": "an_element_tag_with_a_merge_only_later_use_reads",
+   "source": "S42-3"
+  },
+  {
+   "input": "b: {<<: {<<: &s [!!str {x: 1}]}}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "a_str_tag_on_an_element_refuses_behind_a_deeper_frontier",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "c"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "x"
+           },
+           {
+            "t": "int",
+            "v": "1"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "b: {<<: &s !!omap [!!str {x: 1}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "an_element_tag_under_the_sequences_own_omap_tag_reads",
+   "source": "S42-3"
+  },
+  {
+   "input": "b: {<<: &s !!seq [!!str {x: 1}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "an_element_str_tag_refuses_under_the_sequences_own_seq_tag",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-3"
+  },
+  {
+   "input": "b: {<<: &s !!str [!!int {x: 1}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "the_sequences_own_str_tag_refuses_on_its_own_record",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-4"
+  },
+  {
+   "input": "b: {<<: &s !!omap [!!str {x: 1, y: 2}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "the_sequences_own_omap_tag_refuses_a_two_pair_element",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-4"
+  },
+  {
+   "input": "a: {<<: &t !!str {x: 1}}\nb: {<<: &s [*t]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "an_element_arriving_by_alias_carries_its_anchors_deferred_tag",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-2"
+  },
+  {
+   "input": "b: {<<: &s [!foo {x: 1}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "an_unknown_tag_on_an_element_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-4"
+  },
+  {
+   "input": "b: {<<: &s [!!set {x: 1}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "a_set_tag_on_an_element_refuses_in_the_port_alone",
+   "port_refuses": true,
+   "provenance": "PyYAML reads the document, the set tag standing on the element composing to a set the arbiter carries; the port refuses it in the words a tag the subset does not read stands in the document, the set tag standing unread under S21-4 as the value model does not carry a set",
+   "source": "S42-4"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "c"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "y"
+           },
+           {
+            "t": "int",
+            "v": "2"
+           }
+          ],
+          [
+           {
+            "t": "text",
+            "v": "x"
+           },
+           {
+            "t": "int",
+            "v": "1"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "b: {<<: &s [{<<: [!!str {y: 2}], x: 1}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "a_tag_inside_an_elements_own_merge_value_reads",
+   "source": "S42-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "c"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "b: {<<: &m {<<: [!!str {x: 1}]}}\nc: *m\n",
+   "kind": "descendant_tag",
+   "name": "a_tag_inside_an_anchored_mappings_merge_graph_reads",
+   "source": "S42-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "1"
+         },
+         {
+          "t": "text",
+          "v": "v"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "c"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "1"
+           },
+           {
+            "t": "text",
+            "v": "v"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "b: {<<: &s [{!!str 1: v}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "a_tag_on_an_elements_key_reads",
+   "source": "S42-4"
+  },
+  {
+   "input": "b: {<<: &s [!!str 5]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "a_str_tag_on_a_scalar_element_refuses_at_the_merge",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-4"
+  },
+  {
+   "input": "b: {<<: &s [!!map {a: 1}, !!str {x: 1}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "the_str_tag_among_two_elements_refuses_at_the_later_reading",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-3"
+  },
+  {
+   "input": "b: {<<: &s [!!str {x: 1}]}\nc: !!omap [*s]\n",
+   "kind": "descendant_tag",
+   "name": "a_later_use_standing_as_a_judged_element_refuses",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-5"
+  },
+  {
+   "input": "b: {<<: &s [!<tag:yaml.org,2002:str> {x: 1}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "a_verbatim_str_tag_on_an_element_refuses_at_the_later_reading",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-3"
+  },
+  {
+   "input": "b: {<<: &s [&e !!str {x: 1}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "an_anchored_elements_tag_refuses_at_the_outer_reading",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-2"
+  },
+  {
+   "input": "b: {<<: &s [&e !!str {x: 1}]}\nd: *e\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "an_anchored_element_refuses_at_its_own_anchor",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-4"
+  },
+  {
+   "input": "b: {<<: &s [{k: [!!str {x: 1}]}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "a_tag_two_levels_down_refuses_at_composition",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-4"
+  },
+  {
+   "input": "b: {<<: &m {k: [!!str {x: 1}]}}\nc: *m\n",
+   "kind": "descendant_tag",
+   "name": "a_tag_inside_an_anchored_mappings_ordinary_value_refuses_at_composition",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-4"
+  },
+  {
+   "input": "b:\n  <<: &s\n    - !!str {x: 1}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "a_str_tag_on_an_element_refuses_in_a_block_spelled_sequence",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-3"
+  },
+  {
+   "input": "b: {<<: &s [&e !!str {x: 1}]}\nc: {<<: *s}\nd: *e\n",
+   "kind": "descendant_tag",
+   "name": "an_anchored_element_refuses_at_its_own_use_after_a_merge_use",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-4"
+  },
+  {
+   "input": "b: {<<: &s [!!str {x: 1}]}\nc: [{k: *s}]\n",
+   "kind": "descendant_tag",
+   "name": "a_str_tag_on_an_element_refuses_at_a_flow_pair_value_use",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-3"
+  },
+  {
+   "input": "- {<<: &s [!!str {x: 1}]}\n- *s\n",
+   "kind": "descendant_tag",
+   "name": "a_str_tag_on_an_element_refuses_in_a_root_sequence",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-3"
+  },
+  {
+   "input": "b: {<<: &s [!!omap [{x: 1}]]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "an_omap_tag_on_a_sequence_element_value_refuses_at_the_merge",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-4"
+  },
+  {
+   "input": "b: {<<: &s [!!str {x: 1}]}\nc: !!pairs [*s]\n",
+   "kind": "descendant_tag",
+   "name": "a_str_tag_on_an_element_refuses_at_a_pairs_judged_use",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-5"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "c"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "x"
+           },
+           {
+            "t": "int",
+            "v": "1"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "b: {<<: &s !!pairs [!!str {x: 1}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "an_element_tag_under_the_sequences_own_pairs_tag_reads",
+   "source": "S42-3"
+  },
+  {
+   "input": "b: {<<: &s !!map [!!str {x: 1}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "the_sequences_own_map_tag_refuses_on_its_own_record",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-4"
+  },
+  {
+   "input": "b:\n  ? <<\n  : &s [!!str {x: 1}]\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "a_str_tag_on_an_element_refuses_on_the_explicit_entry_route",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "y"
+         },
+         {
+          "t": "int",
+          "v": "2"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "c"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "y"
+           },
+           {
+            "t": "int",
+            "v": "2"
+           }
+          ],
+          [
+           {
+            "t": "text",
+            "v": "x"
+           },
+           {
+            "t": "int",
+            "v": "1"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "b: {<<: &s [{<<: &n !!str {y: 2}, x: 1}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "a_contained_anchor_detached_by_an_elements_merge_reads",
+   "source": "S42-2"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "c"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "x"
+           },
+           {
+            "t": "int",
+            "v": "1"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "d"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "x"
+           },
+           {
+            "t": "int",
+            "v": "1"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "b: {<<: &s !!omap [!!str {x: 1}]}\nc: *s\nd: *s\n",
+   "kind": "descendant_tag",
+   "name": "two_plain_uses_under_the_sequences_own_omap_tag_read",
+   "source": "S42-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "c"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "d"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "x"
+           },
+           {
+            "t": "int",
+            "v": "1"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "b: {<<: &s !!omap [!!str {x: 1}]}\nc: {<<: *s}\nd: *s\n",
+   "kind": "descendant_tag",
+   "name": "a_merge_use_then_a_plain_use_under_the_sequences_own_omap_tag_reads",
+   "source": "S42-3"
+  },
+  {
+   "input": "b: &s [!!str {x: 1}]\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "an_unconsumed_anchored_sequence_refuses_at_composition",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-4"
+  },
+  {
+   "input": "b: {<<: &s [!!str {x: 1, y: 2}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "a_str_tag_on_a_two_pair_element_refuses_at_the_later_reading",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-3"
+  },
+  {
+   "expected_value": {
+    "t": "map",
+    "v": [
+     [
+      {
+       "t": "text",
+       "v": "b"
+      },
+      {
+       "t": "map",
+       "v": [
+        [
+         {
+          "t": "text",
+          "v": "x"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ],
+        [
+         {
+          "t": "text",
+          "v": "a"
+         },
+         {
+          "t": "int",
+          "v": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     [
+      {
+       "t": "text",
+       "v": "c"
+      },
+      {
+       "t": "list",
+       "v": [
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "a"
+           },
+           {
+            "t": "int",
+            "v": "1"
+           }
+          ]
+         ]
+        },
+        {
+         "t": "map",
+         "v": [
+          [
+           {
+            "t": "text",
+            "v": "x"
+           },
+           {
+            "t": "int",
+            "v": "1"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "input": "b: {<<: &s !!omap [{a: 1}, !!str {x: 1}]}\nc: *s\n",
+   "kind": "descendant_tag",
+   "name": "a_second_elements_tag_under_the_sequences_own_omap_tag_reads",
+   "source": "S42-3"
+  }
+ ],
+ "generated_by": "tools/gen_slice42.py against PyYAML 6.0.1, every case but the one named a shared standing"
+}
