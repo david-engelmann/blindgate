@@ -1662,12 +1662,21 @@ impl Parser {
                     // tag record as it is consumed, under
                     // S42-2, and the head standing is
                     // spent at this first tag standing.
+                    // A properties line carrying no tag
+                    // leaves the head standing standing,
+                    // the element's properties standing
+                    // split across lines until the tag's
+                    // own line spends it or the element's
+                    // collection reading spends it, under
+                    // amendment the first to slice 42.
                     if self.frontier && self.element_head {
                         if let Some(tag) = tag {
                             self.descendant_accrual.push(tag);
                         }
                     }
-                    self.element_head = false;
+                    if tag.is_some() {
+                        self.element_head = false;
+                    }
                     let effective_tag = if self.frontier { None } else { tag };
                     // A pair tag standing on the block
                     // sets the pair judgement for its
@@ -2698,13 +2707,22 @@ impl Parser {
                 // accrues to the descendant tag record
                 // as it is consumed, under S42-2, and
                 // the head standing is spent at this
-                // first tag standing.
+                // first tag standing. A properties
+                // standing carrying no tag leaves the
+                // head standing standing, the element's
+                // properties standing split across lines
+                // until the tag's own standing spends it
+                // or the element's collection reading
+                // spends it, under amendment the first
+                // to slice 42.
                 if self.frontier && self.element_head {
                     if let Some(tag) = tag {
                         self.descendant_accrual.push(tag);
                     }
                 }
-                self.element_head = false;
+                if tag.is_some() {
+                    self.element_head = false;
+                }
                 let effective_tag = if self.frontier { None } else { tag };
                 // A pair tag standing on the value
                 // sets the pair judgement for its
@@ -3665,6 +3683,15 @@ struct FlowSource<'a> {
     /// as the block Parser's field of the same name
     /// stands.
     key_tag_stood: bool,
+    /// Whether an explicit flow pair's key is composing,
+    /// under S42-5, standing as the block Parser's field
+    /// of the same name stands on the flow route. The
+    /// flow sequence reading sets it around an explicit
+    /// entry's item composition, and a flow collection
+    /// reading's entry spends it, the key's own head
+    /// standing before any collection the key carries,
+    /// under amendment the first to slice 42.
+    key_composition: bool,
     handles: TagHandles,
 }
 
@@ -3744,6 +3771,7 @@ impl<'a> FlowSource<'a> {
             element_head: false,
             frontier: false,
             key_tag_stood: false,
+            key_composition: false,
             handles,
         }
     }
@@ -4071,7 +4099,16 @@ impl<'a> FlowSource<'a> {
                         self.descendant_accrual.push(tag);
                     }
                 }
-                self.element_head = false;
+                // The head standing is spent only where
+                // a tag stands on the properties this
+                // standing consumed, the flow properties
+                // loop above consuming an element's split
+                // properties in one standing, in the same
+                // discipline as the block readings under
+                // amendment the first to slice 42.
+                if tag.is_some() {
+                    self.element_head = false;
+                }
                 let effective_tag = if self.frontier { None } else { tag };
                 match self.peek() {
                     Some('*') => Err(if anchor.is_some() {
@@ -4226,8 +4263,15 @@ impl<'a> FlowSource<'a> {
                     // where the own tag taken at this
                     // reading is an omap or pairs tag, in
                     // which case the descendant checks
-                    // are skipped entire.
-                    if !matches!(own, Some(Tag::Omap | Tag::Pairs)) {
+                    // are skipped entire. The checks
+                    // stand deferred where an explicit
+                    // flow pair's key is composing, until
+                    // the pair decision stands, the record
+                    // taken above all the same, under
+                    // S42-5 as amendment the first to
+                    // slice 42 carries it, in the block
+                    // reading's key composition discipline.
+                    if !self.key_composition && !matches!(own, Some(Tag::Omap | Tag::Pairs)) {
                         for tag in descendants {
                             tag_kind_check(tag, Value::Map(Vec::new()))?;
                         }
@@ -4292,6 +4336,13 @@ impl<'a> FlowSource<'a> {
         self.pair_judge = false;
         self.element_judge = false;
         self.element_head = false;
+        // A key composition standing from an outer
+        // explicit entry is spent where a collection
+        // reading begins, the key's own head standing
+        // before any collection the key carries, in the
+        // block reading's discipline, under amendment
+        // the first to slice 42.
+        self.key_composition = false;
         // The descendant tag frame of S42-2, standing
         // as the block sequence reading's frame stands.
         let framed = self.frontier;
@@ -4373,7 +4424,19 @@ impl<'a> FlowSource<'a> {
             }
             self.element_head = self.frontier;
             let accrual_mark = self.descendant_accrual.len();
+            // An explicit entry's item composes as the
+            // pair's key until the pair decision stands,
+            // and the key composition signal of S42-5
+            // stands over its composition, saved and
+            // restored around it as the block reading's
+            // explicit entry saves and restores its own,
+            // under amendment the first to slice 42.
+            let saved_key_composition = self.key_composition;
+            if explicit {
+                self.key_composition = true;
+            }
             let mut item = self.node(depth + 1)?;
+            self.key_composition = saved_key_composition;
             self.element_head = false;
             self.element_judge = false;
             // Whether a tag stood on the item, the
@@ -4746,6 +4809,12 @@ impl<'a> FlowSource<'a> {
         let judge_pair = self.element_judge;
         self.element_judge = false;
         self.element_head = false;
+        // A key composition standing from an outer
+        // explicit entry is spent where a collection
+        // reading begins, as at the flow sequence
+        // reading's entry, under amendment the first
+        // to slice 42.
+        self.key_composition = false;
         // The depth this mapping stands at, under
         // S41-2, taken from the counter as the reading
         // enters and restored as it leaves.
