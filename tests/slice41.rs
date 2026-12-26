@@ -756,6 +756,75 @@ fn test_a_nested_anchor_whose_count_stands_at_two_refuses_as_it_refused() {
 }
 
 #[test]
+fn test_a_completed_inner_merge_branch_banks_its_cure_before_a_later_judgement() {
+    // A merge branch nested inside an outer merge
+    // window completes before a judged entry of the
+    // same carrying mapping, and its accrued names
+    // stand banked at its own carrying depth from its
+    // completion, the carrying mapping's filling
+    // flattening its merge sources before the judged
+    // filling runs in the arbiter, under S41-3.
+    let doc = parse_yaml("b: {<<: {deep: {m: &m {<<: {x: 1}}}, <<: *m, judged: !!omap [*m]}}\n")
+        .expect("the document reads");
+    let b = doc.get("b").expect("the merge value stands composed");
+    assert_eq!(
+        at(b, "judged"),
+        Some(&Value::List(vec![pair(text("x"), int("1"))])),
+        "the anchor cured by the completed inner branch composes the one merged pair"
+    );
+}
+
+#[test]
+fn test_an_explicit_key_inside_a_frontier_mapping_keeps_its_tag() {
+    // An explicit key standing inside a merge value's
+    // mapping stands below the frontier, an ordinary
+    // entry's key composing as an ordinary value
+    // composes, so its tag applies as it applies
+    // outside a merge reading, under S41-4.
+    let doc = parse_yaml("b:\n  <<:\n    ? !!str 1\n    : v\n").expect("the document reads");
+    assert_eq!(
+        doc.get("b"),
+        Some(&map(vec![(text("1"), text("v"))])),
+        "the tagged key composes under its tag as the text it spells"
+    );
+    assert!(
+        parse_yaml("b:\n  <<:\n    ? !!int nope\n    : v\n").is_err(),
+        "a tag the key's spelling cannot carry refuses inside a frontier mapping as it refuses outside one"
+    );
+}
+
+#[test]
+fn test_a_deferred_tag_applies_at_an_ordinary_flow_alias_reading() {
+    // The deferred record applies at the first alias
+    // reading outside the frontier, whatever route the
+    // reading stands on, an ordinary flow sequence
+    // element and an ordinary flow mapping value
+    // standing as first readings as a block alias
+    // does, under S41-5.
+    refuses_another_kind("t: &t {x: 1, y: 2}\nb: {<<: &a !!omap [*t]}\nc: [*a]\n");
+    refuses_another_kind("t: &t {x: 1, y: 2}\nb: {<<: &a !!omap [*t]}\nc: {k: *a}\n");
+}
+
+#[test]
+fn test_a_deferred_pair_tag_refuses_a_written_duplicate_the_composition_collapses() {
+    // The deferred kind check is the written kind
+    // check. An element whose two written entries the
+    // insert rule collapses to one composed entry
+    // stood as two entries as written, and the pair
+    // tag the frontier deferred refuses it at the
+    // later use as the composition time judgement
+    // refused it before this slice, under S41-5. The
+    // one entry control reads.
+    refuses_another_kind("b: {<<: &a !!omap [{x: 1, x: 2}]}\nc: *a\n");
+    let doc = parse_yaml("b: {<<: &a !!omap [{x: 1}]}\nc: *a\n").expect("the document reads");
+    assert_eq!(
+        doc.get("c"),
+        Some(&Value::List(vec![pair(text("x"), int("1"))])),
+        "the one written entry control composes the one pair"
+    );
+}
+
+#[test]
 fn test_a_document_carrying_no_shape_of_this_slice_reads_as_it_read() {
     // A document carrying no shape of this slice reads
     // exactly as the earlier slices read it, under

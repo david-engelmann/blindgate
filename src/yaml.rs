@@ -143,6 +143,13 @@ struct AnchorValue {
     contained: Vec<String>,
     reach: Vec<String>,
     deferred_tag: Option<Tag>,
+    /// Whether the sequence this anchor holds carried
+    /// an element whose written count parted from its
+    /// composed count, under S41-5, read at the
+    /// deferred pair tag's application so the deferred
+    /// kind check judges the written entries and not
+    /// the composed value alone.
+    deferred_pair_gap: bool,
 }
 
 #[derive(Default)]
@@ -204,6 +211,7 @@ impl AnchorTable {
         carries_merge: bool,
         reach_raw: Vec<String>,
         deferred_tag: Option<Tag>,
+        deferred_pair_gap: bool,
     ) {
         let Some(index) = self.entries.iter().position(|(held, _)| held == name) else {
             return;
@@ -211,23 +219,14 @@ impl AnchorTable {
         let mark = self.begin_marks[index];
         // The containment closure of S41-3. The names
         // that completed inside this composition stand
-        // in the log past the mark, and each brings its
-        // own contained names, closed at its own
-        // completion because inner collections complete
-        // first.
-        let mut contained: Vec<String> = Vec::new();
-        for held in &self.completions[mark..] {
-            if !contained.contains(held) {
-                contained.push(held.clone());
-            }
-            if let Some(record) = self.records_of(held) {
-                for inner in record.contained.clone() {
-                    if !contained.contains(&inner) {
-                        contained.push(inner);
-                    }
-                }
-            }
-        }
+        // in the log past the mark, and every name a
+        // descendant's own record holds completed
+        // inside this composition too, inner collections
+        // completing first, so the log's suffix past
+        // the mark stands as the closure itself, each
+        // name standing once because an anchor completes
+        // once.
+        let contained: Vec<String> = self.completions[mark..].to_vec();
         // The reach closure of S41-3. The names this
         // mapping's own merge entries reached stand
         // closed through the reached anchors' own
@@ -258,6 +257,7 @@ impl AnchorTable {
             contained,
             reach,
             deferred_tag,
+            deferred_pair_gap,
         });
         self.completions.push(name.to_string());
         if self.window_open.is_some() {
@@ -323,10 +323,15 @@ impl AnchorTable {
             .unwrap_or(0)
     }
 
-    /// The deferred tag record standing against a name,
-    /// under S41-5, read without clearing it.
-    fn deferred_of(&self, name: &str) -> Option<Tag> {
-        self.records_of(name).and_then(|record| record.deferred_tag)
+    /// Whether the written pair gap stands recorded
+    /// against a name, under S41-5, standing where the
+    /// sequence the anchor holds carried an element
+    /// whose written count parted from its composed
+    /// count as the frontier composition ran.
+    fn deferred_pair_gap(&self, name: &str) -> bool {
+        self.records_of(name)
+            .map(|record| record.deferred_pair_gap)
+            .unwrap_or(false)
     }
 
     /// Take the deferred tag record standing against a
@@ -408,15 +413,18 @@ impl AnchorTable {
         self.window_log[mark..].to_vec()
     }
 
-    /// Close the open window, banking every accrued
-    /// name and every name its records reach at the
-    /// carrying mapping's depth, the least depth kept,
-    /// under S41-3.
-    fn window_close(&mut self) {
-        let Some((carrying_depth, start)) = self.window_open.take() else {
-            return;
-        };
-        let mut names: Vec<String> = self.window_log[start..].to_vec();
+    /// Bank the names accrued since a mark at a
+    /// carrying depth, closed through the accrued
+    /// names' own containment and reach records, the
+    /// least depth kept, under S41-3. A merge branch
+    /// banks its own accrued names as it completes, so
+    /// a judgement standing later inside an outer
+    /// window reads the cure the completed branch
+    /// published, the carrying mapping's filling
+    /// flattening its merge sources before the judged
+    /// filling runs in the arbiter.
+    fn bank_delta(&mut self, mark: usize, carrying_depth: usize) {
+        let mut names: Vec<String> = self.window_log[mark..].to_vec();
         let mut index = 0;
         while index < names.len() {
             let held = names[index].clone();
@@ -443,6 +451,17 @@ impl AnchorTable {
                 }
                 None => self.bank.push((held, carrying_depth)),
             }
+        }
+    }
+
+    /// Close the open window, under S41-3. The
+    /// outermost branch banked its own accrued names
+    /// before closing, its mark standing at the
+    /// window's start so its delta spans the whole
+    /// window, and the close clears the accrual.
+    fn window_close(&mut self) {
+        if self.window_open.take().is_none() {
+            return;
         }
         self.window_log.clear();
     }
@@ -1020,6 +1039,19 @@ fn element_contribution(item: &Value, stash: Option<usize>) -> Option<usize> {
     }
 }
 
+/// Whether an element's written count parts from its
+/// composed count, under S41-5. An element mapping
+/// whose entries the insert rule collapsed on a
+/// duplicate key composes fewer entries than it
+/// stood written with, and a written count the
+/// reading could not count parts as well, the
+/// deferred pair judgement reading the gap the same
+/// way the standing judgement reads an uncountable
+/// standing.
+fn written_pair_gap(item: &Value, written: Option<usize>) -> bool {
+    matches!(item, Value::Map(entries) if written != Some(entries.len()))
+}
+
 /// The text a routing judgement reads. A line or a
 /// value led by an anchor spelling is judged by the text
 /// the anchor stands before, because the anchor is never
@@ -1136,6 +1168,13 @@ struct Parser {
     /// under S41-3, standing beside the count stash in
     /// the same discipline and read only for a mapping.
     reach_stash: Vec<String>,
+    /// Whether the sequence that composed last carried
+    /// an element whose written count parted from its
+    /// composed count, under S41-5, standing beside the
+    /// count stash in the same discipline and read
+    /// where an anchor completes on that sequence
+    /// under a deferred pair tag.
+    pair_gap_stash: bool,
     /// The frontier flag of S41-4, standing where the
     /// value now composing stands on a merge reading's
     /// frontier, set by the merge branches before the
@@ -1233,6 +1272,7 @@ impl Parser {
             depth_stash: 0,
             merge_stash: false,
             reach_stash: Vec::new(),
+            pair_gap_stash: false,
             frontier: false,
             judged_depth: None,
             key_tag_stood: false,
@@ -1477,6 +1517,14 @@ impl Parser {
         } else {
             Vec::new()
         };
+        // The written pair gap stands recorded where a
+        // pair tag stands deferred over a sequence, so
+        // the deferred application judges the written
+        // entries, under S41-5.
+        let pair_gap = deferred.is_some()
+            && matches!(tag, Some(Tag::Omap | Tag::Pairs))
+            && matches!(value, Value::List(_))
+            && self.pair_gap_stash;
         self.anchors.complete(
             name,
             value,
@@ -1485,6 +1533,7 @@ impl Parser {
             carries_merge,
             reach,
             deferred,
+            pair_gap,
         );
     }
 
@@ -1699,6 +1748,7 @@ impl Parser {
             };
             let reached = if merge {
                 let delta = self.anchors.window_delta(mark);
+                self.anchors.bank_delta(mark, my_depth);
                 if outermost {
                     self.anchors.window_close();
                 }
@@ -1774,6 +1824,15 @@ impl Parser {
         let text = cur.text.trim_end().to_string();
         let rest = text[1..].trim_start_matches(' ').to_string();
         self.consume(cur);
+        // The entry's key composes as an ordinary value
+        // composes, below any frontier the entry stands
+        // inside, under S41-4, so a tag standing on the
+        // key applies as it applies outside a merge
+        // reading. The frontier stands restored before
+        // the entry's value is read, where the merge
+        // discipline stands.
+        let saved_frontier = self.frontier;
+        self.frontier = false;
         let saved_key_tag = self.key_tag_stood;
         self.key_tag_stood = false;
         let key = if strip_comment(&rest).trim().is_empty() {
@@ -1805,7 +1864,6 @@ impl Parser {
         // window banking at the carrying mapping's
         // depth, which stands one above the counter the
         // calling reading raised.
-        let saved_frontier = self.frontier;
         self.frontier = merge_key;
         let mark = self.anchors.window_mark();
         let outermost = if merge_key {
@@ -1844,6 +1902,7 @@ impl Parser {
         };
         let reached = if merge_key {
             let delta = self.anchors.window_delta(mark);
+            self.anchors.bank_delta(mark, self.collection_depth - 1);
             if outermost {
                 self.anchors.window_close();
             }
@@ -1933,6 +1992,10 @@ impl Parser {
         // contributing the count its own composition
         // left standing.
         let mut sum: Option<usize> = Some(0);
+        // The written pair gap of S41-5, standing where
+        // an element's written count parts from its
+        // composed count as it composes.
+        let mut pair_gap = false;
         while let Some(cur) = self.peek()? {
             if cur.indent < indent {
                 break;
@@ -1963,6 +2026,7 @@ impl Parser {
                     _ => Value::Null,
                 };
                 self.element_judge = false;
+                pair_gap = pair_gap || written_pair_gap(&item, self.count_stash);
                 sum = count_add(sum, element_contribution(&item, self.count_stash));
                 items.push(item);
                 continue;
@@ -1989,6 +2053,7 @@ impl Parser {
                         };
                         self.element_judge = false;
                         self.complete_anchor(name, &item, None);
+                        pair_gap = pair_gap || written_pair_gap(&item, self.count_stash);
                         sum = count_add(sum, element_contribution(&item, self.count_stash));
                         items.push(item);
                         continue;
@@ -2014,6 +2079,7 @@ impl Parser {
                 self.parse_value_from(rest_pend, indent, indent, depth)?
             };
             self.element_judge = false;
+            pair_gap = pair_gap || written_pair_gap(&item, self.count_stash);
             sum = count_add(sum, element_contribution(&item, self.count_stash));
             items.push(item);
         }
@@ -2021,6 +2087,7 @@ impl Parser {
         self.depth_stash = my_depth;
         self.merge_stash = false;
         self.reach_stash = Vec::new();
+        self.pair_gap_stash = pair_gap;
         self.judged_depth = saved_judged_depth;
         self.collection_depth = my_depth;
         Ok(Value::List(items))
@@ -2319,8 +2386,16 @@ impl Parser {
                 }
                 if let Some(name) = anchor {
                     self.anchors.begin(name)?;
-                    self.anchors
-                        .complete(name, &found.key, None, 0, false, Vec::new(), None);
+                    self.anchors.complete(
+                        name,
+                        &found.key,
+                        None,
+                        0,
+                        false,
+                        Vec::new(),
+                        None,
+                        false,
+                    );
                 }
             }
             return Ok(split);
@@ -2598,6 +2673,21 @@ impl Parser {
                 // the record stands.
                 if !self.frontier {
                     if let Some(tag) = self.anchors.take_deferred(name) {
+                        // The deferred kind check is the
+                        // written kind check, under S41-5.
+                        // A pair tag whose written
+                        // standings parted from the
+                        // composed value as the frontier
+                        // composition ran refuses here on
+                        // the recorded gap, the composed
+                        // value alone standing unable to
+                        // show the entries the insert rule
+                        // collapsed.
+                        if matches!(tag, Tag::Omap | Tag::Pairs)
+                            && self.anchors.deferred_pair_gap(name)
+                        {
+                            return Err("a tag stands on a value of another kind, which the subset does not carry".to_string());
+                        }
                         tag_kind_check(tag, value.clone())?;
                     }
                 }
@@ -3379,6 +3469,12 @@ struct FlowSource<'a> {
     /// composed last reached, under S41-3, standing as
     /// the block Parser's field of the same name stands.
     reach_stash: Vec<String>,
+    /// Whether the sequence that composed last
+    /// carried an element whose written count parted
+    /// from its composed count, under S41-5, standing
+    /// as the block Parser's field of the same name
+    /// stands.
+    pair_gap_stash: bool,
     /// The frontier flag of S41-4, standing as the
     /// block Parser's field of the same name stands.
     frontier: bool,
@@ -3391,19 +3487,18 @@ struct FlowSource<'a> {
 }
 
 /// The deferred record of a flow element that stood as
-/// an alias to a mapping, under S41-2 and S41-5. The
-/// standing carries slice 39's written count, and
-/// beside it the anchor's name, its carrying standing
-/// and recorded depth for the nested anchor judgement,
-/// and the deferred tag record standing against the
-/// anchor, so the sequence reading can discharge all
-/// three consultations together where the entry closes
-/// as an element.
+/// an alias to a mapping, under S41-2. The standing
+/// carries slice 39's written count, and beside it the
+/// anchor's name, its carrying standing and recorded
+/// depth for the nested anchor judgement, so the
+/// sequence reading can discharge both consultations
+/// together where the entry closes as an element. The
+/// deferred tag record of S41-5 stands apart from this
+/// record, applied at the alias arm itself.
 struct DeferredAlias {
     standing: Option<usize>,
     carries_merge: bool,
     depth: usize,
-    deferred_tag: Option<Tag>,
     name: String,
 }
 
@@ -3461,6 +3556,7 @@ impl<'a> FlowSource<'a> {
             depth_stash: 0,
             merge_stash: false,
             reach_stash: Vec::new(),
+            pair_gap_stash: false,
             frontier: false,
             key_tag_stood: false,
             handles,
@@ -3484,6 +3580,14 @@ impl<'a> FlowSource<'a> {
         } else {
             Vec::new()
         };
+        // The written pair gap stands recorded where a
+        // pair tag stands deferred over a sequence, so
+        // the deferred application judges the written
+        // entries, under S41-5.
+        let pair_gap = deferred.is_some()
+            && matches!(tag, Some(Tag::Omap | Tag::Pairs))
+            && matches!(value, Value::List(_))
+            && self.pair_gap_stash;
         self.anchors.complete(
             name,
             value,
@@ -3492,6 +3596,7 @@ impl<'a> FlowSource<'a> {
             carries_merge,
             reach,
             deferred,
+            pair_gap,
         );
     }
 
@@ -3777,8 +3882,16 @@ impl<'a> FlowSource<'a> {
                         };
                         if let Some(name) = &anchor {
                             self.anchors.begin(name)?;
-                            self.anchors
-                                .complete(name, &value, None, 0, false, Vec::new(), None);
+                            self.anchors.complete(
+                                name,
+                                &value,
+                                None,
+                                0,
+                                false,
+                                Vec::new(),
+                                None,
+                                false,
+                            );
                         }
                         Ok(value)
                     }
@@ -3821,8 +3934,16 @@ impl<'a> FlowSource<'a> {
                             None => value,
                         };
                         if let Some(name) = &anchor {
-                            self.anchors
-                                .complete(name, &value, None, 0, false, Vec::new(), None);
+                            self.anchors.complete(
+                                name,
+                                &value,
+                                None,
+                                0,
+                                false,
+                                Vec::new(),
+                                None,
+                                false,
+                            );
                         }
                         Ok(value)
                     }
@@ -3855,20 +3976,38 @@ impl<'a> FlowSource<'a> {
                 // element stands as an element, under
                 // amendment the first to slice 39.
                 self.count_stash = self.anchors.standing(&name);
+                // The deferred tag record of S41-5
+                // applies at this arm wherever the
+                // reading stands outside a merge
+                // reading, the first alias reading
+                // applying it whatever route the reading
+                // stands on, an ordinary element or
+                // value standing as a first reading as a
+                // judged element does. A reading standing
+                // inside a merge reading applies
+                // nothing, and the record stands.
+                if !self.frontier {
+                    if let Some(tag) = self.anchors.take_deferred(&name) {
+                        if matches!(tag, Tag::Omap | Tag::Pairs)
+                            && self.anchors.deferred_pair_gap(&name)
+                        {
+                            return Err("a tag stands on a value of another kind, which the subset does not carry".to_string());
+                        }
+                        tag_kind_check(tag, value.clone())?;
+                    }
+                }
                 if let Value::Map(_) = value {
                     if self.element_judge {
                         // The record carries the anchor's
                         // slice 41 standings beside the
-                        // count, under S41-2 and S41-5, so
-                        // the sequence reading discharges
-                        // the nested anchor judgement and
-                        // the deferred tag record with the
+                        // count, under S41-2, so the
+                        // sequence reading discharges the
+                        // nested anchor judgement with the
                         // standing judgement.
                         self.deferred_alias = Some(DeferredAlias {
                             standing: self.count_stash,
                             carries_merge: self.anchors.carries_merge(&name),
                             depth: self.anchors.depth_of(&name),
-                            deferred_tag: self.anchors.deferred_of(&name),
                             name: name.clone(),
                         });
                     }
@@ -3928,6 +4067,10 @@ impl<'a> FlowSource<'a> {
         // elements as they compose, as the block sequence
         // reading accumulates it.
         let mut sum: Option<usize> = Some(0);
+        // The written pair gap of S41-5, standing where
+        // an element's written count parts from its
+        // composed count as it composes.
+        let mut pair_gap = false;
         self.skip_space();
         if self.peek() == Some(']') {
             self.bump();
@@ -3935,6 +4078,7 @@ impl<'a> FlowSource<'a> {
             self.depth_stash = my_depth;
             self.merge_stash = false;
             self.reach_stash = Vec::new();
+            self.pair_gap_stash = pair_gap;
             self.collection_depth = my_depth;
             return Ok(Value::List(items));
         }
@@ -3996,6 +4140,7 @@ impl<'a> FlowSource<'a> {
             // amendment the first to slice 39.
             let deferred_alias = self.deferred_alias.take();
             let mut contribution = element_contribution(&item, self.count_stash);
+            pair_gap = pair_gap || written_pair_gap(&item, self.count_stash);
             let item_end = self.pos;
             self.skip_space();
             let stands_as_a_pair = (self.peek() == Some(':')
@@ -4020,6 +4165,7 @@ impl<'a> FlowSource<'a> {
                         Some(',') | Some(']') => Value::Null,
                         _ => {
                             self.collection_depth = my_depth + 2;
+                            let mark = self.anchors.window_mark();
                             let outermost = if pair_merge {
                                 self.frontier = true;
                                 self.anchors.window_open(my_depth + 1)
@@ -4028,8 +4174,11 @@ impl<'a> FlowSource<'a> {
                                 false
                             };
                             let value = self.node(depth + 1)?;
-                            if outermost {
-                                self.anchors.window_close();
+                            if pair_merge {
+                                self.anchors.bank_delta(mark, my_depth + 1);
+                                if outermost {
+                                    self.anchors.window_close();
+                                }
                             }
                             self.collection_depth = my_depth + 1;
                             value
@@ -4067,6 +4216,7 @@ impl<'a> FlowSource<'a> {
                                 self.depth_stash = my_depth;
                                 self.merge_stash = false;
                                 self.reach_stash = Vec::new();
+                                self.pair_gap_stash = pair_gap;
                                 self.collection_depth = my_depth;
                                 return Ok(Value::List(items));
                             }
@@ -4077,6 +4227,7 @@ impl<'a> FlowSource<'a> {
                             self.depth_stash = my_depth;
                             self.merge_stash = false;
                             self.reach_stash = Vec::new();
+                            self.pair_gap_stash = pair_gap;
                             self.collection_depth = my_depth;
                             return Ok(Value::List(items));
                         }
@@ -4131,27 +4282,16 @@ impl<'a> FlowSource<'a> {
                 // comma wording ahead of the judgement,
                 // as the base head's reading ordered them.
                 // The discharge carries the slice 41
-                // consultations with it, under S41-2 and
-                // S41-5. The nested anchor judgement
-                // consults the record's carrying standing
-                // and depth against this sequence's own
-                // depth and the cure bank, and the
-                // deferred tag record applies as the
-                // tag's kind check where this reading
-                // stands outside a merge reading, the
-                // record standing where it stands inside
-                // one.
+                // consultation with it, under S41-2. The
+                // nested anchor judgement consults the
+                // record's carrying standing and depth
+                // against this sequence's own depth and
+                // the cure bank.
                 if let Some(record) = deferred_alias {
                     if matches!(self.peek(), Some(',') | Some(']')) {
                         aliased_pair_judgement(judge_pairs, record.standing)?;
                         if judge_pairs && record.carries_merge && record.depth > my_depth {
                             self.anchors.nested_pair_judgement(&record.name, my_depth)?;
-                        }
-                        if !self.frontier {
-                            if let Some(tag) = record.deferred_tag {
-                                self.anchors.take_deferred(&record.name);
-                                tag_kind_check(tag, item.clone())?;
-                            }
                         }
                     }
                 }
@@ -4169,6 +4309,7 @@ impl<'a> FlowSource<'a> {
                         self.depth_stash = my_depth;
                         self.merge_stash = false;
                         self.reach_stash = Vec::new();
+                        self.pair_gap_stash = pair_gap;
                         self.collection_depth = my_depth;
                         return Ok(Value::List(items));
                     }
@@ -4179,6 +4320,7 @@ impl<'a> FlowSource<'a> {
                     self.depth_stash = my_depth;
                     self.merge_stash = false;
                     self.reach_stash = Vec::new();
+                    self.pair_gap_stash = pair_gap;
                     self.collection_depth = my_depth;
                     return Ok(Value::List(items));
                 }
@@ -4264,7 +4406,7 @@ impl<'a> FlowSource<'a> {
                 if let Some(name) = &anchor {
                     self.anchors.begin(name)?;
                     self.anchors
-                        .complete(name, &key, None, 0, false, Vec::new(), None);
+                        .complete(name, &key, None, 0, false, Vec::new(), None, false);
                 }
                 // A key a tag stood on does not stand as
                 // a plain spelling, under S41-6, so no
@@ -4404,6 +4546,7 @@ impl<'a> FlowSource<'a> {
             };
             let reached = if merge {
                 let delta = self.anchors.window_delta(mark);
+                self.anchors.bank_delta(mark, my_depth);
                 if outermost {
                     self.anchors.window_close();
                 }
@@ -4767,6 +4910,7 @@ impl Parser {
         source.depth_stash = self.depth_stash;
         source.merge_stash = self.merge_stash;
         source.reach_stash = self.reach_stash.clone();
+        source.pair_gap_stash = self.pair_gap_stash;
         source.frontier = self.frontier;
         source.key_tag_stood = self.key_tag_stood;
         let value = source.node(depth)?;
@@ -4786,6 +4930,7 @@ impl Parser {
         self.depth_stash = source.depth_stash;
         self.merge_stash = source.merge_stash;
         self.reach_stash = std::mem::take(&mut source.reach_stash);
+        self.pair_gap_stash = source.pair_gap_stash;
         self.frontier = source.frontier;
         self.key_tag_stood = source.key_tag_stood;
         let (end_raw, remainder) = source.remainder();
