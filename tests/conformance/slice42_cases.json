@@ -616,6 +616,13 @@
    "source": "S42-3"
   },
   {
+   "input": "b: {<<: &s [!!str {x: 1}]}\nc: [k: *s]\n",
+   "kind": "descendant_tag",
+   "name": "a_str_tag_on_an_element_refuses_at_a_bare_flow_pair_value_use",
+   "python_error": "PyYAML refuses the document",
+   "source": "S42-3"
+  },
+  {
    "input": "- {<<: &s [!!str {x: 1}]}\n- *s\n",
    "kind": "descendant_tag",
    "name": "a_str_tag_on_an_element_refuses_in_a_root_sequence",

@@ -438,8 +438,13 @@ fn test_an_anchored_element_refuses_at_its_own_use_after_a_merge_use_as_it_refus
 #[test]
 fn test_a_str_tag_on_an_element_refuses_at_a_flow_pair_value_use() {
     // The later reading stands as a flow pair's value
-    // inside a flow sequence element, an ordinary position
-    // the consultation stands on, under S42-3.
+    // inside a flow sequence element, the pair spelled
+    // braced as a flow mapping standing as the sequence's
+    // element, an ordinary position the consultation
+    // stands on, under S42-3. The bare route, where the
+    // sequence reading builds the single pair itself,
+    // stands in the pin for the bare flow pair value use
+    // among the amendment pins below.
     refuses_another_kind("b: {<<: &s [!!str {x: 1}]}\nc: [{k: *s}]\n");
 }
 
@@ -574,4 +579,84 @@ fn test_a_second_elements_tag_under_the_sequences_own_omap_tag_reads_as_it_read(
         ]),
         "a second element's tag under the sequence's own omap tag reads as it read"
     );
+}
+
+// The amendment pins. Amendment the first to slice 42
+// carries three repairs the reviews of this slice
+// charged, and the pins below stand for them, each
+// proven failing on the head the reviews read where
+// the repair moves a reading.
+
+#[test]
+fn test_a_str_tag_standing_on_the_line_behind_an_anchor_only_line_refuses_at_the_later_reading() {
+    // The element's properties stand split across lines,
+    // an anchor only line standing before the tag's own
+    // line, and the tag stands recorded all the same, the
+    // head standing preserved across the anchor only line
+    // until the tag stands, under S42-2 as amendment the
+    // first to slice 42 carries it.
+    refuses_another_kind("b:\n  <<: &s\n    -\n      &e\n      !!str\n      x: 1\nc: *s\n");
+}
+
+#[test]
+fn test_a_str_tag_standing_with_its_mapping_behind_an_anchor_only_line_refuses_at_the_later_reading(
+) {
+    // The same split with the element mapping standing on
+    // the tag's own line, the record standing the same,
+    // under S42-2 as amendment the first to slice 42
+    // carries it.
+    refuses_another_kind("b:\n  <<: &s\n    -\n      &e\n      !!str {x: 1}\nc: *s\n");
+}
+
+#[test]
+fn test_a_str_tag_standing_before_an_anchor_only_line_refuses_at_the_later_reading() {
+    // The control. The tag's line stands before the anchor
+    // only line, the record standing as it stood before
+    // the repair, under S42-2.
+    refuses_another_kind("b:\n  <<: &s\n    -\n      !!str\n      &e\n      x: 1\nc: *s\n");
+}
+
+#[test]
+fn test_a_str_tag_with_its_anchor_on_one_line_refuses_at_the_later_reading_in_a_block_sequence() {
+    // The control. The anchor and the tag stand on one
+    // line in a block spelled sequence, the record
+    // standing as it stood before the repair, under S42-2
+    // and S42-3.
+    refuses_another_kind("b:\n  <<: &s\n    - &e !!str {x: 1}\nc: *s\n");
+}
+
+#[test]
+fn test_a_later_use_standing_as_an_explicit_flow_pair_key_refuses_as_it_refused() {
+    // The alias stands as an explicit flow pair's key,
+    // and the pair decision stands before any record is
+    // consulted on the flow route as on the block route,
+    // the reading refusing in the collection key wording,
+    // under S42-5 as amendment the first to slice 42
+    // carries it.
+    refuses(
+        "b: {<<: &s [!!str {x: 1}]}\nc: [? *s : v]\n",
+        "a collection stands as an explicit key, which the subset does not carry",
+    );
+}
+
+#[test]
+fn test_an_alias_to_a_plain_mapping_standing_as_an_explicit_flow_pair_key_refuses_as_it_refused() {
+    // The control. The anchor carries no descendant
+    // record, and the explicit flow pair key refuses in
+    // the collection key wording as it refused before the
+    // repair, under S42-5.
+    refuses(
+        "b: &s {x: 1}\nc: [? *s : v]\n",
+        "a collection stands as an explicit key, which the subset does not carry",
+    );
+}
+
+#[test]
+fn test_a_str_tag_on_an_element_refuses_at_a_bare_flow_pair_value_use() {
+    // The bare route. The later reading stands as the
+    // value of the single pair the flow sequence reading
+    // builds itself from a bare key, no braced mapping
+    // standing as the element, under S42-3 as amendment
+    // the first to slice 42 carries it.
+    refuses_another_kind("b: {<<: &s [!!str {x: 1}]}\nc: [k: *s]\n");
 }

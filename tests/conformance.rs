@@ -1041,8 +1041,8 @@ fn slice42_descendant_tag_cases_match_the_contract() {
     );
     assert_eq!(
         cases.len(),
-        51,
-        "the slice 42 battery holds its fifty one cases"
+        52,
+        "the slice 42 battery holds its fifty two cases"
     );
     for case in &cases {
         let name = case.get("name").unwrap().as_text().to_string();

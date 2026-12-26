@@ -80,6 +80,7 @@ CASES = [
     ("a_str_tag_on_an_element_refuses_in_a_block_spelled_sequence", "S42-3", "b:\n  <<: &s\n    - !!str {x: 1}\nc: *s\n", True),
     ("an_anchored_element_refuses_at_its_own_use_after_a_merge_use", "S42-4", "b: {<<: &s [&e !!str {x: 1}]}\nc: {<<: *s}\nd: *e\n", True),
     ("a_str_tag_on_an_element_refuses_at_a_flow_pair_value_use", "S42-3", "b: {<<: &s [!!str {x: 1}]}\nc: [{k: *s}]\n", True),
+    ("a_str_tag_on_an_element_refuses_at_a_bare_flow_pair_value_use", "S42-3", "b: {<<: &s [!!str {x: 1}]}\nc: [k: *s]\n", True),
     ("a_str_tag_on_an_element_refuses_in_a_root_sequence", "S42-3", "- {<<: &s [!!str {x: 1}]}\n- *s\n", True),
     ("an_omap_tag_on_a_sequence_element_value_refuses_at_the_merge", "S42-4", "b: {<<: &s [!!omap [{x: 1}]]}\nc: *s\n", True),
     ("a_str_tag_on_an_element_refuses_at_a_pairs_judged_use", "S42-5", "b: {<<: &s [!!str {x: 1}]}\nc: !!pairs [*s]\n", True),
