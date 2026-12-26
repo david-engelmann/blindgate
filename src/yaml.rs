@@ -150,6 +150,15 @@ struct AnchorValue {
     /// kind check judges the written entries and not
     /// the composed value alone.
     deferred_pair_gap: bool,
+    /// The descendant tag record of S42-2, the carried
+    /// tags the frontier left unapplied on the element
+    /// mappings of the sequence this anchor holds,
+    /// accrued at the sequence's own element positions
+    /// as the sequence composed, standing beside the
+    /// deferred tag record on the same anchor and
+    /// judged at the same first reading outside the
+    /// frontier.
+    descendant_tags: Vec<Tag>,
 }
 
 #[derive(Default)]
@@ -212,6 +221,7 @@ impl AnchorTable {
         reach_raw: Vec<String>,
         deferred_tag: Option<Tag>,
         deferred_pair_gap: bool,
+        descendant_tags: Vec<Tag>,
     ) {
         let Some(index) = self.entries.iter().position(|(held, _)| held == name) else {
             return;
@@ -258,6 +268,7 @@ impl AnchorTable {
             reach,
             deferred_tag,
             deferred_pair_gap,
+            descendant_tags,
         });
         self.completions.push(name.to_string());
         if self.window_open.is_some() {
@@ -349,6 +360,34 @@ impl AnchorTable {
             }
         }
         None
+    }
+
+    /// Take the descendant tag record standing against
+    /// a name, clearing it as it is taken, under S42-3.
+    /// The record is taken at the same first reading of
+    /// the anchor outside a merge reading as the
+    /// deferred tag record, whether or not its checks
+    /// are consulted at that reading.
+    fn take_descendants(&mut self, name: &str) -> Vec<Tag> {
+        for (held, slot) in self.entries.iter_mut() {
+            if held == name {
+                return match slot {
+                    Some(held) => std::mem::take(&mut held.descendant_tags),
+                    None => Vec::new(),
+                };
+            }
+        }
+        Vec::new()
+    }
+
+    /// The deferred tag record standing against a name,
+    /// read without taking it, under S42-2. An element
+    /// of a frontier sequence arriving by alias accrues
+    /// the tag standing deferred on the anchor the
+    /// alias names, taken as a copy at the accrual, and
+    /// the named anchor's own record stands.
+    fn deferred_of(&self, name: &str) -> Option<Tag> {
+        self.records_of(name).and_then(|record| record.deferred_tag)
     }
 
     /// The nested anchor judgement of S41-2, standing at
@@ -1175,6 +1214,27 @@ struct Parser {
     /// where an anchor completes on that sequence
     /// under a deferred pair tag.
     pair_gap_stash: bool,
+    /// The descendant tag accrual of S42-2, the carried
+    /// tags taken at the element positions of the
+    /// frontier sequence now composing, in composition
+    /// order. A sequence composing on the frontier
+    /// takes the standing accrual into its frame as it
+    /// enters and leaves its own accrual in the stash
+    /// as it leaves, in the pair gap stash's discipline.
+    descendant_accrual: Vec<Tag>,
+    /// The descendant tags the sequence that composed
+    /// last accrued, under S42-2, standing beside the
+    /// pair gap stash in the same discipline and read
+    /// where an anchor completes on that sequence.
+    descendant_stash: Vec<Tag>,
+    /// Whether the value now composing stands at the
+    /// head of an element of a frontier sequence, under
+    /// S42-2, set by the sequence readings around each
+    /// element's composition and spent at the first tag
+    /// standing or collection reading the composition
+    /// meets, so the accrual stands at the sequence's
+    /// own element positions and no deeper.
+    element_head: bool,
     /// The frontier flag of S41-4, standing where the
     /// value now composing stands on a merge reading's
     /// frontier, set by the merge branches before the
@@ -1195,6 +1255,16 @@ struct Parser {
     /// composition passes and read by the entry as it
     /// computes whether a merge stands on the key.
     key_tag_stood: bool,
+    /// Whether an explicit entry's key is composing,
+    /// under S42-5, set by the explicit entry reading
+    /// around its key's composition with save and
+    /// restore. An alias standing as a pair's key
+    /// stands under the collection key standings and
+    /// the descendant checks are not consulted there,
+    /// the entry's own key refusal deciding the
+    /// reading, while the record itself stands taken
+    /// as it is taken at any first reading.
+    key_composition: bool,
     handles: TagHandles,
     version_directive_stood: bool,
 }
@@ -1273,9 +1343,13 @@ impl Parser {
             merge_stash: false,
             reach_stash: Vec::new(),
             pair_gap_stash: false,
+            descendant_accrual: Vec::new(),
+            descendant_stash: Vec::new(),
+            element_head: false,
             frontier: false,
             judged_depth: None,
             key_tag_stood: false,
+            key_composition: false,
             handles: TagHandles::default(),
             version_directive_stood: false,
         })
@@ -1525,6 +1599,17 @@ impl Parser {
             && matches!(tag, Some(Tag::Omap | Tag::Pairs))
             && matches!(value, Value::List(_))
             && self.pair_gap_stash;
+        // The descendant tag record of S42-2 stands
+        // where the frontier flag stands over the
+        // sequence the anchor completes on, the tags
+        // the sequence's own element positions accrued
+        // as it composed, standing in the stash the
+        // sequence reading left.
+        let descendants = if self.frontier && matches!(value, Value::List(_)) {
+            self.descendant_stash.clone()
+        } else {
+            Vec::new()
+        };
         self.anchors.complete(
             name,
             value,
@@ -1534,6 +1619,7 @@ impl Parser {
             reach,
             deferred,
             pair_gap,
+            descendants,
         );
     }
 
@@ -1570,7 +1656,18 @@ impl Parser {
                     // A tag standing on a frontier value
                     // is consumed unapplied, under S41-4,
                     // the value composing as the untagged
-                    // value composes.
+                    // value composes. A tag standing at
+                    // the head of a frontier sequence's
+                    // element accrues to the descendant
+                    // tag record as it is consumed, under
+                    // S42-2, and the head standing is
+                    // spent at this first tag standing.
+                    if self.frontier && self.element_head {
+                        if let Some(tag) = tag {
+                            self.descendant_accrual.push(tag);
+                        }
+                    }
+                    self.element_head = false;
                     let effective_tag = if self.frontier { None } else { tag };
                     // A pair tag standing on the block
                     // sets the pair judgement for its
@@ -1648,6 +1745,7 @@ impl Parser {
         // mapping alone.
         let judge_pair = self.element_judge;
         self.element_judge = false;
+        self.element_head = false;
         // The depth this mapping stands at, under
         // S41-2, taken from the counter as the reading
         // enters and restored as it leaves.
@@ -1835,6 +1933,8 @@ impl Parser {
         self.frontier = false;
         let saved_key_tag = self.key_tag_stood;
         self.key_tag_stood = false;
+        let saved_key_composition = self.key_composition;
+        self.key_composition = true;
         let key = if strip_comment(&rest).trim().is_empty() {
             match self.peek()? {
                 Some(next) if next.indent > indent => self.parse_block(indent, depth + 1)?,
@@ -1851,6 +1951,7 @@ impl Parser {
         };
         let tag_stood = self.key_tag_stood;
         self.key_tag_stood = saved_key_tag;
+        self.key_composition = saved_key_composition;
         if matches!(key, Value::List(_) | Value::Map(_)) {
             return Err(
                 "a collection stands as an explicit key, which the subset does not carry"
@@ -1974,6 +2075,19 @@ impl Parser {
         let judge_pairs = self.pair_judge;
         self.pair_judge = false;
         self.element_judge = false;
+        self.element_head = false;
+        // The descendant tag frame of S42-2. A sequence
+        // composing on the frontier takes the standing
+        // accrual into its frame as it enters, its own
+        // elements accruing into a fresh accrual, and
+        // leaves its accrual in the stash as it leaves,
+        // restoring the standing accrual beside it.
+        let framed = self.frontier;
+        let saved_accrual = if framed {
+            std::mem::take(&mut self.descendant_accrual)
+        } else {
+            Vec::new()
+        };
         // The depth this sequence stands at, under
         // S41-2, taken from the counter as the reading
         // enters and restored as it leaves, and the
@@ -2021,10 +2135,12 @@ impl Parser {
                 if judge_pairs {
                     self.element_judge = true;
                 }
+                self.element_head = self.frontier;
                 let item = match next {
                     Some(next) if next.indent > indent => self.parse_block(indent, depth + 1)?,
                     _ => Value::Null,
                 };
+                self.element_head = false;
                 self.element_judge = false;
                 pair_gap = pair_gap || written_pair_gap(&item, self.count_stash);
                 sum = count_add(sum, element_contribution(&item, self.count_stash));
@@ -2045,12 +2161,14 @@ impl Parser {
                         if judge_pairs {
                             self.element_judge = true;
                         }
+                        self.element_head = self.frontier;
                         let item = match self.peek()? {
                             Some(next) if next.indent > indent => {
                                 self.parse_block(indent, depth + 1)?
                             }
                             _ => Value::Null,
                         };
+                        self.element_head = false;
                         self.element_judge = false;
                         self.complete_anchor(name, &item, None);
                         pair_gap = pair_gap || written_pair_gap(&item, self.count_stash);
@@ -2071,6 +2189,7 @@ impl Parser {
             if judge_pairs {
                 self.element_judge = true;
             }
+            self.element_head = self.frontier;
             let item = if is_seq_start(route_text(&rest, &self.handles)) {
                 self.parse_sequence(item_column, depth + 1)?
             } else if starts_mapping(route_text(&rest, &self.handles)) {
@@ -2078,6 +2197,7 @@ impl Parser {
             } else {
                 self.parse_value_from(rest_pend, indent, indent, depth)?
             };
+            self.element_head = false;
             self.element_judge = false;
             pair_gap = pair_gap || written_pair_gap(&item, self.count_stash);
             sum = count_add(sum, element_contribution(&item, self.count_stash));
@@ -2088,6 +2208,9 @@ impl Parser {
         self.merge_stash = false;
         self.reach_stash = Vec::new();
         self.pair_gap_stash = pair_gap;
+        if framed {
+            self.descendant_stash = std::mem::replace(&mut self.descendant_accrual, saved_accrual);
+        }
         self.judged_depth = saved_judged_depth;
         self.collection_depth = my_depth;
         Ok(Value::List(items))
@@ -2395,6 +2518,7 @@ impl Parser {
                         Vec::new(),
                         None,
                         false,
+                        Vec::new(),
                     );
                 }
             }
@@ -2569,7 +2693,18 @@ impl Parser {
                 // A tag standing on a frontier value is
                 // consumed unapplied, under S41-4, the
                 // value composing as the untagged value
-                // composes.
+                // composes. A tag standing at the head
+                // of a frontier sequence's element
+                // accrues to the descendant tag record
+                // as it is consumed, under S42-2, and
+                // the head standing is spent at this
+                // first tag standing.
+                if self.frontier && self.element_head {
+                    if let Some(tag) = tag {
+                        self.descendant_accrual.push(tag);
+                    }
+                }
+                self.element_head = false;
                 let effective_tag = if self.frontier { None } else { tag };
                 // A pair tag standing on the value
                 // sets the pair judgement for its
@@ -2656,6 +2791,17 @@ impl Parser {
                     );
                 }
                 let value = self.anchors.resolve(name)?;
+                // An element of a frontier sequence
+                // arriving by alias accrues the tag
+                // standing deferred on the anchor the
+                // alias names, taken as a copy at the
+                // accrual, the named anchor's own record
+                // standing, under S42-2.
+                if self.frontier && self.element_head {
+                    if let Some(tag) = self.anchors.deferred_of(name) {
+                        self.descendant_accrual.push(tag);
+                    }
+                }
                 // The alias arm of S39-3. The resolved
                 // value carries its anchor's recorded
                 // standing into whatever consumes it
@@ -2672,7 +2818,14 @@ impl Parser {
                 // a merge reading applies nothing, and
                 // the record stands.
                 if !self.frontier {
-                    if let Some(tag) = self.anchors.take_deferred(name) {
+                    let own = self.anchors.take_deferred(name);
+                    // The descendant tag record of S42-2
+                    // is taken at the same reading as the
+                    // deferred tag record, whether or not
+                    // its checks are consulted, cleared
+                    // as it is taken.
+                    let descendants = self.anchors.take_descendants(name);
+                    if let Some(tag) = own {
                         // The deferred kind check is the
                         // written kind check, under S41-5.
                         // A pair tag whose written
@@ -2689,6 +2842,22 @@ impl Parser {
                             return Err("a tag stands on a value of another kind, which the subset does not carry".to_string());
                         }
                         tag_kind_check(tag, value.clone())?;
+                    }
+                    // The descendant checks of S42-3
+                    // apply for each accrued tag through
+                    // the kind check against a map, the
+                    // element mapping it stood on, except
+                    // where the own tag taken at this
+                    // reading is an omap or pairs tag, in
+                    // which case the descendant checks
+                    // are skipped entire, and except
+                    // where the reading stands as an
+                    // explicit entry's key, where no
+                    // record is consulted under S42-5.
+                    if !self.key_composition && !matches!(own, Some(Tag::Omap | Tag::Pairs)) {
+                        for tag in descendants {
+                            tag_kind_check(tag, Value::Map(Vec::new()))?;
+                        }
                     }
                 }
                 if let Value::Map(_) = value {
@@ -3475,6 +3644,19 @@ struct FlowSource<'a> {
     /// as the block Parser's field of the same name
     /// stands.
     pair_gap_stash: bool,
+    /// The descendant tag accrual of S42-2, standing
+    /// as the block Parser's field of the same name
+    /// stands.
+    descendant_accrual: Vec<Tag>,
+    /// The descendant tags the sequence that composed
+    /// last accrued, under S42-2, standing as the
+    /// block Parser's field of the same name stands.
+    descendant_stash: Vec<Tag>,
+    /// Whether the value now composing stands at the
+    /// head of an element of a frontier sequence,
+    /// under S42-2, standing as the block Parser's
+    /// field of the same name stands.
+    element_head: bool,
     /// The frontier flag of S41-4, standing as the
     /// block Parser's field of the same name stands.
     frontier: bool,
@@ -3557,6 +3739,9 @@ impl<'a> FlowSource<'a> {
             merge_stash: false,
             reach_stash: Vec::new(),
             pair_gap_stash: false,
+            descendant_accrual: Vec::new(),
+            descendant_stash: Vec::new(),
+            element_head: false,
             frontier: false,
             key_tag_stood: false,
             handles,
@@ -3588,6 +3773,13 @@ impl<'a> FlowSource<'a> {
             && matches!(tag, Some(Tag::Omap | Tag::Pairs))
             && matches!(value, Value::List(_))
             && self.pair_gap_stash;
+        // The descendant tag record of S42-2, standing
+        // as the block Parser's completion states it.
+        let descendants = if self.frontier && matches!(value, Value::List(_)) {
+            self.descendant_stash.clone()
+        } else {
+            Vec::new()
+        };
         self.anchors.complete(
             name,
             value,
@@ -3597,6 +3789,7 @@ impl<'a> FlowSource<'a> {
             reach,
             deferred,
             pair_gap,
+            descendants,
         );
     }
 
@@ -3867,7 +4060,18 @@ impl<'a> FlowSource<'a> {
                 // A tag standing on a frontier value is
                 // consumed unapplied, under S41-4, the
                 // value composing as the untagged value
-                // composes.
+                // composes. A tag standing at the head
+                // of a frontier sequence's element
+                // accrues to the descendant tag record
+                // as it is consumed, under S42-2, and
+                // the head standing is spent at this
+                // first tag standing.
+                if self.frontier && self.element_head {
+                    if let Some(tag) = tag {
+                        self.descendant_accrual.push(tag);
+                    }
+                }
+                self.element_head = false;
                 let effective_tag = if self.frontier { None } else { tag };
                 match self.peek() {
                     Some('*') => Err(if anchor.is_some() {
@@ -3891,6 +4095,7 @@ impl<'a> FlowSource<'a> {
                                 Vec::new(),
                                 None,
                                 false,
+                                Vec::new(),
                             );
                         }
                         Ok(value)
@@ -3943,6 +4148,7 @@ impl<'a> FlowSource<'a> {
                                 Vec::new(),
                                 None,
                                 false,
+                                Vec::new(),
                             );
                         }
                         Ok(value)
@@ -3957,6 +4163,17 @@ impl<'a> FlowSource<'a> {
                     );
                 }
                 let value = self.anchors.resolve(&name)?;
+                // An element of a frontier sequence
+                // arriving by alias accrues the tag
+                // standing deferred on the anchor the
+                // alias names, taken as a copy at the
+                // accrual, the named anchor's own record
+                // standing, under S42-2.
+                if self.frontier && self.element_head {
+                    if let Some(tag) = self.anchors.deferred_of(&name) {
+                        self.descendant_accrual.push(tag);
+                    }
+                }
                 // The alias arm of S39-3, standing as the
                 // block reading's alias arm stands in its
                 // stash, and parting from it in its
@@ -3987,13 +4204,33 @@ impl<'a> FlowSource<'a> {
                 // inside a merge reading applies
                 // nothing, and the record stands.
                 if !self.frontier {
-                    if let Some(tag) = self.anchors.take_deferred(&name) {
+                    let own = self.anchors.take_deferred(&name);
+                    // The descendant tag record of S42-2
+                    // is taken at the same reading as the
+                    // deferred tag record, whether or not
+                    // its checks are consulted, cleared
+                    // as it is taken.
+                    let descendants = self.anchors.take_descendants(&name);
+                    if let Some(tag) = own {
                         if matches!(tag, Tag::Omap | Tag::Pairs)
                             && self.anchors.deferred_pair_gap(&name)
                         {
                             return Err("a tag stands on a value of another kind, which the subset does not carry".to_string());
                         }
                         tag_kind_check(tag, value.clone())?;
+                    }
+                    // The descendant checks of S42-3
+                    // apply for each accrued tag through
+                    // the kind check against a map, the
+                    // element mapping it stood on, except
+                    // where the own tag taken at this
+                    // reading is an omap or pairs tag, in
+                    // which case the descendant checks
+                    // are skipped entire.
+                    if !matches!(own, Some(Tag::Omap | Tag::Pairs)) {
+                        for tag in descendants {
+                            tag_kind_check(tag, Value::Map(Vec::new()))?;
+                        }
                     }
                 }
                 if let Value::Map(_) = value {
@@ -4054,6 +4291,15 @@ impl<'a> FlowSource<'a> {
         let judge_pairs = self.pair_judge;
         self.pair_judge = false;
         self.element_judge = false;
+        self.element_head = false;
+        // The descendant tag frame of S42-2, standing
+        // as the block sequence reading's frame stands.
+        let framed = self.frontier;
+        let saved_accrual = if framed {
+            std::mem::take(&mut self.descendant_accrual)
+        } else {
+            Vec::new()
+        };
         // The depth this sequence stands at, under
         // S41-2, taken from the counter as the reading
         // enters and restored as it leaves, standing as
@@ -4079,6 +4325,10 @@ impl<'a> FlowSource<'a> {
             self.merge_stash = false;
             self.reach_stash = Vec::new();
             self.pair_gap_stash = pair_gap;
+            if framed {
+                self.descendant_stash =
+                    std::mem::replace(&mut self.descendant_accrual, saved_accrual.clone());
+            }
             self.collection_depth = my_depth;
             return Ok(Value::List(items));
         }
@@ -4121,7 +4371,10 @@ impl<'a> FlowSource<'a> {
             if judge_pairs {
                 self.element_judge = true;
             }
+            self.element_head = self.frontier;
+            let accrual_mark = self.descendant_accrual.len();
             let mut item = self.node(depth + 1)?;
+            self.element_head = false;
             self.element_judge = false;
             // Whether a tag stood on the item, the
             // threaded signal of S41-6, read now before
@@ -4147,6 +4400,12 @@ impl<'a> FlowSource<'a> {
                 && !matches!(item, Value::List(_) | Value::Map(_)))
                 || explicit;
             if stands_as_a_pair {
+                // The entry stands as a pair, its head
+                // standing as the pair's key and not as
+                // an element of this sequence, so any
+                // accrual its composition made stands
+                // rolled back, under S42-2.
+                self.descendant_accrual.truncate(accrual_mark);
                 // A single pair mapping standing in a sequence.
                 // The pair the sequence builds counts as a
                 // collection standing above the value it
@@ -4217,6 +4476,12 @@ impl<'a> FlowSource<'a> {
                                 self.merge_stash = false;
                                 self.reach_stash = Vec::new();
                                 self.pair_gap_stash = pair_gap;
+                                if framed {
+                                    self.descendant_stash = std::mem::replace(
+                                        &mut self.descendant_accrual,
+                                        saved_accrual.clone(),
+                                    );
+                                }
                                 self.collection_depth = my_depth;
                                 return Ok(Value::List(items));
                             }
@@ -4228,6 +4493,12 @@ impl<'a> FlowSource<'a> {
                             self.merge_stash = false;
                             self.reach_stash = Vec::new();
                             self.pair_gap_stash = pair_gap;
+                            if framed {
+                                self.descendant_stash = std::mem::replace(
+                                    &mut self.descendant_accrual,
+                                    saved_accrual.clone(),
+                                );
+                            }
                             self.collection_depth = my_depth;
                             return Ok(Value::List(items));
                         }
@@ -4310,6 +4581,12 @@ impl<'a> FlowSource<'a> {
                         self.merge_stash = false;
                         self.reach_stash = Vec::new();
                         self.pair_gap_stash = pair_gap;
+                        if framed {
+                            self.descendant_stash = std::mem::replace(
+                                &mut self.descendant_accrual,
+                                saved_accrual.clone(),
+                            );
+                        }
                         self.collection_depth = my_depth;
                         return Ok(Value::List(items));
                     }
@@ -4321,6 +4598,10 @@ impl<'a> FlowSource<'a> {
                     self.merge_stash = false;
                     self.reach_stash = Vec::new();
                     self.pair_gap_stash = pair_gap;
+                    if framed {
+                        self.descendant_stash =
+                            std::mem::replace(&mut self.descendant_accrual, saved_accrual.clone());
+                    }
                     self.collection_depth = my_depth;
                     return Ok(Value::List(items));
                 }
@@ -4405,8 +4686,17 @@ impl<'a> FlowSource<'a> {
                 }
                 if let Some(name) = &anchor {
                     self.anchors.begin(name)?;
-                    self.anchors
-                        .complete(name, &key, None, 0, false, Vec::new(), None, false);
+                    self.anchors.complete(
+                        name,
+                        &key,
+                        None,
+                        0,
+                        false,
+                        Vec::new(),
+                        None,
+                        false,
+                        Vec::new(),
+                    );
                 }
                 // A key a tag stood on does not stand as
                 // a plain spelling, under S41-6, so no
@@ -4455,6 +4745,7 @@ impl<'a> FlowSource<'a> {
         // insert rule collapses.
         let judge_pair = self.element_judge;
         self.element_judge = false;
+        self.element_head = false;
         // The depth this mapping stands at, under
         // S41-2, taken from the counter as the reading
         // enters and restored as it leaves.
@@ -4911,6 +5202,8 @@ impl Parser {
         source.merge_stash = self.merge_stash;
         source.reach_stash = self.reach_stash.clone();
         source.pair_gap_stash = self.pair_gap_stash;
+        source.descendant_accrual = self.descendant_accrual.clone();
+        source.descendant_stash = self.descendant_stash.clone();
         source.frontier = self.frontier;
         source.key_tag_stood = self.key_tag_stood;
         let value = source.node(depth)?;
@@ -4931,6 +5224,8 @@ impl Parser {
         self.merge_stash = source.merge_stash;
         self.reach_stash = std::mem::take(&mut source.reach_stash);
         self.pair_gap_stash = source.pair_gap_stash;
+        self.descendant_accrual = std::mem::take(&mut source.descendant_accrual);
+        self.descendant_stash = std::mem::take(&mut source.descendant_stash);
         self.frontier = source.frontier;
         self.key_tag_stood = source.key_tag_stood;
         let (end_raw, remainder) = source.remainder();
