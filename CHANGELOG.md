@@ -2,6 +2,10 @@
 
 All notable changes to blindgate are recorded in this file.
 
+## 0.32.0 on 2026-12-26
+
+- Complete slice 43, standing a root state beside the directory state on the trace side, set by a recorded chroot or pivot_root success, every absolute spelling after it judged under it and every descriptor opened under it recorded at the directory its settlement lands on, the state shared and copied at a fork under the directory state's own CLONE_FS decision, dropped at an exit line and unmoved by exec, both calls standing in the split set and the capture set, with the spaced clone flag list repair riding beside it, and with the pivot_root split reassembly, the clamp of relative spellings at the standing root, the absolute chdir settlement under the root, and the pivot's conditional directory move repaired on the reviews' findings, and reads through the put_old mount and pivot_root's namespace-wide propagation standing as the slice's stated limits.
+
 ## 0.31.0 on 2026-12-26
 
 - Complete slice 42, recording the carried tags a merge reading's frontier leaves unapplied on an anchored sequence's own element mappings and judging them at the first reading of the anchor by alias outside the frontier, the record accrued at the sequence's own element positions from the tags consumed at the element mappings' own tag standings and from the tags standing deferred on the anchors the elements carry or arrive by, taken with the deferred record of slice 41 at that reading and standing unjudged under an own omap or pairs tag, judged by the kind check against the element mapping otherwise, with the head standing spent only where a tag stands on the properties standing and the flow route's own key composition signal deferring the checks at a flow pair's key under amendment the first, and the residual family of S41-7 standing confirmed permanent as the slice's stated limit.
