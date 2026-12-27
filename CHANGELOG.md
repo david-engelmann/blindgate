@@ -4,7 +4,7 @@ All notable changes to blindgate are recorded in this file.
 
 ## 0.32.0 on 2026-12-26
 
-- Complete slice 43, standing a root state beside the directory state on the trace side, set by a recorded chroot or pivot_root success, every absolute spelling and descriptor after it judged under it, the state shared and copied at a fork under the directory state's own CLONE_FS decision, dropped at an exit line and unmoved by exec, both calls standing in the split set and the capture set, with the spaced clone flag list repair riding beside it, and with the pivot_root split reassembly, the clamp of relative spellings at the standing root, the absolute chdir settlement under the root, and the pivot's conditional directory move repaired on the reviews' findings, and reads through the put_old mount and pivot_root's namespace-wide propagation standing as the slice's stated limits.
+- Complete slice 43, standing a root state beside the directory state on the trace side, set by a recorded chroot or pivot_root success, every absolute spelling after it judged under it and every descriptor opened under it recorded at the directory its settlement lands on, the state shared and copied at a fork under the directory state's own CLONE_FS decision, dropped at an exit line and unmoved by exec, both calls standing in the split set and the capture set, with the spaced clone flag list repair riding beside it, and with the pivot_root split reassembly, the clamp of relative spellings at the standing root, the absolute chdir settlement under the root, and the pivot's conditional directory move repaired on the reviews' findings, and reads through the put_old mount and pivot_root's namespace-wide propagation standing as the slice's stated limits.
 
 ## 0.31.0 on 2026-12-26
 
