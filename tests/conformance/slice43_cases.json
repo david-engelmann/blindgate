@@ -673,6 +673,208 @@
    ],
    "source": "S43-6",
    "trace": "100 clone3({flags=SIGCHLD | CLONE_FS, <unfinished ...>\n100 <... clone3 resumed> => {parent_tid=[101]}, 88) = 101\n101 chdir(\"sub\") = 0\n100 openat(AT_FDCWD, \"file2.txt\", O_RDONLY) = 4"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "sub/file2.txt"
+   ],
+   "kind": "root_change",
+   "name": "split_pivot_root_pair_split_before_the_comma_sets_the_root_state",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/sub/file2.txt",
+      "sub file2\n"
+     ]
+    }
+   ],
+   "source": "S43-5",
+   "trace": "100 pivot_root(\"sub\" <unfinished ...>\n100 <... pivot_root resumed>, \"old\") = 0\n100 openat(AT_FDCWD, \"/file2.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "sub/file2.txt"
+   ],
+   "kind": "root_change",
+   "name": "split_pivot_root_pair_split_after_the_comma_sets_the_root_state",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/sub/file2.txt",
+      "sub file2\n"
+     ]
+    }
+   ],
+   "source": "S43-5",
+   "trace": "100 pivot_root(\"sub\", <unfinished ...>\n100 <... pivot_root resumed> \"old\") = 0\n100 openat(AT_FDCWD, \"/file2.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "sub/file2.txt"
+   ],
+   "kind": "root_change",
+   "name": "relative_spelling_crossing_the_root_settles_at_the_root",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/sub/file2.txt",
+      "sub file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/file2.txt",
+      "root file2\n"
+     ]
+    }
+   ],
+   "source": "S43-3",
+   "trace": "100 chroot(\"sub\") = 0\n100 chdir(\"sub\") = 0\n100 openat(AT_FDCWD, \"../file2.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "sub/file2.txt"
+   ],
+   "kind": "root_change",
+   "name": "relative_spelling_crossing_from_deep_under_the_root_settles_at_the_root",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/sub/file2.txt",
+      "sub file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/file2.txt",
+      "root file2\n"
+     ]
+    }
+   ],
+   "source": "S43-3",
+   "trace": "100 chroot(\"sub\") = 0\n100 chdir(\"sub\") = 0\n100 chdir(\"inner\") = 0\n100 openat(AT_FDCWD, \"../../file2.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "sub/file2.txt",
+    "sub/top.txt"
+   ],
+   "kind": "root_change",
+   "name": "chdir_parent_step_at_the_root_stays_at_the_root",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/sub/file2.txt",
+      "sub file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/top.txt",
+      "sub top\n"
+     ]
+    },
+    {
+     "write": [
+      "project/top.txt",
+      "root top\n"
+     ]
+    }
+   ],
+   "source": "S43-3",
+   "trace": "100 chroot(\"sub\") = 0\n100 chdir(\"sub\") = 0\n100 chdir(\"..\") = 0\n100 openat(AT_FDCWD, \"file2.txt\", O_RDONLY) = 3\n100 openat(AT_FDCWD, \"top.txt\", O_RDONLY) = 4"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "sub/deep/file3.txt"
+   ],
+   "kind": "root_change",
+   "name": "absolute_chdir_target_under_a_standing_root_settles_under_the_root",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/sub/deep/file3.txt",
+      "deep file3\n"
+     ]
+    }
+   ],
+   "source": "S43-3",
+   "trace": "100 chroot(\"sub\") = 0\n100 chdir(\"/deep\") = 0\n100 openat(AT_FDCWD, \"file3.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "sub/deep/file3.txt"
+   ],
+   "kind": "root_change",
+   "name": "absolute_chdir_climb_under_a_standing_root_settles_at_the_root",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/sub/deep/file3.txt",
+      "deep file3\n"
+     ]
+    }
+   ],
+   "source": "S43-3",
+   "trace": "100 chroot(\"sub\") = 0\n100 chdir(\"/../deep\") = 0\n100 openat(AT_FDCWD, \"file3.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "sub/file2.txt"
+   ],
+   "kind": "root_change",
+   "name": "pivot_root_moves_the_directory_in_force_from_the_old_root",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/sub/file2.txt",
+      "sub file2\n"
+     ]
+    }
+   ],
+   "source": "S43-2",
+   "trace": "100 pivot_root(\"sub\", \"old\") = 0\n100 openat(AT_FDCWD, \"file2.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "other/file.txt"
+   ],
+   "kind": "root_change",
+   "name": "pivot_root_leaves_the_directory_in_force_standing_elsewhere",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/other/file.txt",
+      "other file\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file2.txt",
+      "sub file2\n"
+     ]
+    }
+   ],
+   "source": "S43-2",
+   "trace": "100 chdir(\"other\") = 0\n100 pivot_root(\"{ROOT}/sub\", \"old\") = 0\n100 openat(AT_FDCWD, \"file.txt\", O_RDONLY) = 3"
   }
  ],
  "generated_by": "the slice 43 obligations, authored from the contract text and the kernel probes and strace 6.8 captures taken on this machine at the round's grounding, no implementation read for the expected answers; regenerate with tools/gen_slice43.py, never by editing recordings by hand"

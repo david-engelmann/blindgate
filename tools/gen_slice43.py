@@ -98,6 +98,55 @@ def check_chroot_premises():
     os.waitpid(pid2, 0)
     if f"FAILED CHROOT errno {errno.ENOENT}".encode() not in data:
         raise SystemExit(f"premise failed chroot failed: {data!r}")
+    r3, w3 = os.pipe()
+    pid3 = os.fork()
+    if pid3 == 0:
+        os.close(r3)
+        os.chdir(root)
+        if libc.chroot(os.path.join(root, "sub").encode()) != 0:
+            e = ctypes.get_errno()
+            os.write(w3, f"CHROOT FAILED errno {e}\n".encode())
+            os._exit(1)
+        out = []
+        os.chdir("sub")
+        fd = os.open("../file2.txt", os.O_RDONLY)
+        out.append("CROSS AT ROOT ../file2.txt -> "
+                   + os.read(fd, 64).decode().strip())
+        os.close(fd)
+        os.chdir("deep")
+        fd = os.open("../../file2.txt", os.O_RDONLY)
+        out.append("CROSS DEEP ../../file2.txt -> "
+                   + os.read(fd, 64).decode().strip())
+        os.close(fd)
+        os.chdir("/")
+        os.chdir("..")
+        fd = os.open("file2.txt", os.O_RDONLY)
+        out.append("CHDIR DOTDOT AT ROOT file2.txt -> "
+                   + os.read(fd, 64).decode().strip())
+        os.close(fd)
+        os.chdir("/deep")
+        fd = os.open("file3.txt", os.O_RDONLY)
+        out.append("ABS CHDIR /deep file3.txt -> "
+                   + os.read(fd, 64).decode().strip())
+        os.close(fd)
+        os.write(w3, ("\n".join(out) + "\n").encode())
+        os._exit(0)
+    os.close(w3)
+    data = b""
+    while True:
+        chunk = os.read(r3, 4096)
+        if not chunk:
+            break
+        data += chunk
+    os.waitpid(pid3, 0)
+    text = data.decode()
+    for want in ("CROSS AT ROOT ../file2.txt -> sub file2",
+                 "CROSS DEEP ../../file2.txt -> sub file2",
+                 "CHDIR DOTDOT AT ROOT file2.txt -> sub file2",
+                 "ABS CHDIR /deep file3.txt -> deep file3"):
+        if want not in text:
+            raise SystemExit(
+                f"premise chroot clamp failed: wanted {want!r} in {text!r}")
 
 
 PIVOT_SCRIPT = r'''
@@ -117,6 +166,40 @@ print("PIVOT ABS /file2.txt ->", open("/file2.txt").read().strip())
 '''
 
 
+PIVOT_CWD_SCRIPT = r'''
+import ctypes, os, subprocess, sys
+root = sys.argv[1]
+sub = os.path.join(root, "sub")
+subprocess.run(["mount", "--bind", sub, sub], check=True)
+os.makedirs(os.path.join(sub, "old"), exist_ok=True)
+os.chdir("/")
+libc = ctypes.CDLL("libc.so.6", use_errno=True)
+ret = libc.syscall(155, sub.encode(),
+               os.path.join(sub, "old").encode())
+if ret != 0:
+    print("PIVOT FAILED errno", ctypes.get_errno())
+    sys.exit(1)
+print("PIVOT CWD AT OLD ROOT file2.txt ->", open("file2.txt").read().strip())
+'''
+
+
+PIVOT_CWD_ELSEWHERE_SCRIPT = r'''
+import ctypes, os, subprocess, sys
+root = sys.argv[1]
+sub = os.path.join(root, "sub")
+subprocess.run(["mount", "--bind", sub, sub], check=True)
+os.makedirs(os.path.join(sub, "old"), exist_ok=True)
+os.chdir(root)
+libc = ctypes.CDLL("libc.so.6", use_errno=True)
+ret = libc.syscall(155, sub.encode(),
+               os.path.join(sub, "old").encode())
+if ret != 0:
+    print("PIVOT FAILED errno", ctypes.get_errno())
+    sys.exit(1)
+print("PIVOT CWD ELSEWHERE file.txt ->", open("file.txt").read().strip())
+'''
+
+
 def check_pivot_premises():
     base, root = premise_tree()
     out = subprocess.run(
@@ -125,6 +208,23 @@ def check_pivot_premises():
     if out.returncode != 0 or "PIVOT ABS /file2.txt -> sub file2" not in out.stdout:
         raise SystemExit(
             f"premise pivot_root failed: rc {out.returncode} "
+            f"stdout {out.stdout!r} stderr {out.stderr[-400:]!r}")
+    out = subprocess.run(
+        ["unshare", "-rm", sys.executable, "-c", PIVOT_CWD_SCRIPT, root],
+        capture_output=True, text=True)
+    want = "PIVOT CWD AT OLD ROOT file2.txt -> sub file2"
+    if out.returncode != 0 or want not in out.stdout:
+        raise SystemExit(
+            f"premise pivot_root cwd move failed: rc {out.returncode} "
+            f"stdout {out.stdout!r} stderr {out.stderr[-400:]!r}")
+    out = subprocess.run(
+        ["unshare", "-rm", sys.executable, "-c",
+         PIVOT_CWD_ELSEWHERE_SCRIPT, root],
+        capture_output=True, text=True)
+    want = "PIVOT CWD ELSEWHERE file.txt -> root file"
+    if out.returncode != 0 or want not in out.stdout:
+        raise SystemExit(
+            f"premise pivot_root cwd elsewhere failed: rc {out.returncode} "
             f"stdout {out.stdout!r} stderr {out.stderr[-400:]!r}")
 
 
@@ -400,6 +500,86 @@ CASES = [
               "101 chdir(\"sub\") = 0\n"
               "100 openat(AT_FDCWD, \"file2.txt\", O_RDONLY) = 4",
      "expected_reads": ["sub/file2.txt"], "expected_outside": []},
+    {"name": "split_pivot_root_pair_split_before_the_comma_sets_the_root_state",
+     "kind": "root_change", "source": "S43-5",
+     "setup": [write("project/sub/file2.txt", "sub file2\n")],
+     "root": "project",
+     "trace": "100 pivot_root(\"sub\" <unfinished ...>\n"
+              "100 <... pivot_root resumed>, \"old\") = 0\n"
+              "100 openat(AT_FDCWD, \"/file2.txt\", O_RDONLY) = 3",
+     "expected_reads": ["sub/file2.txt"], "expected_outside": []},
+    {"name": "split_pivot_root_pair_split_after_the_comma_sets_the_root_state",
+     "kind": "root_change", "source": "S43-5",
+     "setup": [write("project/sub/file2.txt", "sub file2\n")],
+     "root": "project",
+     "trace": "100 pivot_root(\"sub\", <unfinished ...>\n"
+              "100 <... pivot_root resumed> \"old\") = 0\n"
+              "100 openat(AT_FDCWD, \"/file2.txt\", O_RDONLY) = 3",
+     "expected_reads": ["sub/file2.txt"], "expected_outside": []},
+    {"name": "relative_spelling_crossing_the_root_settles_at_the_root",
+     "kind": "root_change", "source": "S43-3",
+     "setup": [write("project/sub/file2.txt", "sub file2\n"),
+               write("project/file2.txt", "root file2\n")],
+     "root": "project",
+     "trace": "100 chroot(\"sub\") = 0\n"
+              "100 chdir(\"sub\") = 0\n"
+              "100 openat(AT_FDCWD, \"../file2.txt\", O_RDONLY) = 3",
+     "expected_reads": ["sub/file2.txt"], "expected_outside": []},
+    {"name": "relative_spelling_crossing_from_deep_under_the_root_settles_at_the_root",
+     "kind": "root_change", "source": "S43-3",
+     "setup": [write("project/sub/file2.txt", "sub file2\n"),
+               write("project/file2.txt", "root file2\n")],
+     "root": "project",
+     "trace": "100 chroot(\"sub\") = 0\n"
+              "100 chdir(\"sub\") = 0\n"
+              "100 chdir(\"inner\") = 0\n"
+              "100 openat(AT_FDCWD, \"../../file2.txt\", O_RDONLY) = 3",
+     "expected_reads": ["sub/file2.txt"], "expected_outside": []},
+    {"name": "chdir_parent_step_at_the_root_stays_at_the_root",
+     "kind": "root_change", "source": "S43-3",
+     "setup": [write("project/sub/file2.txt", "sub file2\n"),
+               write("project/sub/top.txt", "sub top\n"),
+               write("project/top.txt", "root top\n")],
+     "root": "project",
+     "trace": "100 chroot(\"sub\") = 0\n"
+              "100 chdir(\"sub\") = 0\n"
+              "100 chdir(\"..\") = 0\n"
+              "100 openat(AT_FDCWD, \"file2.txt\", O_RDONLY) = 3\n"
+              "100 openat(AT_FDCWD, \"top.txt\", O_RDONLY) = 4",
+     "expected_reads": ["sub/file2.txt", "sub/top.txt"],
+     "expected_outside": []},
+    {"name": "absolute_chdir_target_under_a_standing_root_settles_under_the_root",
+     "kind": "root_change", "source": "S43-3",
+     "setup": [write("project/sub/deep/file3.txt", "deep file3\n")],
+     "root": "project",
+     "trace": "100 chroot(\"sub\") = 0\n"
+              "100 chdir(\"/deep\") = 0\n"
+              "100 openat(AT_FDCWD, \"file3.txt\", O_RDONLY) = 3",
+     "expected_reads": ["sub/deep/file3.txt"], "expected_outside": []},
+    {"name": "absolute_chdir_climb_under_a_standing_root_settles_at_the_root",
+     "kind": "root_change", "source": "S43-3",
+     "setup": [write("project/sub/deep/file3.txt", "deep file3\n")],
+     "root": "project",
+     "trace": "100 chroot(\"sub\") = 0\n"
+              "100 chdir(\"/../deep\") = 0\n"
+              "100 openat(AT_FDCWD, \"file3.txt\", O_RDONLY) = 3",
+     "expected_reads": ["sub/deep/file3.txt"], "expected_outside": []},
+    {"name": "pivot_root_moves_the_directory_in_force_from_the_old_root",
+     "kind": "root_change", "source": "S43-2",
+     "setup": [write("project/sub/file2.txt", "sub file2\n")],
+     "root": "project",
+     "trace": "100 pivot_root(\"sub\", \"old\") = 0\n"
+              "100 openat(AT_FDCWD, \"file2.txt\", O_RDONLY) = 3",
+     "expected_reads": ["sub/file2.txt"], "expected_outside": []},
+    {"name": "pivot_root_leaves_the_directory_in_force_standing_elsewhere",
+     "kind": "root_change", "source": "S43-2",
+     "setup": [write("project/other/file.txt", "other file\n"),
+               write("project/sub/file2.txt", "sub file2\n")],
+     "root": "project",
+     "trace": "100 chdir(\"other\") = 0\n"
+              "100 pivot_root(\"{ROOT}/sub\", \"old\") = 0\n"
+              "100 openat(AT_FDCWD, \"file.txt\", O_RDONLY) = 3",
+     "expected_reads": ["other/file.txt"], "expected_outside": []},
 ]
 
 

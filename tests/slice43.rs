@@ -448,3 +448,165 @@ fn test_the_example_reports_stand_byte_identical() {
     assert_eq!(code_j, 0);
     assert_eq!(out_j, expected_json);
 }
+
+#[test]
+fn test_a_split_pivot_root_pair_split_before_the_comma_sets_the_root_state() {
+    let tree = fresh_tree();
+    write(&tree, "project/sub/file2.txt", "sub file2\n");
+    let trace = "100 pivot_root(\"sub\" <unfinished ...>\n\
+                 100 <... pivot_root resumed>, \"old\") = 0\n\
+                 100 openat(AT_FDCWD, \"/file2.txt\", O_RDONLY) = 3";
+    let (reads, outside) = judge(&tree, trace);
+    assert_eq!(reads, strings(&["sub/file2.txt"]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_a_split_pivot_root_pair_split_after_the_comma_sets_the_root_state() {
+    let tree = fresh_tree();
+    write(&tree, "project/sub/file2.txt", "sub file2\n");
+    let trace = "100 pivot_root(\"sub\", <unfinished ...>\n\
+                 100 <... pivot_root resumed> \"old\") = 0\n\
+                 100 openat(AT_FDCWD, \"/file2.txt\", O_RDONLY) = 3";
+    let (reads, outside) = judge(&tree, trace);
+    assert_eq!(reads, strings(&["sub/file2.txt"]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_a_relative_spelling_crossing_the_root_settles_at_the_root() {
+    let tree = fresh_tree();
+    write(&tree, "project/sub/file2.txt", "sub file2\n");
+    write(&tree, "project/file2.txt", "root file2\n");
+    let trace = "100 chroot(\"sub\") = 0\n\
+                 100 chdir(\"sub\") = 0\n\
+                 100 openat(AT_FDCWD, \"../file2.txt\", O_RDONLY) = 3";
+    let (reads, outside) = judge(&tree, trace);
+    assert_eq!(reads, strings(&["sub/file2.txt"]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_a_relative_spelling_crossing_from_deep_under_the_root_settles_at_the_root() {
+    let tree = fresh_tree();
+    write(&tree, "project/sub/file2.txt", "sub file2\n");
+    write(&tree, "project/file2.txt", "root file2\n");
+    let trace = "100 chroot(\"sub\") = 0\n\
+                 100 chdir(\"sub\") = 0\n\
+                 100 chdir(\"inner\") = 0\n\
+                 100 openat(AT_FDCWD, \"../../file2.txt\", O_RDONLY) = 3";
+    let (reads, outside) = judge(&tree, trace);
+    assert_eq!(reads, strings(&["sub/file2.txt"]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_a_chdir_parent_step_at_the_root_stays_at_the_root() {
+    let tree = fresh_tree();
+    write(&tree, "project/sub/file2.txt", "sub file2\n");
+    write(&tree, "project/sub/top.txt", "sub top\n");
+    write(&tree, "project/top.txt", "root top\n");
+    let trace = "100 chroot(\"sub\") = 0\n\
+                 100 chdir(\"sub\") = 0\n\
+                 100 chdir(\"..\") = 0\n\
+                 100 openat(AT_FDCWD, \"file2.txt\", O_RDONLY) = 3\n\
+                 100 openat(AT_FDCWD, \"top.txt\", O_RDONLY) = 4";
+    let (reads, outside) = judge(&tree, trace);
+    assert_eq!(reads, strings(&["sub/file2.txt", "sub/top.txt"]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_a_relative_spelling_crossing_from_a_descriptor_at_the_root_settles_at_the_root() {
+    let tree = fresh_tree();
+    write(&tree, "project/sub/file2.txt", "sub file2\n");
+    write(&tree, "project/file2.txt", "root file2\n");
+    let trace = "100 chroot(\"sub\") = 0\n\
+                 100 openat(AT_FDCWD, \"/\", O_RDONLY|O_DIRECTORY) = 3\n\
+                 100 openat(3, \"../file2.txt\", O_RDONLY) = 4";
+    let (reads, outside) = judge(&tree, trace);
+    assert_eq!(reads, strings(&["sub/file2.txt"]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_a_crossing_directory_open_records_the_directory_the_clamp_names() {
+    let tree = fresh_tree();
+    write(&tree, "project/sub/deep/file3.txt", "deep file3\n");
+    let trace = "100 chroot(\"sub\") = 0\n\
+                 100 chdir(\"sub\") = 0\n\
+                 100 openat(AT_FDCWD, \"../deep\", O_RDONLY|O_DIRECTORY) = 3\n\
+                 100 openat(3, \"file3.txt\", O_RDONLY) = 4";
+    let (reads, outside) = judge(&tree, trace);
+    assert_eq!(reads, strings(&["sub/deep/file3.txt"]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_an_absolute_chdir_target_under_a_standing_root_settles_under_the_root() {
+    let tree = fresh_tree();
+    write(&tree, "project/sub/deep/file3.txt", "deep file3\n");
+    let trace = "100 chroot(\"sub\") = 0\n\
+                 100 chdir(\"/deep\") = 0\n\
+                 100 openat(AT_FDCWD, \"file3.txt\", O_RDONLY) = 3";
+    let (reads, outside) = judge(&tree, trace);
+    assert_eq!(reads, strings(&["sub/deep/file3.txt"]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_an_absolute_chdir_climb_under_a_standing_root_settles_at_the_root() {
+    let tree = fresh_tree();
+    write(&tree, "project/sub/deep/file3.txt", "deep file3\n");
+    let trace = "100 chroot(\"sub\") = 0\n\
+                 100 chdir(\"/../deep\") = 0\n\
+                 100 openat(AT_FDCWD, \"file3.txt\", O_RDONLY) = 3";
+    let (reads, outside) = judge(&tree, trace);
+    assert_eq!(reads, strings(&["sub/deep/file3.txt"]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_a_pivot_root_moves_the_directory_in_force_from_the_old_root() {
+    let tree = fresh_tree();
+    write(&tree, "project/sub/file2.txt", "sub file2\n");
+    let trace = "100 pivot_root(\"sub\", \"old\") = 0\n\
+                 100 openat(AT_FDCWD, \"file2.txt\", O_RDONLY) = 3";
+    let (reads, outside) = judge(&tree, trace);
+    assert_eq!(reads, strings(&["sub/file2.txt"]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_a_pivot_root_moves_the_directory_standing_at_a_stood_root() {
+    let tree = fresh_tree();
+    write(&tree, "project/sub/inner/file.txt", "inner file\n");
+    write(&tree, "project/sub/file.txt", "sub file\n");
+    let trace = "100 chroot(\"sub\") = 0\n\
+                 100 chdir(\"sub\") = 0\n\
+                 100 pivot_root(\"/inner\", \"old\") = 0\n\
+                 100 openat(AT_FDCWD, \"file.txt\", O_RDONLY) = 3";
+    let (reads, outside) = judge(&tree, trace);
+    assert_eq!(reads, strings(&["sub/inner/file.txt"]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_a_pivot_root_leaves_the_directory_in_force_standing_elsewhere() {
+    let tree = fresh_tree();
+    write(&tree, "project/other/file.txt", "other file\n");
+    write(&tree, "project/sub/file2.txt", "sub file2\n");
+    let root = tree
+        .root
+        .to_string_lossy()
+        .replace('\\', "\\\\")
+        .replace('"', "\\\"");
+    let trace = format!(
+        "100 chdir(\"other\") = 0\n\
+         100 pivot_root(\"{root}/sub\", \"old\") = 0\n\
+         100 openat(AT_FDCWD, \"file.txt\", O_RDONLY) = 3"
+    );
+    let (reads, outside) = judge(&tree, &trace);
+    assert_eq!(reads, strings(&["other/file.txt"]));
+    assert_eq!(outside, strings(&[]));
+}
