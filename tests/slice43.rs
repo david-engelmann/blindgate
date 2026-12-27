@@ -327,6 +327,86 @@ fn test_an_unspaced_flag_list_reads_as_it_reads_today() {
 }
 
 #[test]
+fn test_a_chroot_parent_name_at_the_root_stays_at_the_root() {
+    let tree = fresh_tree();
+    write(&tree, "project/sub/file.txt", "sub file\n");
+    write(&tree, "project/file.txt", "root file\n");
+    let trace = "100 chroot(\"sub\") = 0\n\
+                 100 chdir(\"sub\") = 0\n\
+                 100 chroot(\"..\") = 0\n\
+                 100 openat(AT_FDCWD, \"/file.txt\", O_RDONLY) = 3";
+    let (reads, outside) = judge(&tree, trace);
+    assert_eq!(reads, strings(&["sub/file.txt"]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_an_openat2_no_symlinks_absolute_read_under_a_chroot_settles_under_the_root() {
+    let tree = fresh_tree();
+    write(&tree, "project/sub/file.txt", "sub file\n");
+    write(&tree, "project/file.txt", "root file\n");
+    let trace = "100 chroot(\"sub\") = 0\n\
+                 100 openat2(AT_FDCWD, \"/file.txt\", {flags=O_RDONLY, resolve=RESOLVE_NO_SYMLINKS}, 24) = 3";
+    let (reads, outside) = judge(&tree, trace);
+    assert_eq!(reads, strings(&["sub/file.txt"]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_a_flag_list_with_an_empty_token_keeps_the_standing_reading() {
+    let tree = fresh_tree();
+    write(&tree, "project/file2.txt", "root file2\n");
+    write(&tree, "project/sub/file2.txt", "sub file2\n");
+    let trace = "100 clone(child_stack=NULL, flags=SIGCHLD| |CLONE_FS) = 101\n\
+                 101 chdir(\"sub\") = 0\n\
+                 100 openat(AT_FDCWD, \"file2.txt\", O_RDONLY) = 4";
+    let (reads, outside) = judge(&tree, trace);
+    assert_eq!(reads, strings(&["file2.txt"]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_a_spaced_clone3_flag_list_shares_the_directory_state() {
+    let tree = fresh_tree();
+    write(&tree, "project/file2.txt", "root file2\n");
+    write(&tree, "project/sub/file2.txt", "sub file2\n");
+    let trace = "100 clone3({flags=SIGCHLD | CLONE_FS, exit_signal=SIGCHLD} => {parent_tid=[101]}, 88) = 101\n\
+                 101 chdir(\"sub\") = 0\n\
+                 100 openat(AT_FDCWD, \"file2.txt\", O_RDONLY) = 4";
+    let (reads, outside) = judge(&tree, trace);
+    assert_eq!(reads, strings(&["sub/file2.txt"]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_a_spaced_kept_clone_half_shares_the_directory_state() {
+    let tree = fresh_tree();
+    write(&tree, "project/file2.txt", "root file2\n");
+    write(&tree, "project/sub/file2.txt", "sub file2\n");
+    let trace = "100 clone(child_stack=NULL, flags=SIGCHLD | CLONE_FS, <unfinished ...>\n\
+                 100 <... clone resumed>) = 101\n\
+                 101 chdir(\"sub\") = 0\n\
+                 100 openat(AT_FDCWD, \"file2.txt\", O_RDONLY) = 4";
+    let (reads, outside) = judge(&tree, trace);
+    assert_eq!(reads, strings(&["sub/file2.txt"]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_a_spaced_kept_clone3_half_shares_the_directory_state() {
+    let tree = fresh_tree();
+    write(&tree, "project/file2.txt", "root file2\n");
+    write(&tree, "project/sub/file2.txt", "sub file2\n");
+    let trace = "100 clone3({flags=SIGCHLD | CLONE_FS, <unfinished ...>\n\
+                 100 <... clone3 resumed> => {parent_tid=[101]}, 88) = 101\n\
+                 101 chdir(\"sub\") = 0\n\
+                 100 openat(AT_FDCWD, \"file2.txt\", O_RDONLY) = 4";
+    let (reads, outside) = judge(&tree, trace);
+    assert_eq!(reads, strings(&["sub/file2.txt"]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
 fn test_the_example_reports_stand_byte_identical() {
     let root = repo_root();
     let expected_txt = fs::read_to_string(root.join("examples/report.txt")).expect("report.txt");

@@ -344,6 +344,62 @@ CASES = [
               "100 execve(\"/bin/true\", [\"/bin/true\"], 0x0) = 0\n"
               "100 openat(AT_FDCWD, \"/file2.txt\", O_RDONLY) = 3",
      "expected_reads": ["sub/file2.txt"], "expected_outside": []},
+    {"name": "chroot_parent_name_at_the_root_stays_at_the_root",
+     "kind": "root_change", "source": "S43-2",
+     "setup": [write("project/sub/file.txt", "sub file\n"),
+               write("project/file.txt", "root file\n")],
+     "root": "project",
+     "trace": "100 chroot(\"sub\") = 0\n"
+              "100 chdir(\"sub\") = 0\n"
+              "100 chroot(\"..\") = 0\n"
+              "100 openat(AT_FDCWD, \"/file.txt\", O_RDONLY) = 3",
+     "expected_reads": ["sub/file.txt"], "expected_outside": []},
+    {"name": "openat2_no_symlinks_absolute_read_under_a_chroot_settles_under_the_root",
+     "kind": "root_change", "source": "S43-3",
+     "setup": [write("project/sub/file.txt", "sub file\n"),
+               write("project/file.txt", "root file\n")],
+     "root": "project",
+     "trace": "100 chroot(\"sub\") = 0\n"
+              "100 openat2(AT_FDCWD, \"/file.txt\", {flags=O_RDONLY, resolve=RESOLVE_NO_SYMLINKS}, 24) = 3",
+     "expected_reads": ["sub/file.txt"], "expected_outside": []},
+    {"name": "flag_list_with_an_empty_token_keeps_the_standing_reading",
+     "kind": "root_change", "source": "S43-6",
+     "setup": [write("project/file2.txt", "root file2\n"),
+               write("project/sub/file2.txt", "sub file2\n")],
+     "root": "project",
+     "trace": "100 clone(child_stack=NULL, flags=SIGCHLD| |CLONE_FS) = 101\n"
+              "101 chdir(\"sub\") = 0\n"
+              "100 openat(AT_FDCWD, \"file2.txt\", O_RDONLY) = 4",
+     "expected_reads": ["file2.txt"], "expected_outside": []},
+    {"name": "spaced_clone3_flag_list_shares_the_directory_state",
+     "kind": "root_change", "source": "S43-6",
+     "setup": [write("project/file2.txt", "root file2\n"),
+               write("project/sub/file2.txt", "sub file2\n")],
+     "root": "project",
+     "trace": "100 clone3({flags=SIGCHLD | CLONE_FS, exit_signal=SIGCHLD} => {parent_tid=[101]}, 88) = 101\n"
+              "101 chdir(\"sub\") = 0\n"
+              "100 openat(AT_FDCWD, \"file2.txt\", O_RDONLY) = 4",
+     "expected_reads": ["sub/file2.txt"], "expected_outside": []},
+    {"name": "spaced_kept_clone_half_shares_the_directory_state",
+     "kind": "root_change", "source": "S43-6",
+     "setup": [write("project/file2.txt", "root file2\n"),
+               write("project/sub/file2.txt", "sub file2\n")],
+     "root": "project",
+     "trace": "100 clone(child_stack=NULL, flags=SIGCHLD | CLONE_FS, <unfinished ...>\n"
+              "100 <... clone resumed>) = 101\n"
+              "101 chdir(\"sub\") = 0\n"
+              "100 openat(AT_FDCWD, \"file2.txt\", O_RDONLY) = 4",
+     "expected_reads": ["sub/file2.txt"], "expected_outside": []},
+    {"name": "spaced_kept_clone3_half_shares_the_directory_state",
+     "kind": "root_change", "source": "S43-6",
+     "setup": [write("project/file2.txt", "root file2\n"),
+               write("project/sub/file2.txt", "sub file2\n")],
+     "root": "project",
+     "trace": "100 clone3({flags=SIGCHLD | CLONE_FS, <unfinished ...>\n"
+              "100 <... clone3 resumed> => {parent_tid=[101]}, 88) = 101\n"
+              "101 chdir(\"sub\") = 0\n"
+              "100 openat(AT_FDCWD, \"file2.txt\", O_RDONLY) = 4",
+     "expected_reads": ["sub/file2.txt"], "expected_outside": []},
 ]
 
 

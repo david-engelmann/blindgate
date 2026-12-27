@@ -523,6 +523,156 @@
    ],
    "source": "S43-4",
    "trace": "100 chroot(\"sub\") = 0\n100 execve(\"/bin/true\", [\"/bin/true\"], 0x0) = 0\n100 openat(AT_FDCWD, \"/file2.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "sub/file.txt"
+   ],
+   "kind": "root_change",
+   "name": "chroot_parent_name_at_the_root_stays_at_the_root",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/sub/file.txt",
+      "sub file\n"
+     ]
+    },
+    {
+     "write": [
+      "project/file.txt",
+      "root file\n"
+     ]
+    }
+   ],
+   "source": "S43-2",
+   "trace": "100 chroot(\"sub\") = 0\n100 chdir(\"sub\") = 0\n100 chroot(\"..\") = 0\n100 openat(AT_FDCWD, \"/file.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "sub/file.txt"
+   ],
+   "kind": "root_change",
+   "name": "openat2_no_symlinks_absolute_read_under_a_chroot_settles_under_the_root",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/sub/file.txt",
+      "sub file\n"
+     ]
+    },
+    {
+     "write": [
+      "project/file.txt",
+      "root file\n"
+     ]
+    }
+   ],
+   "source": "S43-3",
+   "trace": "100 chroot(\"sub\") = 0\n100 openat2(AT_FDCWD, \"/file.txt\", {flags=O_RDONLY, resolve=RESOLVE_NO_SYMLINKS}, 24) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "file2.txt"
+   ],
+   "kind": "root_change",
+   "name": "flag_list_with_an_empty_token_keeps_the_standing_reading",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "root file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file2.txt",
+      "sub file2\n"
+     ]
+    }
+   ],
+   "source": "S43-6",
+   "trace": "100 clone(child_stack=NULL, flags=SIGCHLD| |CLONE_FS) = 101\n101 chdir(\"sub\") = 0\n100 openat(AT_FDCWD, \"file2.txt\", O_RDONLY) = 4"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "sub/file2.txt"
+   ],
+   "kind": "root_change",
+   "name": "spaced_clone3_flag_list_shares_the_directory_state",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "root file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file2.txt",
+      "sub file2\n"
+     ]
+    }
+   ],
+   "source": "S43-6",
+   "trace": "100 clone3({flags=SIGCHLD | CLONE_FS, exit_signal=SIGCHLD} => {parent_tid=[101]}, 88) = 101\n101 chdir(\"sub\") = 0\n100 openat(AT_FDCWD, \"file2.txt\", O_RDONLY) = 4"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "sub/file2.txt"
+   ],
+   "kind": "root_change",
+   "name": "spaced_kept_clone_half_shares_the_directory_state",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "root file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file2.txt",
+      "sub file2\n"
+     ]
+    }
+   ],
+   "source": "S43-6",
+   "trace": "100 clone(child_stack=NULL, flags=SIGCHLD | CLONE_FS, <unfinished ...>\n100 <... clone resumed>) = 101\n101 chdir(\"sub\") = 0\n100 openat(AT_FDCWD, \"file2.txt\", O_RDONLY) = 4"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "sub/file2.txt"
+   ],
+   "kind": "root_change",
+   "name": "spaced_kept_clone3_half_shares_the_directory_state",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "root file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file2.txt",
+      "sub file2\n"
+     ]
+    }
+   ],
+   "source": "S43-6",
+   "trace": "100 clone3({flags=SIGCHLD | CLONE_FS, <unfinished ...>\n100 <... clone3 resumed> => {parent_tid=[101]}, 88) = 101\n101 chdir(\"sub\") = 0\n100 openat(AT_FDCWD, \"file2.txt\", O_RDONLY) = 4"
   }
  ],
  "generated_by": "the slice 43 obligations, authored from the contract text and the kernel probes and strace 6.8 captures taken on this machine at the round's grounding, no implementation read for the expected answers; regenerate with tools/gen_slice43.py, never by editing recordings by hand"

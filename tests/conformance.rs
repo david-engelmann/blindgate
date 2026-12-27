@@ -1396,8 +1396,8 @@ fn slice43_root_change_cases_match_the_contract() {
     assert!(!cases.is_empty(), "the recordings hold root change cases");
     assert_eq!(
         cases.len(),
-        23,
-        "the slice 43 battery holds its twenty three cases"
+        29,
+        "the slice 43 battery holds its twenty nine cases"
     );
     for case in &cases {
         let name = case.get("name").unwrap().as_text();
