@@ -427,9 +427,11 @@ fn test_a_clone_fs_child_reads_through_the_parents_graft() {
     let tree = graft_tree();
     let trace = "100 pivot_root(\"sub\", \"sub/old\") = 0\n\
                  100 clone(child_stack=NULL, flags=CLONE_FS|SIGCHLD) = 101\n\
-                 101 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 3";
+                 101 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 3\n\
+                 101 umount2(\"/old\", 0) = 0\n\
+                 100 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 4";
     let (reads, outside) = judge(&tree, trace);
-    assert_eq!(reads, strings(&["file2.txt"]));
+    assert_eq!(reads, strings(&["file2.txt", "sub/old/file2.txt"]));
     assert_eq!(outside, strings(&[]));
 }
 
@@ -463,9 +465,10 @@ fn test_an_exit_line_drops_the_graft_standing_of_its_process() {
     let trace = "100 pivot_root(\"sub\", \"sub/old\") = 0\n\
                  100 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 3\n\
                  100 +++ exited with 0 +++\n\
-                 100 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 4";
+                 100 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 4\n\
+                 100 openat(AT_FDCWD, \"sub/old/file2.txt\", O_RDONLY) = 5";
     let (reads, outside) = judge(&tree, trace);
-    assert_eq!(reads, strings(&["file2.txt"]));
+    assert_eq!(reads, strings(&["file2.txt", "sub/old/file2.txt"]));
     assert_eq!(outside, strings(&[]));
 }
 

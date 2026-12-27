@@ -1470,7 +1470,8 @@
   {
    "expected_outside": [],
    "expected_reads": [
-    "file2.txt"
+    "file2.txt",
+    "sub/old/file2.txt"
    ],
    "kind": "graft",
    "name": "clone_fs_child_reads_through_the_parents_graft",
@@ -1526,7 +1527,7 @@
     }
    ],
    "source": "S44-7",
-   "trace": "100 pivot_root(\"sub\", \"sub/old\") = 0\n100 clone(child_stack=NULL, flags=CLONE_FS|SIGCHLD) = 101\n101 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 3"
+   "trace": "100 pivot_root(\"sub\", \"sub/old\") = 0\n100 clone(child_stack=NULL, flags=CLONE_FS|SIGCHLD) = 101\n101 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 3\n101 umount2(\"/old\", 0) = 0\n100 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 4"
   },
   {
    "expected_outside": [],
@@ -1653,7 +1654,8 @@
   {
    "expected_outside": [],
    "expected_reads": [
-    "file2.txt"
+    "file2.txt",
+    "sub/old/file2.txt"
    ],
    "kind": "graft",
    "name": "exit_line_drops_the_graft_standing",
@@ -1709,7 +1711,7 @@
     }
    ],
    "source": "S44-7",
-   "trace": "100 pivot_root(\"sub\", \"sub/old\") = 0\n100 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 3\n100 +++ exited with 0 +++\n100 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 4"
+   "trace": "100 pivot_root(\"sub\", \"sub/old\") = 0\n100 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 3\n100 +++ exited with 0 +++\n100 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 4\n100 openat(AT_FDCWD, \"sub/old/file2.txt\", O_RDONLY) = 5"
   },
   {
    "expected_outside": [],
@@ -1891,6 +1893,317 @@
    ],
    "source": "S44-3",
    "trace": "100 pivot_root(\"sub\", \"sub/old\") = 0\n100 openat(AT_FDCWD, \"/file_new.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "sub/old/file2.txt"
+   ],
+   "kind": "graft",
+   "name": "a_recrossing_of_the_point_inside_the_grafted_tree_reads_the_decoy",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "root file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/deep/filedeep.txt",
+      "deep filedeep\n"
+     ]
+    },
+    {
+     "write": [
+      "project/inner/fileinner.txt",
+      "inner fileinner\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "sub file new\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file2.txt",
+      "sub file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "decoy file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/deep/old/file2.txt",
+      "deep decoy file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/oldsub/file_via.txt",
+      "oldsub file via\n"
+     ]
+    }
+   ],
+   "source": "S44-3",
+   "trace": "100 pivot_root(\"sub\", \"sub/old\") = 0\n100 openat(AT_FDCWD, \"/old/sub/old/file2.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "sub/file_new.txt"
+   ],
+   "kind": "graft",
+   "name": "an_absolute_symlink_in_a_grafted_tree_restarts_at_the_standing_root",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "root file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/deep/filedeep.txt",
+      "deep filedeep\n"
+     ]
+    },
+    {
+     "write": [
+      "project/inner/fileinner.txt",
+      "inner fileinner\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "sub file new\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file2.txt",
+      "sub file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "decoy file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/deep/old/file2.txt",
+      "deep decoy file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/oldsub/file_via.txt",
+      "oldsub file via\n"
+     ]
+    },
+    {
+     "symlink": [
+      "/file_new.txt",
+      "project/deep/link"
+     ]
+    }
+   ],
+   "source": "S44-3",
+   "trace": "100 pivot_root(\"sub\", \"sub/old\") = 0\n100 chdir(\"/old/deep\") = 0\n100 openat(AT_FDCWD, \"link\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "file2.txt"
+   ],
+   "kind": "graft",
+   "name": "a_no_symlinks_landing_crosses_the_graft",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "root file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/deep/filedeep.txt",
+      "deep filedeep\n"
+     ]
+    },
+    {
+     "write": [
+      "project/inner/fileinner.txt",
+      "inner fileinner\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "sub file new\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file2.txt",
+      "sub file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "decoy file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/deep/old/file2.txt",
+      "deep decoy file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/oldsub/file_via.txt",
+      "oldsub file via\n"
+     ]
+    }
+   ],
+   "source": "S44-3",
+   "trace": "100 pivot_root(\"sub\", \"sub/old\") = 0\n100 openat2(AT_FDCWD, \"/old/file2.txt\", {flags=O_RDONLY, resolve=RESOLVE_NO_SYMLINKS}, 24) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "file2.txt"
+   ],
+   "kind": "graft",
+   "name": "a_base_left_standing_in_a_dropped_tree_keeps_its_floor",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "root file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/deep/filedeep.txt",
+      "deep filedeep\n"
+     ]
+    },
+    {
+     "write": [
+      "project/inner/fileinner.txt",
+      "inner fileinner\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "sub file new\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file2.txt",
+      "sub file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "decoy file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/deep/old/file2.txt",
+      "deep decoy file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/oldsub/file_via.txt",
+      "oldsub file via\n"
+     ]
+    }
+   ],
+   "source": "S44-6",
+   "trace": "100 pivot_root(\"sub\", \"sub/old\") = 0\n100 chdir(\"/old\") = 0\n100 umount2(\"/old\", MNT_DETACH) = 0\n100 openat(AT_FDCWD, \"../file2.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "sub/old/file2.txt"
+   ],
+   "kind": "graft",
+   "name": "an_umount_target_reaching_a_point_through_a_graft_drops_it",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "root file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/deep/filedeep.txt",
+      "deep filedeep\n"
+     ]
+    },
+    {
+     "write": [
+      "project/inner/fileinner.txt",
+      "inner fileinner\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "sub file new\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file2.txt",
+      "sub file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "decoy file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/deep/old/file2.txt",
+      "deep decoy file2\n"
+     ]
+    },
+    {
+     "write": [
+      "project/oldsub/file_via.txt",
+      "oldsub file via\n"
+     ]
+    }
+   ],
+   "source": "S44-6",
+   "trace": "100 pivot_root(\"sub\", \"sub/old\") = 0\n100 pivot_root(\"/old/oldsub\", \"/old/oldsub/old2\") = 0\n100 umount2(\"/old2/old\", MNT_DETACH) = 0\n100 openat(AT_FDCWD, \"/old2/old/file2.txt\", O_RDONLY) = 3"
   }
  ],
  "generated_by": "the slice 44 obligations, authored from the contract text and the kernel probes taken on this machine at the round's grounding, no implementation read for the expected answers; regenerate with tools/gen_slice44.py, never by editing recordings by hand"

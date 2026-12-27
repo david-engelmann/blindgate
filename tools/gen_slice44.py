@@ -41,6 +41,7 @@ def premise_tree():
     w("project/sub/real/old/file2.txt", "real decoy file2\n")
     os.makedirs(os.path.join(root, "oldsub", "old2"), exist_ok=True)
     os.symlink("real", os.path.join(root, "sub", "link"))
+    os.symlink("/file_new.txt", os.path.join(root, "deep", "link"))
     return base, root
 
 
@@ -174,6 +175,21 @@ print("LINK /link/old/file2.txt ->", open("/link/old/file2.txt").read().strip())
 print("LINK /real/old/file2.txt ->", open("/real/old/file2.txt").read().strip())
 '''
 
+RECROSS_SCRIPT = PRELUDE + r'''
+if libc.syscall(155, b"sub", b"sub/old") != 0:
+    print("PIVOT FAILED errno", ctypes.get_errno())
+    sys.exit(1)
+print("RECROSS /old/sub/old/file2.txt ->", open("/old/sub/old/file2.txt").read().strip())
+'''
+
+ABS_LINK_SCRIPT = PRELUDE + r'''
+if libc.syscall(155, b"sub", b"sub/old") != 0:
+    print("PIVOT FAILED errno", ctypes.get_errno())
+    sys.exit(1)
+os.chdir("/old/deep")
+print("ABSLINK link ->", open("link").read().strip())
+'''
+
 DEGENERATE_SCRIPT = PRELUDE + r'''
 ret = libc.syscall(155, b"sub", b"sub/missing")
 print("MISSING pivot ret", ret, "errno", ctypes.get_errno())
@@ -243,6 +259,12 @@ def check_premises():
                  "LINK /real/old/file2.txt -> root file2"):
         if want not in out:
             raise SystemExit(f"premise symlink failed: wanted {want!r} in {out!r}")
+    out = run_ns(RECROSS_SCRIPT, root)
+    if "RECROSS /old/sub/old/file2.txt -> decoy file2" not in out:
+        raise SystemExit(f"premise recross failed: {out!r}")
+    out = run_ns(ABS_LINK_SCRIPT, root)
+    if "ABSLINK link -> sub file new" not in out:
+        raise SystemExit(f"premise absolute symlink failed: {out!r}")
     out = run_ns(DEGENERATE_SCRIPT, root)
     if "MISSING pivot ret 0" in out:
         raise SystemExit(f"premise missing put_old failed: {out!r}")
@@ -415,8 +437,11 @@ CASES = [
     {"name": "clone_fs_child_reads_through_the_parents_graft", "kind": "graft",
      "source": "S44-7", "setup": STD, "root": "project",
      "trace": PIVOT + "100 clone(child_stack=NULL, flags=CLONE_FS|SIGCHLD) = 101\n"
-              "101 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 3",
-     "expected_reads": ["file2.txt"], "expected_outside": []},
+              "101 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 3\n"
+              "101 umount2(\"/old\", 0) = 0\n"
+              "100 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 4",
+     "expected_reads": ["file2.txt", "sub/old/file2.txt"],
+     "expected_outside": []},
     {"name": "clone_without_clone_fs_copies_the_graft_standing", "kind": "graft",
      "source": "S44-7", "setup": STD, "root": "project",
      "trace": PIVOT + "100 clone(child_stack=NULL, flags=SIGCHLD) = 101\n"
@@ -433,8 +458,10 @@ CASES = [
      "source": "S44-7", "setup": STD, "root": "project",
      "trace": PIVOT + "100 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 3\n"
               "100 +++ exited with 0 +++\n"
-              "100 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 4",
-     "expected_reads": ["file2.txt"], "expected_outside": []},
+              "100 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 4\n"
+              "100 openat(AT_FDCWD, \"sub/old/file2.txt\", O_RDONLY) = 5",
+     "expected_reads": ["file2.txt", "sub/old/file2.txt"],
+     "expected_outside": []},
     {"name": "mount_line_read_past_and_the_graft_stands", "kind": "graft",
      "source": "S44-1", "setup": STD, "root": "project",
      "trace": PIVOT + "100 mount(\"/old/other\", \"/old\", 0x0, MS_BIND, 0x0) = 0\n"
@@ -449,6 +476,34 @@ CASES = [
      "source": "S44-3", "setup": STD, "root": "project",
      "trace": PIVOT + "100 openat(AT_FDCWD, \"/file_new.txt\", O_RDONLY) = 3",
      "expected_reads": ["sub/file_new.txt"], "expected_outside": []},
+    {"name": "a_recrossing_of_the_point_inside_the_grafted_tree_reads_the_decoy",
+     "kind": "graft", "source": "S44-3", "setup": STD, "root": "project",
+     "trace": PIVOT + "100 openat(AT_FDCWD, \"/old/sub/old/file2.txt\", O_RDONLY) = 3",
+     "expected_reads": ["sub/old/file2.txt"], "expected_outside": []},
+    {"name": "an_absolute_symlink_in_a_grafted_tree_restarts_at_the_standing_root",
+     "kind": "graft", "source": "S44-3",
+     "setup": STD + [symlink("/file_new.txt", "project/deep/link")],
+     "root": "project",
+     "trace": PIVOT + "100 chdir(\"/old/deep\") = 0\n"
+              "100 openat(AT_FDCWD, \"link\", O_RDONLY) = 3",
+     "expected_reads": ["sub/file_new.txt"], "expected_outside": []},
+    {"name": "a_no_symlinks_landing_crosses_the_graft", "kind": "graft",
+     "source": "S44-3", "setup": STD, "root": "project",
+     "trace": PIVOT + "100 openat2(AT_FDCWD, \"/old/file2.txt\", "
+              "{flags=O_RDONLY, resolve=RESOLVE_NO_SYMLINKS}, 24) = 3",
+     "expected_reads": ["file2.txt"], "expected_outside": []},
+    {"name": "a_base_left_standing_in_a_dropped_tree_keeps_its_floor",
+     "kind": "graft", "source": "S44-6", "setup": STD, "root": "project",
+     "trace": PIVOT + "100 chdir(\"/old\") = 0\n"
+              "100 umount2(\"/old\", MNT_DETACH) = 0\n"
+              "100 openat(AT_FDCWD, \"../file2.txt\", O_RDONLY) = 3",
+     "expected_reads": ["file2.txt"], "expected_outside": []},
+    {"name": "an_umount_target_reaching_a_point_through_a_graft_drops_it",
+     "kind": "graft", "source": "S44-6", "setup": STD, "root": "project",
+     "trace": PIVOT + "100 pivot_root(\"/old/oldsub\", \"/old/oldsub/old2\") = 0\n"
+              "100 umount2(\"/old2/old\", MNT_DETACH) = 0\n"
+              "100 openat(AT_FDCWD, \"/old2/old/file2.txt\", O_RDONLY) = 3",
+     "expected_reads": ["sub/old/file2.txt"], "expected_outside": []},
 ]
 
 

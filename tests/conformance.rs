@@ -1445,8 +1445,8 @@ fn slice44_graft_cases_match_the_contract() {
     assert!(!cases.is_empty(), "the recordings hold graft cases");
     assert_eq!(
         cases.len(),
-        32,
-        "the slice 44 battery holds its thirty two cases"
+        37,
+        "the slice 44 battery holds its thirty seven cases"
     );
     for case in &cases {
         let name = case.get("name").unwrap().as_text();
