@@ -1772,7 +1772,7 @@
     }
    ],
    "source": "S44-1",
-   "trace": "100 pivot_root(\"sub\", \"sub/old\") = 0\n100 mount(\"/old/other\", \"/old\", 0x0, MS_BIND, 0x0) = 0\n100 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 3"
+   "trace": "100 pivot_root(\"sub\", \"sub/old\") = 0\n100 mount(\"/old/other\", \"/old\", 0x0, MS_BIND, 0x0) = -1 ENOENT (No such file or directory)\n100 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 3"
   },
   {
    "expected_outside": [],

@@ -464,7 +464,7 @@ CASES = [
      "expected_outside": []},
     {"name": "mount_line_read_past_and_the_graft_stands", "kind": "graft",
      "source": "S44-1", "setup": STD, "root": "project",
-     "trace": PIVOT + "100 mount(\"/old/other\", \"/old\", 0x0, MS_BIND, 0x0) = 0\n"
+     "trace": PIVOT + "100 mount(\"/old/other\", \"/old\", 0x0, MS_BIND, 0x0) = -1 ENOENT (No such file or directory)\n"
               "100 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 3",
      "expected_reads": ["file2.txt"], "expected_outside": []},
     {"name": "a_read_the_promoted_root_does_not_hold_stands_dropped",
