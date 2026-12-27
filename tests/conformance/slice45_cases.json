@@ -1,0 +1,3737 @@
+{
+ "cases": [
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "mnt/fileS.txt"
+   ],
+   "kind": "mount",
+   "name": "a_split_mount_line_arises_nothing",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-2",
+   "trace": "100 mount(\"{ROOT}/src\", \"{ROOT}/mnt\" <unfinished ...>\n100 <... mount resumed>, NULL, MS_BIND, NULL) = 0\n100 openat(AT_FDCWD, \"{ROOT}/mnt/fileS.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "src/fileS.txt"
+   ],
+   "kind": "mount",
+   "name": "a_bind_line_whose_type_stands_as_a_bare_address_arises",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-2",
+   "trace": "100 mount(\"{ROOT}/src\", \"{ROOT}/mnt\", 0xb390c8, MS_BIND, NULL) = 0\n100 openat(AT_FDCWD, \"{ROOT}/mnt/fileS.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [],
+   "kind": "mount",
+   "name": "a_shadow_line_whose_data_stands_cut_short_arises",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-2",
+   "trace": "100 mount(\"devpts\", \"{ROOT}/plain\", \"devpts\", MS_NOSUID|MS_NOEXEC, \"newinstance,ptmxmode=0666,mode=6\"...) = 0\n100 openat(AT_FDCWD, \"{ROOT}/plain/covered.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "src/fileS.txt"
+   ],
+   "kind": "mount",
+   "name": "a_bind_line_whose_data_stands_as_a_bare_address_arises",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-2",
+   "trace": "100 mount(\"{ROOT}/src\", \"{ROOT}/mnt\", NULL, MS_BIND, 0x7f9c) = 0\n100 openat(AT_FDCWD, \"{ROOT}/mnt/fileS.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "mnt/fileS.txt"
+   ],
+   "kind": "mount",
+   "name": "a_failed_mount_line_arises_nothing",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-2",
+   "trace": "100 mount(\"{ROOT}/missing\", \"{ROOT}/mnt\", NULL, MS_BIND, NULL) = -1 ENOENT (No such file or directory)\n100 openat(AT_FDCWD, \"{ROOT}/mnt/fileS.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "src/fileS.txt"
+   ],
+   "kind": "mount",
+   "name": "an_absolute_spelling_through_a_bind_reads_the_source_tree",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-3",
+   "trace": "100 mount(\"{ROOT}/src\", \"{ROOT}/mnt\", NULL, MS_BIND, NULL) = 0\n100 openat(AT_FDCWD, \"{ROOT}/mnt/fileS.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "src/fileS.txt"
+   ],
+   "kind": "mount",
+   "name": "a_relative_spelling_through_a_bind_reads_the_source_tree",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-3",
+   "trace": "100 mount(\"src\", \"mnt\", NULL, MS_BIND, NULL) = 0\n100 openat(AT_FDCWD, \"mnt/fileS.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "src/fileS.txt"
+   ],
+   "kind": "mount",
+   "name": "a_descriptor_through_a_bind_records_the_source_directory",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-3",
+   "trace": "100 mount(\"{ROOT}/src\", \"{ROOT}/mnt\", NULL, MS_BIND, NULL) = 0\n100 openat(AT_FDCWD, \"{ROOT}/mnt\", O_RDONLY|O_DIRECTORY) = 3\n100 openat(3, \"fileS.txt\", O_RDONLY) = 4"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "sfile.txt"
+   ],
+   "kind": "mount",
+   "name": "a_bind_of_a_file_judges_that_spelling",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-3",
+   "trace": "100 mount(\"{ROOT}/sfile.txt\", \"{ROOT}/tfile.txt\", NULL, MS_BIND, NULL) = 0\n100 openat(AT_FDCWD, \"{ROOT}/tfile.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "src/inner/file2.txt"
+   ],
+   "kind": "mount",
+   "name": "a_plain_bind_leaves_a_submount_point_judging_the_source_directory",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    },
+    {
+     "write": [
+      "project/src/inner/file2.txt",
+      "INNEROWN\n"
+     ]
+    }
+   ],
+   "source": "S45-3",
+   "trace": "100 mount(\"{ROOT}/src\", \"{ROOT}/mnt\", NULL, MS_BIND, NULL) = 0\n100 openat(AT_FDCWD, \"{ROOT}/mnt/inner/file2.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "src/fileS.txt"
+   ],
+   "kind": "mount",
+   "name": "a_recursive_bind_copies_a_shadow_standing_in_the_source_tree",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-3",
+   "trace": "100 mount(\"tmpfs\", \"{ROOT}/src/inner\", \"tmpfs\", 0, NULL) = 0\n100 mount(\"{ROOT}/src\", \"{ROOT}/mnt2\", NULL, MS_BIND|MS_REC, NULL) = 0\n100 openat(AT_FDCWD, \"{ROOT}/mnt2/inner/file2.txt\", O_RDONLY) = 3\n100 openat(AT_FDCWD, \"{ROOT}/mnt2/fileS.txt\", O_RDONLY) = 4"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "other/file2.txt"
+   ],
+   "kind": "mount",
+   "name": "a_bind_under_a_bind_judges_through_both",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-3",
+   "trace": "100 mount(\"{ROOT}/src\", \"{ROOT}/mnt\", NULL, MS_BIND, NULL) = 0\n100 mount(\"{ROOT}/other\", \"{ROOT}/mnt/deep\", NULL, MS_BIND, NULL) = 0\n100 openat(AT_FDCWD, \"{ROOT}/mnt/deep/file2.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "file2.txt"
+   ],
+   "kind": "mount",
+   "name": "a_bind_of_the_root_judges_the_whole_tree_at_the_point",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-3",
+   "trace": "100 mount(\"{ROOT}\", \"{ROOT}/mnt\", NULL, MS_BIND, NULL) = 0\n100 openat(AT_FDCWD, \"{ROOT}/mnt/file2.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "src/fileS.txt"
+   ],
+   "kind": "mount",
+   "name": "a_bind_whose_source_settles_through_a_graft_reads_the_source_tree",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-3",
+   "trace": "100 pivot_root(\"sub\", \"sub/old\") = 0\n100 mount(\"/old/src\", \"/mnt\", NULL, MS_BIND, NULL) = 0\n100 openat(AT_FDCWD, \"/mnt/fileS.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "src/fileS.txt"
+   ],
+   "kind": "mount",
+   "name": "a_bind_with_the_silent_and_magic_flags_arises",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-3",
+   "trace": "100 mount(\"{ROOT}/src\", \"{ROOT}/mnt\", NULL, MS_BIND|MS_SILENT|MS_MGC_VAL, NULL) = 0\n100 openat(AT_FDCWD, \"{ROOT}/mnt/fileS.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "mnt/fileS.txt"
+   ],
+   "kind": "mount",
+   "name": "a_bind_line_with_a_null_source_arises_nothing",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-3",
+   "trace": "100 mount(NULL, \"{ROOT}/mnt\", NULL, MS_BIND, NULL) = 0\n100 openat(AT_FDCWD, \"{ROOT}/mnt/fileS.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [],
+   "kind": "mount",
+   "name": "a_write_then_a_read_under_a_shadow_names_no_gate_file",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-4",
+   "trace": "100 mount(\"tmpfs\", \"{ROOT}/plain\", \"tmpfs\", 0, NULL) = 0\n100 openat(AT_FDCWD, \"{ROOT}/plain/covered.txt\", O_WRONLY|O_CREAT|O_TRUNC) = 3\n100 openat(AT_FDCWD, \"{ROOT}/plain/covered.txt\", O_RDONLY) = 4"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [],
+   "kind": "mount",
+   "name": "a_file_written_under_a_shadow_and_read_names_nothing",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-4",
+   "trace": "100 mount(\"tmpfs\", \"{ROOT}/plain\", \"tmpfs\", 0, NULL) = 0\n100 openat(AT_FDCWD, \"{ROOT}/plain/new.txt\", O_WRONLY|O_CREAT|O_TRUNC) = 3\n100 openat(AT_FDCWD, \"{ROOT}/plain/new.txt\", O_RDONLY) = 4"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [],
+   "kind": "mount",
+   "name": "a_descriptor_recorded_under_a_shadow_names_nothing_from_it",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-4",
+   "trace": "100 mount(\"tmpfs\", \"{ROOT}/plain\", \"tmpfs\", 0, NULL) = 0\n100 openat(AT_FDCWD, \"{ROOT}/plain\", O_RDONLY|O_DIRECTORY) = 4\n100 openat(4, \"new.txt\", O_RDONLY) = 5"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [],
+   "kind": "mount",
+   "name": "a_shadow_stacked_over_a_bind_covers_the_bind_while_it_stands",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-4",
+   "trace": "100 mount(\"{ROOT}/src\", \"{ROOT}/mnt\", NULL, MS_BIND, NULL) = 0\n100 mount(\"tmpfs\", \"{ROOT}/mnt\", \"tmpfs\", 0, NULL) = 0\n100 openat(AT_FDCWD, \"{ROOT}/mnt/fileS.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "plain/covered.txt"
+   ],
+   "kind": "mount",
+   "name": "an_umount_dropping_a_shadow_revives_the_covered_tree",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-4",
+   "trace": "100 mount(\"tmpfs\", \"{ROOT}/plain\", \"tmpfs\", 0, NULL) = 0\n100 umount2(\"{ROOT}/plain\", 0) = 0\n100 openat(AT_FDCWD, \"{ROOT}/plain/covered.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [],
+   "kind": "mount",
+   "name": "a_shadow_over_a_graft_point_names_nothing_through_it",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-4",
+   "trace": "100 pivot_root(\"sub\", \"sub/old\") = 0\n100 mount(\"tmpfs\", \"/old\", \"tmpfs\", 0, NULL) = 0\n100 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "src/fileS.txt"
+   ],
+   "kind": "mount",
+   "name": "a_remount_line_after_a_bind_leaves_the_reading_as_the_bind_leaves_it",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-5",
+   "trace": "100 mount(\"{ROOT}/src\", \"{ROOT}/mnt\", NULL, MS_BIND, NULL) = 0\n100 mount(NULL, \"{ROOT}/mnt\", NULL, MS_REMOUNT|MS_BIND, NULL) = 0\n100 openat(AT_FDCWD, \"{ROOT}/mnt/fileS.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "src/fileS.txt"
+   ],
+   "kind": "mount",
+   "name": "propagation_lines_leave_every_reading_as_it_stood",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-5",
+   "trace": "100 mount(\"{ROOT}/src\", \"{ROOT}/mnt\", NULL, MS_BIND, NULL) = 0\n100 mount(NULL, \"{ROOT}/mnt\", NULL, MS_SHARED, NULL) = 0\n100 mount(NULL, \"{ROOT}/mnt\", NULL, MS_PRIVATE, NULL) = 0\n100 openat(AT_FDCWD, \"{ROOT}/mnt/fileS.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "src/fileS.txt"
+   ],
+   "kind": "mount",
+   "name": "a_bare_address_type_with_neither_bind_nor_move_arises_nothing",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-5",
+   "trace": "100 mount(\"{ROOT}/src\", \"{ROOT}/mnt\", NULL, MS_BIND, NULL) = 0\n100 mount(\"none\", \"/\", 0xb390c8, MS_REC|MS_PRIVATE, NULL) = 0\n100 openat(AT_FDCWD, \"{ROOT}/mnt/fileS.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "src/fileS.txt"
+   ],
+   "kind": "mount",
+   "name": "a_null_type_with_neither_bind_nor_move_arises_nothing",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-5",
+   "trace": "100 mount(\"{ROOT}/src\", \"{ROOT}/mnt\", NULL, MS_BIND, NULL) = 0\n100 mount(\"{ROOT}/other\", \"{ROOT}/mnt\", NULL, MS_REC|MS_PRIVATE, NULL) = 0\n100 openat(AT_FDCWD, \"{ROOT}/mnt/fileS.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "src/fileS.txt"
+   ],
+   "kind": "mount",
+   "name": "a_move_carries_a_binding_to_the_new_point",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-6",
+   "trace": "100 mount(\"{ROOT}/src\", \"{ROOT}/mnt\", NULL, MS_BIND, NULL) = 0\n100 mount(\"{ROOT}/mnt\", \"{ROOT}/moved\", NULL, MS_MOVE, NULL) = 0\n100 openat(AT_FDCWD, \"{ROOT}/moved/fileS.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "plain/covered.txt"
+   ],
+   "kind": "mount",
+   "name": "a_move_carries_a_shadow_to_the_new_point",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-6",
+   "trace": "100 mount(\"tmpfs\", \"{ROOT}/plain\", \"tmpfs\", 0, NULL) = 0\n100 mount(\"{ROOT}/plain\", \"{ROOT}/moved\", NULL, MS_MOVE, NULL) = 0\n100 openat(AT_FDCWD, \"{ROOT}/moved/covered.txt\", O_RDONLY) = 3\n100 openat(AT_FDCWD, \"{ROOT}/plain/covered.txt\", O_RDONLY) = 4"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "mnt/fileS.txt"
+   ],
+   "kind": "mount",
+   "name": "the_spent_point_of_a_move_reads_the_directory_standing_under_it",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-6",
+   "trace": "100 mount(\"{ROOT}/src\", \"{ROOT}/mnt\", NULL, MS_BIND, NULL) = 0\n100 mount(\"{ROOT}/mnt\", \"{ROOT}/moved\", NULL, MS_MOVE, NULL) = 0\n100 openat(AT_FDCWD, \"{ROOT}/mnt/fileS.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "plain/covered.txt"
+   ],
+   "kind": "mount",
+   "name": "a_move_of_a_point_carrying_no_standing_moves_nothing",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-6",
+   "trace": "100 mount(\"{ROOT}/plain\", \"{ROOT}/moved\", NULL, MS_MOVE, NULL) = 0\n100 openat(AT_FDCWD, \"{ROOT}/plain/covered.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "file2.txt",
+    "sub/old/file2.txt"
+   ],
+   "kind": "mount",
+   "name": "a_move_carries_a_graft_to_the_new_point",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    },
+    {
+     "mkdir": "project/sub/moved"
+    }
+   ],
+   "source": "S45-6",
+   "trace": "100 pivot_root(\"sub\", \"sub/old\") = 0\n100 mount(\"/old\", \"/moved\", NULL, MS_MOVE, NULL) = 0\n100 openat(AT_FDCWD, \"/moved/file2.txt\", O_RDONLY) = 3\n100 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 4"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "other/file2.txt"
+   ],
+   "kind": "mount",
+   "name": "a_bind_over_a_graft_point_shadows_the_graft",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-7",
+   "trace": "100 pivot_root(\"sub\", \"sub/old\") = 0\n100 mount(\"/old/other\", \"/old\", NULL, MS_BIND, NULL) = 0\n100 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "file2.txt",
+    "other/file2.txt"
+   ],
+   "kind": "mount",
+   "name": "a_graft_dropped_with_a_bind_beneath_revives_the_bind",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-7",
+   "trace": "100 mount(\"other\", \"sub/old\", NULL, MS_BIND, NULL) = 0\n100 pivot_root(\"sub\", \"sub/old\") = 0\n100 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 3\n100 umount2(\"/old\", 0) = 0\n100 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 4"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "other/file2.txt"
+   ],
+   "kind": "mount",
+   "name": "stacked_binds_judge_by_the_top_bind",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-7",
+   "trace": "100 mount(\"{ROOT}/src\", \"{ROOT}/mnt\", NULL, MS_BIND, NULL) = 0\n100 mount(\"{ROOT}/other\", \"{ROOT}/mnt\", NULL, MS_BIND, NULL) = 0\n100 openat(AT_FDCWD, \"{ROOT}/mnt/file2.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "src/fileS.txt"
+   ],
+   "kind": "mount",
+   "name": "one_umount_pops_one_standing_of_two_stacked",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-7",
+   "trace": "100 mount(\"{ROOT}/src\", \"{ROOT}/mnt\", NULL, MS_BIND, NULL) = 0\n100 mount(\"{ROOT}/other\", \"{ROOT}/mnt\", NULL, MS_BIND, NULL) = 0\n100 umount2(\"{ROOT}/mnt\", 0) = 0\n100 openat(AT_FDCWD, \"{ROOT}/mnt/fileS.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "src/fileS.txt"
+   ],
+   "kind": "mount",
+   "name": "an_umount_dropping_a_shadow_stacked_over_a_bind_revives_the_bind",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-7",
+   "trace": "100 mount(\"{ROOT}/src\", \"{ROOT}/mnt\", NULL, MS_BIND, NULL) = 0\n100 mount(\"tmpfs\", \"{ROOT}/mnt\", \"tmpfs\", 0, NULL) = 0\n100 umount2(\"{ROOT}/mnt\", 0) = 0\n100 openat(AT_FDCWD, \"{ROOT}/mnt/fileS.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "mnt/fileS.txt"
+   ],
+   "kind": "mount",
+   "name": "an_umount_of_a_bind_point_drops_the_binding",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-7",
+   "trace": "100 mount(\"{ROOT}/src\", \"{ROOT}/mnt\", NULL, MS_BIND, NULL) = 0\n100 umount2(\"{ROOT}/mnt\", 0) = 0\n100 openat(AT_FDCWD, \"{ROOT}/mnt/fileS.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "src/fileS.txt"
+   ],
+   "kind": "mount",
+   "name": "an_exec_line_moves_no_binding",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-8",
+   "trace": "100 mount(\"{ROOT}/src\", \"{ROOT}/mnt\", NULL, MS_BIND, NULL) = 0\n100 execve(\"/bin/true\", [\"true\"], 0x555 /* 0 vars */) = 0\n100 openat(AT_FDCWD, \"{ROOT}/mnt/fileS.txt\", O_RDONLY) = 3"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "mnt/fileS.txt",
+    "src/fileS.txt"
+   ],
+   "kind": "mount",
+   "name": "a_clone_fs_child_reads_through_the_parents_binding",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-8",
+   "trace": "100 mount(\"{ROOT}/src\", \"{ROOT}/mnt\", NULL, MS_BIND, NULL) = 0\n100 clone(child_stack=NULL, flags=CLONE_FS|SIGCHLD) = 101\n101 openat(AT_FDCWD, \"{ROOT}/mnt/fileS.txt\", O_RDONLY) = 3\n101 umount2(\"{ROOT}/mnt\", 0) = 0\n100 openat(AT_FDCWD, \"{ROOT}/mnt/fileS.txt\", O_RDONLY) = 4"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "src/fileS.txt"
+   ],
+   "kind": "mount",
+   "name": "a_clone_without_clone_fs_copies_the_binding_standing",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-8",
+   "trace": "100 mount(\"{ROOT}/src\", \"{ROOT}/mnt\", NULL, MS_BIND, NULL) = 0\n100 clone(child_stack=NULL, flags=SIGCHLD) = 101\n101 openat(AT_FDCWD, \"{ROOT}/mnt/fileS.txt\", O_RDONLY) = 3\n101 umount2(\"{ROOT}/mnt\", 0) = 0\n100 openat(AT_FDCWD, \"{ROOT}/mnt/fileS.txt\", O_RDONLY) = 4"
+  },
+  {
+   "expected_outside": [],
+   "expected_reads": [
+    "mnt/fileS.txt",
+    "src/fileS.txt"
+   ],
+   "kind": "mount",
+   "name": "an_exit_line_drops_the_binding_standing",
+   "root": "project",
+   "setup": [
+    {
+     "write": [
+      "project/file2.txt",
+      "ROOT\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/fileS.txt",
+      "SRC\n"
+     ]
+    },
+    {
+     "write": [
+      "project/src/deep/fileD.txt",
+      "SRCDEEP\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/fileS.txt",
+      "DECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/mnt/deep/fileD.txt",
+      "DECOYD\n"
+     ]
+    },
+    {
+     "write": [
+      "project/plain/covered.txt",
+      "COVERED\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sfile.txt",
+      "SFILE\n"
+     ]
+    },
+    {
+     "write": [
+      "project/tfile.txt",
+      "TDECOY\n"
+     ]
+    },
+    {
+     "write": [
+      "project/other/file2.txt",
+      "OTHER\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/file_new.txt",
+      "SUBNEW\n"
+     ]
+    },
+    {
+     "write": [
+      "project/sub/old/file2.txt",
+      "SUBDECOY\n"
+     ]
+    },
+    {
+     "mkdir": "project/src/inner"
+    },
+    {
+     "mkdir": "project/mnt2"
+    },
+    {
+     "mkdir": "project/moved"
+    },
+    {
+     "mkdir": "project/sub/mnt"
+    }
+   ],
+   "source": "S45-8",
+   "trace": "100 mount(\"{ROOT}/src\", \"{ROOT}/mnt\", NULL, MS_BIND, NULL) = 0\n100 openat(AT_FDCWD, \"{ROOT}/mnt/fileS.txt\", O_RDONLY) = 3\n100 +++ exited with 0 +++\n100 openat(AT_FDCWD, \"{ROOT}/mnt/fileS.txt\", O_RDONLY) = 4"
+  }
+ ],
+ "generated_by": "the slice 45 obligations, authored from the contract text and the kernel probes taken on this machine at the round's grounding, no implementation read for the expected answers; regenerate with tools/gen_slice45.py, never by editing recordings by hand"
+}

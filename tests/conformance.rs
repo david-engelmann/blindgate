@@ -1471,6 +1471,80 @@ fn slice44_graft_cases_match_the_contract() {
     }
 }
 
+fn slice45_recordings() -> Vec<Json> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join("conformance")
+        .join("slice45_cases.json");
+    let text = fs::read_to_string(&path).expect("the slice 45 recordings file stands in the repo");
+    let parsed = JsonParser::new(&text).parse();
+    parsed
+        .get("cases")
+        .expect("the recordings carry cases")
+        .as_list()
+        .to_vec()
+}
+
+/// Whether a mount case's trace spells a mount line
+/// at the host root.
+///
+/// The host spelled mount lines stand in the strace
+/// form of a Unix capture, and the reader's standing
+/// design judges a drive spelled host path by its
+/// canonical resolution alone, so a case of that idiom
+/// proves its shape on Unix and stands skipped off it,
+/// as a case standing through a symlink does.
+fn case_mount_line_is_host_spelled(case: &Json) -> bool {
+    case.get("trace")
+        .map(|item| item.as_text())
+        .is_some_and(|trace| {
+            trace.lines().any(|line| {
+                line.contains("mount(") && (line.contains("{ROOT}") || line.contains("{BASE}"))
+            })
+        })
+}
+
+#[test]
+fn slice45_mount_cases_match_the_contract() {
+    let cases: Vec<Json> = slice45_recordings()
+        .into_iter()
+        .filter(|case| case.get("kind").map(|item| item.as_text()) == Some("mount"))
+        .collect();
+    assert!(!cases.is_empty(), "the recordings hold mount cases");
+    assert_eq!(
+        cases.len(),
+        41,
+        "the slice 45 battery holds its forty one cases"
+    );
+    for case in &cases {
+        let name = case.get("name").unwrap().as_text();
+        if !cfg!(unix) && case_carries_symlink(case) {
+            eprintln!("case {name} stands skipped off Unix, its fixtures stand through a symlink");
+            continue;
+        }
+        if !cfg!(unix) && case_mount_line_is_host_spelled(case) {
+            eprintln!(
+                "case {name} stands skipped off Unix, its trace stands in the host spelled mount form"
+            );
+            continue;
+        }
+        let run = run_case(case);
+        let read = parse_trace(&run.trace, &run.root)
+            .unwrap_or_else(|err| panic!("case {name} errors: {err}"));
+        assert_eq!(
+            read.reads,
+            expected(case, "expected_reads", &run),
+            "case {name} read set"
+        );
+        assert_eq!(
+            read.outside_reads,
+            expected(case, "expected_outside", &run),
+            "case {name} outside reads"
+        );
+        let _ = fs::remove_dir_all(&run.base);
+    }
+}
+
 #[test]
 fn slice16_exit_state_cases_match_the_contract() {
     let cases: Vec<Json> = slice16_recordings()
