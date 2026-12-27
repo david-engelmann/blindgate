@@ -15,8 +15,10 @@ use crate::scope::{
 const READ_FLAGS: [&str; 2] = ["O_RDONLY", "O_RDWR"];
 const NON_CONTENT_FLAGS: [&str; 2] = ["O_PATH", "O_DIRECTORY"];
 const UNFINISHED_MARKER: &str = "<unfinished ...>";
-const SPLIT_CALLS: [&str; 11] = [
+const SPLIT_CALLS: [&str; 13] = [
     "chdir",
+    "chroot",
+    "pivot_root",
     "fchdir",
     "open",
     "openat",
@@ -373,6 +375,43 @@ fn flag_run_end(line: &str, index: usize) -> usize {
     end
 }
 
+/// Read a flag list at a position, its end index.
+///
+/// The list is a run of flag characters extended by bars
+/// with whitespace standing around them, so the spaced form
+/// of a list reads whole beside the unspaced form (S43-6).
+/// A list standing in neither form ends where the run
+/// reading ends.
+fn flag_list_end(line: &str, index: usize) -> usize {
+    let bytes = line.as_bytes();
+    let mut end = flag_run_end(line, index);
+    if end > index && bytes[end - 1] == b'|' {
+        return end;
+    }
+    loop {
+        let mut at = end;
+        while at < bytes.len() && is_ws(bytes[at] as char) {
+            at += 1;
+        }
+        if bytes.get(at) != Some(&b'|') {
+            return end;
+        }
+        let mut next = at + 1;
+        while next < bytes.len() && is_ws(bytes[next] as char) {
+            next += 1;
+        }
+        match bytes.get(next) {
+            Some(byte) if byte.is_ascii_alphanumeric() || *byte == b'_' => {
+                end = flag_run_end(line, next);
+                if bytes[end - 1] == b'|' {
+                    return end;
+                }
+            }
+            _ => return end,
+        }
+    }
+}
+
 /// Read a quoted string at a position.
 ///
 /// Returns the raw inner text with its escapes still spelled
@@ -505,6 +544,26 @@ fn match_chdir(line: &str) -> Option<(&str, usize)> {
     Some((raw, close_paren(line, end)?))
 }
 
+/// The whole line reading of a chroot line.
+fn match_chroot(line: &str) -> Option<(&str, usize)> {
+    let (raw, end) = args_quoted_path(line, named_call(line, "chroot")?)?;
+    Some((raw, close_paren(line, end)?))
+}
+
+/// The whole line reading of a pivot_root line.
+///
+/// The second argument is read with the first and spent,
+/// the root state set from the first alone under S43-2.
+fn match_pivot_root(line: &str) -> Option<(&str, usize)> {
+    let (raw, end) = args_quoted_path(line, named_call(line, "pivot_root")?)?;
+    let at = skip_ws(line, end);
+    if line.as_bytes().get(at) != Some(&b',') {
+        return None;
+    }
+    let (_, end) = args_quoted_path(line, at + 1)?;
+    Some((raw, close_paren(line, end)?))
+}
+
 /// The whole line reading of a one number call, by its name.
 fn match_number_call(line: &str, name: &str) -> Option<(Num, usize)> {
     let (digits, end) = args_one_number(line, named_call(line, name)?)?;
@@ -576,6 +635,52 @@ fn match_open(line: &str) -> Option<(&str, usize)> {
         return None;
     }
     Some((raw, flags_end))
+}
+
+/// The keep reading of a chroot half.
+fn keep_chroot(prefix: &str) -> bool {
+    let Some(after) = named_call(prefix, "chroot") else {
+        return false;
+    };
+    match args_quoted_path(prefix, after) {
+        Some((_, end)) => skip_ws(prefix, end) == prefix.len(),
+        None => false,
+    }
+}
+
+/// The keep reading of a pivot_root half.
+///
+/// The judgement needs the first argument alone, S43-2
+/// setting the state from it and reading the second past,
+/// so a split standing after the first argument is kept on
+/// the footing chdir stands on, with the comma standing or
+/// not, and a split standing after both arguments is kept
+/// as it always was. A split inside the second argument's
+/// own string keeps nothing, the truncated line class of
+/// S6-5, the second argument standing incomplete in the
+/// half that is present.
+fn keep_pivot_root(prefix: &str) -> bool {
+    let Some(after) = named_call(prefix, "pivot_root") else {
+        return false;
+    };
+    let Some((_, end)) = args_quoted_path(prefix, after) else {
+        return false;
+    };
+    let at = skip_ws(prefix, end);
+    if at == prefix.len() {
+        return true;
+    }
+    if prefix.as_bytes().get(at) != Some(&b',') {
+        return false;
+    }
+    let at = skip_ws(prefix, at + 1);
+    if at == prefix.len() {
+        return true;
+    }
+    match args_quoted_path(prefix, at) {
+        Some((_, end)) => skip_ws(prefix, end) == prefix.len(),
+        None => false,
+    }
 }
 
 /// The keep reading of a chdir half.
@@ -851,6 +956,17 @@ impl ResolveRules {
     }
 }
 
+/// The rules a standing root state judges an absolute
+/// spelling under (S43-3). The root directory the state
+/// names stands as the root of the settlement, exactly as
+/// RESOLVE_IN_ROOT stands its base as root, so the one
+/// modelled reading serves both.
+const ROOT_RULES: ResolveRules = ResolveRules {
+    beneath: false,
+    in_root: true,
+    no_symlinks: false,
+};
+
 fn resolve_rules(text: Option<&str>) -> ResolveRules {
     let mut rules = ResolveRules {
         beneath: false,
@@ -917,6 +1033,105 @@ fn settle_clamped(base: &str, raw: &str) -> String {
         return base.to_string();
     }
     posix_join(base, &stack.join("/"))
+}
+
+/// Settle a relative spelling lexically from a base
+/// directory, with a floor standing beneath the base.
+///
+/// The dot segments settle from the base's own components,
+/// a parent step that would rise above the floor settling
+/// as standing at the floor, under the clamp a standing
+/// root states in S43-3. The spelling comes back absolute,
+/// standing at or beneath the base and never above the
+/// floor.
+fn settle_clamped_from(base: &str, floor: &str, raw: &str) -> String {
+    let mut stack: Vec<&str> = Vec::new();
+    let under = if floor == "/" {
+        base.trim_start_matches('/')
+    } else if base == floor {
+        ""
+    } else {
+        base.strip_prefix(&format!("{floor}/")).unwrap_or("")
+    };
+    for part in under.split('/') {
+        if !part.is_empty() {
+            stack.push(part);
+        }
+    }
+    for part in raw.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                stack.pop();
+            }
+            part => stack.push(part),
+        }
+    }
+    if stack.is_empty() {
+        return floor.to_string();
+    }
+    posix_join(floor, &stack.join("/"))
+}
+
+/// Settle a relative spelling against a base directory
+/// standing under a standing root, the root standing as
+/// the floor of the settlement.
+///
+/// The lexical settlement settles the spelling's dot
+/// segments from the base with the root as its floor, and
+/// the landing resolves by the bounded walk under the
+/// same standing, a parent step settling as standing at
+/// the root and a symlink the walk meets settling under
+/// the root, the standing S43-3 states for spellings read
+/// under a root. Returns the settled spelling and the
+/// landing it resolves to.
+fn settle_relative_under_root(
+    base: &str,
+    standing_root: &str,
+    raw: &str,
+    fs: &dyn TraceFs,
+) -> (String, String) {
+    let spelled = settle_clamped_from(base, standing_root, raw);
+    let mut seen = HashMap::new();
+    let (walked, _) = join_beneath(standing_root, base, raw, &mut seen, fs);
+    (spelled, normpath(&walked))
+}
+
+/// Scope a relative spelling settled under a standing
+/// root to the gate root.
+///
+/// The pair stands as the standing scoping's pair stands
+/// on the clamped settlement. The first item is the
+/// landing relative to the gate root when the landing
+/// stands inside it, and the second is the landing itself
+/// when the settled spelling stands inside the gate root
+/// or hangs from a parent the bounded walk resolves inside
+/// it while the landing stands outside it. A landing on
+/// the gate root itself or on the base itself names no
+/// file and lands in neither item.
+fn clamped_scoped(
+    raw: &str,
+    base: &str,
+    standing_root: &str,
+    root: &str,
+    fs: &dyn TraceFs,
+) -> (Option<String>, Option<String>) {
+    let (spelled, resolved) = settle_relative_under_root(base, standing_root, raw, fs);
+    if resolved == root {
+        return (None, None);
+    }
+    if resolved == realpath_with_fs(base, fs) {
+        return (None, None);
+    }
+    if let Some(relative) = relative_to(&resolved, root) {
+        return (Some(relative), None);
+    }
+    let parent = parent_spelling(&spelled);
+    let parent_resolved = realpath_beneath(&parent, standing_root, fs);
+    if is_within(&spelled, root) || is_within(&parent_resolved, root) {
+        return (None, Some(resolved));
+    }
+    (None, None)
 }
 
 /// The parent of a settled absolute spelling, lexically.
@@ -1180,6 +1395,8 @@ fn kept_unfinished(line: &str) -> Option<(String, String)> {
         "openat2" => find_openat2(prefix).is_some(),
         "open" => match_open(prefix).is_some(),
         "chdir" => keep_chdir(prefix),
+        "chroot" => keep_chroot(prefix),
+        "pivot_root" => keep_pivot_root(prefix),
         "fchdir" => keep_number_call(prefix, "fchdir"),
         "close" => keep_number_call(prefix, "close"),
         "close_range" => keep_close_range(prefix),
@@ -1260,7 +1477,7 @@ fn find_flags_assignment(text: &str, closed: bool) -> Option<&str> {
         let at = start + found;
         if at == 0 || !is_word_byte(bytes[at - 1]) {
             let run_start = at + "flags=".len();
-            let run_end = flag_run_end(text, run_start);
+            let run_end = flag_list_end(text, run_start);
             if run_end > run_start && (!closed || bytes.get(run_end) == Some(&b',')) {
                 return Some(&text[run_start..run_end]);
             }
@@ -1279,7 +1496,7 @@ fn flags_assignment_at(text: &str, index: usize) -> Option<&str> {
         return None;
     }
     let run_start = index + "flags=".len();
-    let run_end = flag_run_end(text, run_start);
+    let run_end = flag_list_end(text, run_start);
     if run_end == run_start {
         return None;
     }
@@ -1292,7 +1509,10 @@ fn flags_assignment_at(text: &str, index: usize) -> Option<&str> {
 /// and the directory state sharing CLONE_FS names, each true
 /// only when the flag stands in the list as its own token.
 fn sharing_from_flag_text(flag_text: &str) -> (bool, bool) {
-    let tokens: Vec<&str> = flag_text.split('|').collect();
+    let tokens: Vec<&str> = flag_text
+        .split('|')
+        .map(|token| token.trim_matches(is_ws))
+        .collect();
     (
         tokens.contains(&"CLONE_FILES"),
         tokens.contains(&"CLONE_FS"),
@@ -1444,7 +1664,7 @@ fn kept_clone3_half(line: &str) -> Option<(bool, bool)> {
         return None;
     }
     let run_start = opening + "{flags=".len();
-    let run_end = flag_run_end(prefix, run_start);
+    let run_end = flag_list_end(prefix, run_start);
     if run_end == run_start {
         return None;
     }
@@ -1750,6 +1970,71 @@ fn fds_map(fds_by_pid: &mut HashMap<PidKey, FdMap>, pid: PidKey) -> FdMap {
         .clone()
 }
 
+/// A root cell, held in common where a clone shares it.
+///
+/// The cell is the sharing unit for the root directory a
+/// chroot or pivot_root set for a process, the canonical
+/// path the call's name settled to, or nothing while no
+/// root change stands for the process. It stands in the
+/// filesystem state beside the directory cell and is
+/// shared and copied under the same CLONE_FS rule the
+/// directory cell follows (S43-2 and S43-4).
+type RootCell = Rc<RefCell<Option<String>>>;
+
+fn root_cell(roots_by_pid: &mut HashMap<PidKey, RootCell>, pid: PidKey) -> RootCell {
+    roots_by_pid
+        .entry(pid)
+        .or_insert_with(|| Rc::new(RefCell::new(None)))
+        .clone()
+}
+
+fn root_standing(roots_by_pid: &HashMap<PidKey, RootCell>, pid: &PidKey) -> Option<String> {
+    roots_by_pid.get(pid).and_then(|cell| cell.borrow().clone())
+}
+
+/// Set the root state of one process from the directory
+/// name a root change call carries (S43-2).
+///
+/// The name reads against the directory in force and
+/// against the root state standing at the line, an absolute
+/// name under a standing root settling under that root by
+/// the bounded walk, a relative name from a directory
+/// standing under that root settling by the same bounded
+/// walk so a parent step settles as standing at the root,
+/// and any other name resolving against the filesystem as
+/// it stands, and the state stands as
+/// the canonical resolution of the directory the name
+/// lands on, standing by its settled path even where the
+/// directory does not stand at read time.
+fn set_root_state(
+    roots_by_pid: &mut HashMap<PidKey, RootCell>,
+    pid: PidKey,
+    name: &str,
+    cwd: &str,
+    fs: &dyn TraceFs,
+) {
+    let target = slash_fold(name);
+    if target.is_empty() {
+        return;
+    }
+    let settled = if domain_absolute(&target) {
+        match root_standing(roots_by_pid, &pid) {
+            Some(base) => modelled_landing(&target, &base, ROOT_RULES, fs).1,
+            None => realpath_with_fs(&target, fs),
+        }
+    } else {
+        match root_standing(roots_by_pid, &pid) {
+            Some(base) if is_within(cwd, &base) => {
+                let mut seen = HashMap::new();
+                let (resolved, _) = join_beneath(&base, cwd, &target, &mut seen, fs);
+                normpath(&resolved)
+            }
+            _ => realpath_with_fs(&posix_join(cwd, &target), fs),
+        }
+    };
+    *root_cell(roots_by_pid, pid).borrow_mut() = Some(settled);
+}
+
 /// Record what one successful open made of a descriptor number.
 ///
 /// When the opened path resolves to a directory standing on
@@ -1757,9 +2042,14 @@ fn fds_map(fds_by_pid: &mut HashMap<PidKey, FdMap>, pid: PidKey) -> FdMap {
 /// as its canonical resolution beside whether the spelled
 /// path landed inside the root once its dot segments settle,
 /// and beside whether the entry carries the close on exec
-/// flag. Any other successful opening hands the number to
-/// something the map does not track, so any earlier entry
-/// for the number is dropped.
+/// flag. A relative spelling taken from a base standing
+/// under a standing root settles under that root's clamp,
+/// the standing S43-3 states for the reading side, so the
+/// directory the number names is the directory the kernel
+/// settled it on. Any other successful opening hands the
+/// number to something the map does not track, so any
+/// earlier entry for the number is dropped.
+#[allow(clippy::too_many_arguments)]
 fn record_opened_descriptor(
     fds: &FdMap,
     raw_path: &str,
@@ -1767,16 +2057,26 @@ fn record_opened_descriptor(
     root: &str,
     fd: Num,
     cloexec: bool,
+    standing_root: Option<&str>,
     fs: &dyn TraceFs,
 ) {
     let raw_path = slash_fold(raw_path);
     if !raw_path.is_empty() {
-        let spelled = if domain_absolute(&raw_path) {
-            raw_path.clone()
+        let (spelled, resolved) = if domain_absolute(&raw_path) {
+            let resolved = realpath_with_fs(&raw_path, fs);
+            (raw_path.clone(), resolved)
         } else {
-            posix_join(base, &raw_path)
+            match standing_root {
+                Some(boundary) if is_within(base, boundary) => {
+                    settle_relative_under_root(base, boundary, &raw_path, fs)
+                }
+                _ => {
+                    let spelled = posix_join(base, &raw_path);
+                    let resolved = realpath_with_fs(&spelled, fs);
+                    (spelled, resolved)
+                }
+            }
         };
-        let resolved = realpath_with_fs(&spelled, fs);
         if fs.is_dir(&resolved) {
             let written = normpath(&spelled);
             let inside = is_within(&written, root);
@@ -1898,6 +2198,7 @@ fn flag_range(fds: &FdMap, first: &Num, last: &Num) {
 fn adopt_starter_state(
     cwd_by_pid: &mut HashMap<PidKey, CwdCell>,
     fds_by_pid: &mut HashMap<PidKey, FdMap>,
+    roots_by_pid: &mut HashMap<PidKey, RootCell>,
     survivor: PidKey,
     starter: PidKey,
     root_path: &str,
@@ -1911,7 +2212,12 @@ fn adopt_starter_state(
         Some(cell) => cell.clone(),
         None => Rc::new(RefCell::new(root_path.to_string())),
     };
-    cwd_by_pid.insert(survivor, cell);
+    cwd_by_pid.insert(survivor.clone(), cell);
+    let root_cell = match roots_by_pid.get(&starter) {
+        Some(cell) => cell.clone(),
+        None => Rc::new(RefCell::new(None)),
+    };
+    roots_by_pid.insert(survivor, root_cell);
 }
 
 /// Clear the halves and links one process key carried.
@@ -1983,7 +2289,16 @@ fn absolute_root(root: &Path) -> String {
 /// CLONE_FS for the directory, whether those flags stand in a
 /// clone flags argument or in the flags field of a decoded
 /// clone3 struct, and copied otherwise. Descriptor state is
-/// tracked beside it. An open or openat line that returns a
+/// tracked beside it. A root state stands in the filesystem
+/// state beside the directory state, set by a chroot or
+/// pivot_root line with a recorded success to the canonical
+/// resolution of the directory the call names, the name read
+/// against the directory in force and the root state standing
+/// at that line, shared and copied under the same CLONE_FS
+/// rule as the directory state and dropped at the same exit
+/// line, and an absolute spelling read while one stands is
+/// judged by its settlement under it. An open or openat line
+/// that returns a
 /// descriptor for a path resolving to a directory on disk
 /// records that directory for the number, a close line with a
 /// recorded success forgets the number, and the duplicating
@@ -2037,6 +2352,7 @@ pub fn parse_trace_with_fs(
     let mut outside = BTreeSet::new();
     let mut cwd_by_pid: HashMap<PidKey, CwdCell> = HashMap::new();
     let mut fds_by_pid: HashMap<PidKey, FdMap> = HashMap::new();
+    let mut roots_by_pid: HashMap<PidKey, RootCell> = HashMap::new();
     let mut pending: HashMap<(PidKey, String), String> = HashMap::new();
     let mut clone_halves: HashMap<(PidKey, String), (bool, bool)> = HashMap::new();
     let mut exec_halves: HashMap<(PidKey, String), PidKey> = HashMap::new();
@@ -2075,6 +2391,7 @@ pub fn parse_trace_with_fs(
             if !exec_kept {
                 cwd_by_pid.remove(&pid);
                 fds_by_pid.remove(&pid);
+                roots_by_pid.remove(&pid);
             }
             continue;
         }
@@ -2085,6 +2402,7 @@ pub fn parse_trace_with_fs(
             adopt_starter_state(
                 &mut cwd_by_pid,
                 &mut fds_by_pid,
+                &mut roots_by_pid,
                 survivor_key.clone(),
                 starter_key,
                 &root_path,
@@ -2117,6 +2435,13 @@ pub fn parse_trace_with_fs(
                 } else {
                     let standing = parent_cell.borrow().clone();
                     cwd_by_pid.insert(child.clone(), Rc::new(RefCell::new(standing)));
+                }
+                let parent_root = root_cell(&mut roots_by_pid, pid.clone());
+                if share_fs {
+                    roots_by_pid.insert(child.clone(), parent_root.clone());
+                } else {
+                    let standing = parent_root.borrow().clone();
+                    roots_by_pid.insert(child.clone(), Rc::new(RefCell::new(standing)));
                 }
                 let parent_fds = fds_map(&mut fds_by_pid, pid);
                 if share_files {
@@ -2151,6 +2476,7 @@ pub fn parse_trace_with_fs(
                             adopt_starter_state(
                                 &mut cwd_by_pid,
                                 &mut fds_by_pid,
+                                &mut roots_by_pid,
                                 pid.clone(),
                                 starter_key,
                                 &root_path,
@@ -2202,14 +2528,55 @@ pub fn parse_trace_with_fs(
                 if !value.is_negative() {
                     let target = slash_fold(&unescape(raw));
                     if !target.is_empty() {
-                        let cell = cwd_cell(&mut cwd_by_pid, pid, &root_path);
-                        let candidate = if domain_absolute(&target) {
-                            target
-                        } else {
-                            let standing = cell.borrow().clone();
-                            posix_join(&standing, &target)
+                        let cell = cwd_cell(&mut cwd_by_pid, pid.clone(), &root_path);
+                        let standing = cell.borrow().clone();
+                        let settled = match root_standing(&roots_by_pid, &pid) {
+                            Some(root_base) if domain_absolute(&target) => {
+                                modelled_landing(&target, &root_base, ROOT_RULES, fs).1
+                            }
+                            Some(root_base) if is_within(&standing, &root_base) => {
+                                settle_relative_under_root(&standing, &root_base, &target, fs).1
+                            }
+                            _ => {
+                                let candidate = if domain_absolute(&target) {
+                                    target.clone()
+                                } else {
+                                    posix_join(&standing, &target)
+                                };
+                                realpath_with_fs(&candidate, fs)
+                            }
                         };
-                        *cell.borrow_mut() = realpath_with_fs(&candidate, fs);
+                        *cell.borrow_mut() = settled;
+                    }
+                }
+            }
+            continue;
+        }
+        if let Some((raw, end)) = match_chroot(&line) {
+            if let Some(value) = find_return(&line[end..]) {
+                if !value.is_negative() {
+                    let cwd = cwd_cell(&mut cwd_by_pid, pid.clone(), &root_path)
+                        .borrow()
+                        .clone();
+                    set_root_state(&mut roots_by_pid, pid, &unescape(raw), &cwd, fs);
+                }
+            }
+            continue;
+        }
+        if let Some((raw, end)) = match_pivot_root(&line) {
+            if let Some(value) = find_return(&line[end..]) {
+                if !value.is_negative() {
+                    let cwd = cwd_cell(&mut cwd_by_pid, pid.clone(), &root_path)
+                        .borrow()
+                        .clone();
+                    let old_root =
+                        root_standing(&roots_by_pid, &pid).unwrap_or_else(|| root_path.clone());
+                    set_root_state(&mut roots_by_pid, pid.clone(), &unescape(raw), &cwd, fs);
+                    if cwd == old_root {
+                        if let Some(new_root) = root_standing(&roots_by_pid, &pid) {
+                            let cell = cwd_cell(&mut cwd_by_pid, pid.clone(), &root_path);
+                            *cell.borrow_mut() = new_root;
+                        }
                     }
                 }
             }
@@ -2297,15 +2664,26 @@ pub fn parse_trace_with_fs(
             if let Some(value) = find_return(&line[end..]) {
                 if !value.is_negative() {
                     let fds = fds_map(&mut fds_by_pid, pid.clone());
-                    let base = cwd_cell(&mut cwd_by_pid, pid, &root_path).borrow().clone();
+                    let base = cwd_cell(&mut cwd_by_pid, pid.clone(), &root_path)
+                        .borrow()
+                        .clone();
                     let cloexec = carries_cloexec(argument_flags_text(&line, end));
+                    let raw_text = unescape(raw);
+                    let standing = root_standing(&roots_by_pid, &pid);
+                    let rebased = match &standing {
+                        Some(root_base) if slash_fold(&raw_text).starts_with('/') => {
+                            modelled_landing(&slash_fold(&raw_text), root_base, ROOT_RULES, fs).1
+                        }
+                        _ => raw_text.clone(),
+                    };
                     record_opened_descriptor(
                         &fds,
-                        &unescape(raw),
+                        &rebased,
                         &base,
                         &root_path,
                         value,
                         cloexec,
+                        standing.as_deref(),
                         fs,
                     );
                 }
@@ -2319,6 +2697,7 @@ pub fn parse_trace_with_fs(
                 pid,
                 &mut fds_by_pid,
                 &mut cwd_by_pid,
+                &mut roots_by_pid,
                 &root_path,
                 &mut reads,
                 &mut outside,
@@ -2335,6 +2714,16 @@ pub fn parse_trace_with_fs(
 /// Judge one open family call the matcher has read, openat
 /// or openat2 standing in one match under S17-1, so the two
 /// calls share this one judgement and no twin of it stands.
+/// An absolute spelling read while a root state stands for
+/// its process and no resolve rule governs the call is
+/// judged by its settlement under that root instead, under
+/// S43-3, its descriptor recorded from the same settlement.
+/// A relative spelling standing under no rule, taken from
+/// a base standing under the root, settles under the
+/// root's clamp, the standing S43-3 states, so a spelling
+/// crossing the root settles at the root rather than at
+/// the host parent, and a directory the call records
+/// settles under the same clamp.
 /// The descriptor the call names resolves against its entry
 /// or against the directory in force, a successful return
 /// records a descriptor where the target stands as a
@@ -2354,6 +2743,7 @@ fn judge_open_call(
     pid: PidKey,
     fds_by_pid: &mut HashMap<PidKey, FdMap>,
     cwd_by_pid: &mut HashMap<PidKey, CwdCell>,
+    roots_by_pid: &mut HashMap<PidKey, RootCell>,
     root_path: &str,
     reads: &mut BTreeSet<String>,
     outside: &mut BTreeSet<String>,
@@ -2361,6 +2751,7 @@ fn judge_open_call(
 ) {
     let dirfd_token = matched.dirfd.trim_matches(is_ws);
     let raw_path = slash_fold(&unescape(matched.raw_path));
+    let standing_root = root_standing(roots_by_pid, &pid);
     let fds = fds_map(fds_by_pid, pid.clone());
     let mut entry: Option<FdEntry> = None;
     let base = if dirfd_token == "AT_FDCWD" {
@@ -2382,10 +2773,45 @@ fn judge_open_call(
     let modelled = rules.governs()
         && !(absolute && !raw_path.starts_with('/'))
         && !(rules.beneath && !rules.in_root && absolute);
-    let landing = if modelled {
-        Some(modelled_landing(&raw_path, &base, rules, fs))
+    let (landing, landing_base, landing_rules) = if modelled {
+        if absolute && raw_path.starts_with('/') && !rules.in_root {
+            match &standing_root {
+                Some(root_base) => {
+                    let composed = ResolveRules {
+                        beneath: rules.beneath,
+                        in_root: true,
+                        no_symlinks: rules.no_symlinks,
+                    };
+                    (
+                        Some(modelled_landing(&raw_path, root_base, composed, fs)),
+                        root_base.clone(),
+                        composed,
+                    )
+                }
+                None => (
+                    Some(modelled_landing(&raw_path, &base, rules, fs)),
+                    base.clone(),
+                    rules,
+                ),
+            }
+        } else {
+            (
+                Some(modelled_landing(&raw_path, &base, rules, fs)),
+                base.clone(),
+                rules,
+            )
+        }
+    } else if absolute && raw_path.starts_with('/') {
+        match &standing_root {
+            Some(root_base) => (
+                Some(modelled_landing(&raw_path, root_base, ROOT_RULES, fs)),
+                root_base.clone(),
+                ROOT_RULES,
+            ),
+            None => (None, base.clone(), rules),
+        }
     } else {
-        None
+        (None, base.clone(), rules)
     };
     let returned = find_return(&line[matched.end..]);
     if let Some(value) = &returned {
@@ -2411,6 +2837,7 @@ fn judge_open_call(
                         root_path,
                         value.clone(),
                         cloexec,
+                        standing_root.as_deref(),
                         fs,
                     );
                 }
@@ -2427,10 +2854,20 @@ fn judge_open_call(
         return;
     }
     let (relative, outside_path) = match &landing {
-        Some((spelled, resolved)) => {
-            modelled_scoped(spelled, resolved, root_path, &base, rules, fs)
-        }
-        None => canonical_scoped_based_with_fs(&raw_path, root_path, Some(&base), fs),
+        Some((spelled, resolved)) => modelled_scoped(
+            spelled,
+            resolved,
+            root_path,
+            &landing_base,
+            landing_rules,
+            fs,
+        ),
+        None => match &standing_root {
+            Some(root_base) if !domain_absolute(&raw_path) && is_within(&base, root_base) => {
+                clamped_scoped(&raw_path, &base, root_base, root_path, fs)
+            }
+            _ => canonical_scoped_based_with_fs(&raw_path, root_path, Some(&base), fs),
+        },
     };
     if let Some(relative) = relative {
         reads.insert(relative);
@@ -2442,7 +2879,14 @@ fn judge_open_call(
         if through_inside_entry {
             let resolved = match &landing {
                 Some((_, resolved)) => resolved.clone(),
-                None => realpath_with_fs(&posix_join(&base, &raw_path), fs),
+                None => match &standing_root {
+                    Some(root_base)
+                        if !domain_absolute(&raw_path) && is_within(&base, root_base) =>
+                    {
+                        settle_relative_under_root(&base, root_base, &raw_path, fs).1
+                    }
+                    _ => realpath_with_fs(&posix_join(&base, &raw_path), fs),
+                },
             };
             let base_landing = match &landing {
                 Some(_) if rules.no_symlinks => normpath(&base),
