@@ -70,7 +70,11 @@ fn test_a_chroot_then_an_absolute_read_lands_at_its_rebased_place() {
     let tree = fresh_tree();
     write(&tree, "project/file2.txt", "root file2\n");
     write(&tree, "project/sub/file2.txt", "sub file2\n");
-    let root = tree.root.to_string_lossy().replace('\\', "/");
+    let root = tree
+        .root
+        .to_string_lossy()
+        .replace('\\', "\\\\")
+        .replace('"', "\\\"");
     let trace = format!(
         "100 chroot(\"{root}/sub\") = 0\n\
          100 openat(AT_FDCWD, \"/file2.txt\", O_RDONLY) = 3"
@@ -293,7 +297,11 @@ fn test_a_chroot_into_a_directory_outside_the_root_leaves_absolute_reads_dropped
     let tree = fresh_tree();
     write(&tree, "outside/secret.txt", "outside secret\n");
     write(&tree, "project/file.txt", "root file\n");
-    let base = tree.base.to_string_lossy().replace('\\', "/");
+    let base = tree
+        .base
+        .to_string_lossy()
+        .replace('\\', "\\\\")
+        .replace('"', "\\\"");
     let trace = format!(
         "100 chroot(\"{base}/outside\") = 0\n\
          100 openat(AT_FDCWD, \"/secret.txt\", O_RDONLY) = 3"
