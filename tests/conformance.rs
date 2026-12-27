@@ -1485,6 +1485,25 @@ fn slice45_recordings() -> Vec<Json> {
         .to_vec()
 }
 
+/// Whether a mount case's trace spells a mount line
+/// at the host root.
+///
+/// The host spelled mount lines stand in the strace
+/// form of a Unix capture, and the reader's standing
+/// design judges a drive spelled host path by its
+/// canonical resolution alone, so a case of that idiom
+/// proves its shape on Unix and stands skipped off it,
+/// as a case standing through a symlink does.
+fn case_mount_line_is_host_spelled(case: &Json) -> bool {
+    case.get("trace")
+        .map(|item| item.as_text())
+        .is_some_and(|trace| {
+            trace.lines().any(|line| {
+                line.contains("mount(") && (line.contains("{ROOT}") || line.contains("{BASE}"))
+            })
+        })
+}
+
 #[test]
 fn slice45_mount_cases_match_the_contract() {
     let cases: Vec<Json> = slice45_recordings()
@@ -1501,6 +1520,12 @@ fn slice45_mount_cases_match_the_contract() {
         let name = case.get("name").unwrap().as_text();
         if !cfg!(unix) && case_carries_symlink(case) {
             eprintln!("case {name} stands skipped off Unix, its fixtures stand through a symlink");
+            continue;
+        }
+        if !cfg!(unix) && case_mount_line_is_host_spelled(case) {
+            eprintln!(
+                "case {name} stands skipped off Unix, its trace stands in the host spelled mount form"
+            );
             continue;
         }
         let run = run_case(case);

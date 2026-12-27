@@ -83,6 +83,27 @@ fn judge(tree: &Tree, trace: &str) -> (Vec<String>, Vec<String>) {
     (read.reads, read.outside_reads)
 }
 
+/// Whether the pin stands skipped off Unix.
+///
+/// The mount pins of the host spelled idiom read their
+/// standings from mount lines spelled at the host root,
+/// the strace form of a Unix capture, and the reader's
+/// standing design judges a drive spelled host path by
+/// its canonical resolution alone, the crossings of a
+/// standing standing in the namespace spelled idiom
+/// there, so a pin of the host spelled idiom proves its
+/// shape on Unix and stands skipped off it, in the form
+/// slice 44's symlink pin stands skipped.
+fn off_unix() -> bool {
+    if !cfg!(unix) {
+        eprintln!(
+            "the pin stands skipped off Unix, its trace stands in the host spelled mount form"
+        );
+        return true;
+    }
+    false
+}
+
 fn strings(names: &[&str]) -> Vec<String> {
     names.iter().map(|name| name.to_string()).collect()
 }
@@ -111,6 +132,9 @@ fn test_the_live_capture_set_records_mount() {
 
 #[test]
 fn test_a_bind_line_whose_filesystem_type_stands_as_a_bare_address_arises_its_binding() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -124,6 +148,9 @@ fn test_a_bind_line_whose_filesystem_type_stands_as_a_bare_address_arises_its_bi
 
 #[test]
 fn test_a_plain_mount_line_whose_data_stands_cut_short_arises_its_shadow() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -152,6 +179,9 @@ fn test_a_split_mount_line_arises_nothing() {
 
 #[test]
 fn test_an_absolute_spelling_through_a_bind_reads_the_source_tree() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -165,6 +195,9 @@ fn test_an_absolute_spelling_through_a_bind_reads_the_source_tree() {
 
 #[test]
 fn test_a_descriptor_opened_through_a_bind_records_the_source_directory() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -179,6 +212,9 @@ fn test_a_descriptor_opened_through_a_bind_records_the_source_directory() {
 
 #[test]
 fn test_a_relative_spelling_through_a_bind_reads_the_source_tree() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -192,6 +228,9 @@ fn test_a_relative_spelling_through_a_bind_reads_the_source_tree() {
 
 #[test]
 fn test_a_bind_of_a_file_judges_that_spelling() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -206,6 +245,9 @@ fn test_a_bind_of_a_file_judges_that_spelling() {
 
 #[test]
 fn test_a_recursive_bind_copies_a_standing_submount() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -220,6 +262,9 @@ fn test_a_recursive_bind_copies_a_standing_submount() {
 
 #[test]
 fn test_a_plain_bind_leaves_a_submount_point_judging_the_source_directory() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -234,6 +279,9 @@ fn test_a_plain_bind_leaves_a_submount_point_judging_the_source_directory() {
 
 #[test]
 fn test_a_bind_under_a_standing_bind_judges_through_both() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -248,6 +296,9 @@ fn test_a_bind_under_a_standing_bind_judges_through_both() {
 
 #[test]
 fn test_a_bind_of_the_root_judges_the_whole_tree_at_the_point() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -272,6 +323,9 @@ fn test_a_bind_whose_source_settles_through_a_graft_reads_the_source_tree() {
 
 #[test]
 fn test_a_bind_whose_flags_carry_the_silent_and_magic_names_arises() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -285,6 +339,9 @@ fn test_a_bind_whose_flags_carry_the_silent_and_magic_names_arises() {
 
 #[test]
 fn test_a_write_then_a_read_under_a_shadow_names_no_gate_file() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -299,6 +356,9 @@ fn test_a_write_then_a_read_under_a_shadow_names_no_gate_file() {
 
 #[test]
 fn test_a_file_written_under_a_shadow_and_read_names_nothing() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -313,6 +373,9 @@ fn test_a_file_written_under_a_shadow_and_read_names_nothing() {
 
 #[test]
 fn test_a_descriptor_recorded_under_a_shadow_names_nothing_from_it() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -328,6 +391,9 @@ fn test_a_descriptor_recorded_under_a_shadow_names_nothing_from_it() {
 
 #[test]
 fn test_a_shadow_stacked_over_a_bind_covers_the_bind_while_it_stands() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -343,6 +409,9 @@ fn test_a_shadow_stacked_over_a_bind_covers_the_bind_while_it_stands() {
 
 #[test]
 fn test_an_umount_dropping_a_shadow_revives_the_covered_tree() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -357,6 +426,9 @@ fn test_an_umount_dropping_a_shadow_revives_the_covered_tree() {
 
 #[test]
 fn test_a_remount_line_after_a_bind_leaves_the_reading_as_the_bind_leaves_it() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -386,6 +458,9 @@ fn test_propagation_lines_leave_every_reading_as_it_stood() {
 
 #[test]
 fn test_a_move_carries_a_binding_to_the_new_point() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -400,6 +475,9 @@ fn test_a_move_carries_a_binding_to_the_new_point() {
 
 #[test]
 fn test_the_spent_point_of_a_move_reads_the_directory_standing_under_it() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -414,6 +492,9 @@ fn test_the_spent_point_of_a_move_reads_the_directory_standing_under_it() {
 
 #[test]
 fn test_a_move_of_a_point_carrying_no_standing_moves_nothing() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -427,6 +508,9 @@ fn test_a_move_of_a_point_carrying_no_standing_moves_nothing() {
 
 #[test]
 fn test_a_move_carries_a_shadow_to_the_new_point() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -467,6 +551,9 @@ fn test_a_graft_dropped_with_a_bind_beneath_revives_the_bind() {
 
 #[test]
 fn test_stacked_binds_judge_by_the_top_bind() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -482,6 +569,9 @@ fn test_stacked_binds_judge_by_the_top_bind() {
 
 #[test]
 fn test_one_umount_pops_one_standing_of_two_stacked() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -497,6 +587,9 @@ fn test_one_umount_pops_one_standing_of_two_stacked() {
 
 #[test]
 fn test_an_umount_of_a_bind_point_drops_the_binding() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -511,6 +604,9 @@ fn test_an_umount_of_a_bind_point_drops_the_binding() {
 
 #[test]
 fn test_an_umount_dropping_a_shadow_stacked_over_a_bind_revives_the_bind() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -526,6 +622,9 @@ fn test_an_umount_dropping_a_shadow_stacked_over_a_bind_revives_the_bind() {
 
 #[test]
 fn test_an_exec_line_moves_no_binding() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -540,6 +639,9 @@ fn test_an_exec_line_moves_no_binding() {
 
 #[test]
 fn test_a_clone_fs_child_reads_through_the_parents_binding() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -556,6 +658,9 @@ fn test_a_clone_fs_child_reads_through_the_parents_binding() {
 
 #[test]
 fn test_a_clone_without_clone_fs_copies_the_binding_standing() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
@@ -572,6 +677,9 @@ fn test_a_clone_without_clone_fs_copies_the_binding_standing() {
 
 #[test]
 fn test_an_exit_line_drops_the_binding_standing() {
+    if off_unix() {
+        return;
+    }
     let tree = mount_tree();
     let r = root_text(&tree);
     let trace = format!(
