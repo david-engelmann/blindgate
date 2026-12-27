@@ -2984,6 +2984,32 @@ fn drop_copies(standing: &mut MountStanding, dropped: &[u64]) {
     }
 }
 
+/// Whether a mount line's flags stand in the
+/// propagation family alone.
+///
+/// The family is MS_PRIVATE and MS_SHARED and MS_SLAVE
+/// and MS_UNBINDABLE, with MS_REC standing as their
+/// recursive modifier and the silent and magic names
+/// standing as the inert names honest flag lists
+/// carry. A line carrying one of the four and no name
+/// outside the family is a propagation change and not
+/// a mount, whatever its filesystem type stands as,
+/// the kernel keying the propagation path on the flag
+/// set alone and refusing the propagation names mixed
+/// into a mount making call, so no honest success
+/// carries the family beside a mount making name.
+fn propagation_only(flags: &[String]) -> bool {
+    let mut carries = false;
+    for token in flags {
+        match token.as_str() {
+            "MS_PRIVATE" | "MS_SHARED" | "MS_SLAVE" | "MS_UNBINDABLE" => carries = true,
+            "MS_REC" | "MS_SILENT" | "MS_MGC_VAL" => {}
+            _ => return false,
+        }
+    }
+    carries
+}
+
 /// Judge one mount line with a recorded success, under
 /// S45-3 to S45-6.
 ///
@@ -2998,11 +3024,14 @@ fn drop_copies(standing: &mut MountStanding, dropped: &[u64]) {
 /// tree it stands for, with the copies of S45-3 where
 /// MS_REC stands beside the bind. A line whose flags
 /// carry MS_MOVE moves the top standing at its source
-/// settlement to its target settlement. A line in
-/// none of those shapes whose filesystem type stands
-/// as a name arises a shadow at its target's
-/// settlement, and every other line moves no standing
-/// under S45-5. The settlements are made in the state
+/// settlement to its target settlement. A line whose
+/// flags stand in the propagation family alone moves
+/// no standing and arises none, whatever its
+/// filesystem type stands as. A line in none of those
+/// shapes whose filesystem type stands as a name
+/// arises a shadow at its target's settlement, and
+/// every other line moves no standing under S45-5.
+/// The settlements are made in the state
 /// standing at the line, the source settled the way a
 /// root change call's judged argument settles,
 /// crossing at its own end, and the target settled
@@ -3051,10 +3080,36 @@ fn judge_mount_line(
         ) else {
             return;
         };
-        let file = !fs.is_dir(&tree);
         let cell = mount_cell(mounts_by_pid, pid);
         let mut standing = cell.borrow_mut();
         let id = standing.fresh_id();
+        if standing.stands_under_shadow(&tree) {
+            // A binding whose source settles on or under
+            // a shadow carries a tree the trace text
+            // cannot name, the mounted filesystem
+            // standing at its point in the kernel with
+            // its files standing nowhere in the reading
+            // tree, and it judges as the shadow judges
+            // under S45-4. The file rule may not state
+            // its mark here, the sentinel the source
+            // settled to standing as no directory on
+            // disk, a step below the point falling back
+            // to the carrying tree and crediting a file
+            // the run never read.
+            let tree = MountStanding::shadow_tree(&point);
+            standing.standings.push(Standing {
+                point: point.clone(),
+                tree,
+                carry,
+                kind: StandingKind::Shadow,
+                file: false,
+                judge_via,
+                inside_via: None,
+                id,
+            });
+            return;
+        }
+        let file = !fs.is_dir(&tree);
         standing.standings.push(Standing {
             point: point.clone(),
             tree: tree.clone(),
@@ -3162,6 +3217,14 @@ fn judge_mount_line(
             entry.carry = target_carry;
             standing.standings.push(entry);
         }
+        return;
+    }
+    if propagation_only(flags) {
+        // A propagation change moves no tree standing
+        // and arises none of its own, whatever its
+        // filesystem type stands as, the no standing
+        // rule of S45-5 keying on the propagation only
+        // flag set as the kernel keys it.
         return;
     }
     if let MountType::Name = fstype {
@@ -3894,6 +3957,10 @@ pub fn parse_trace_with_fs(
                         true,
                         fs,
                     );
+                    // The judging world of the graft this
+                    // call sets, settled in the spend below
+                    // from the put old settlement's world.
+                    let mut graft_via: Option<u64> = None;
                     if let Some((first_landing, _, _)) = &first_settled {
                         // The spend of S44-5 takes every
                         // standing naming the tree the call
@@ -3917,6 +3984,32 @@ pub fn parse_trace_with_fs(
                             .filter(|entry| entry.tree == *first_landing)
                             .map(|entry| entry.id)
                             .collect();
+                        // The graft takes its judging world
+                        // from the put old settlement, the
+                        // world that settlement ended in,
+                        // except where that world is the
+                        // inside world of a standing this
+                        // call spends. The spent standing is
+                        // a standing whose tree the call
+                        // roots, and the world it opened
+                        // does not survive the call, the
+                        // rooted process settling in the
+                        // world the spent standing itself
+                        // judged in, so the graft takes
+                        // that world instead and judges in
+                        // the world the rooted process
+                        // settles in, as a graft arising
+                        // through a graft already does.
+                        if let Some((_, _, put_via)) = &put_old_settled {
+                            graft_via = *put_via;
+                            if let Some(via) = put_via {
+                                if let Some(entry) = standing.standings.iter().find(|entry| {
+                                    entry.tree == *first_landing && entry.inside_via == Some(*via)
+                                }) {
+                                    graft_via = entry.judge_via;
+                                }
+                            }
+                        }
                         standing
                             .standings
                             .retain(|entry| entry.tree != *first_landing);
@@ -3933,7 +4026,7 @@ pub fn parse_trace_with_fs(
                         }
                     }
                     set_root_state(&mut roots_by_pid, pid.clone(), &name, &cwd, &mounting, fs);
-                    if let (Some((point, _, put_via)), Some((first_landing, _, _))) =
+                    if let (Some((point, _, _)), Some((first_landing, _, _))) =
                         (&put_old_settled, &first_settled)
                     {
                         if point != first_landing && is_within(point, first_landing) {
@@ -3946,8 +4039,8 @@ pub fn parse_trace_with_fs(
                                 carry: first_landing.clone(),
                                 kind: StandingKind::Cross,
                                 file: false,
-                                judge_via: *put_via,
-                                inside_via: *put_via,
+                                judge_via: graft_via,
+                                inside_via: graft_via,
                                 id,
                             });
                         }

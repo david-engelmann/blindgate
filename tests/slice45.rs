@@ -736,3 +736,159 @@ fn test_the_example_reports_stand_byte_identical() {
     assert_eq!(code_j, 0);
     assert_eq!(out_j, expected_json);
 }
+
+#[test]
+fn test_a_bind_whose_source_stands_under_a_shadow_names_nothing_below_its_point() {
+    if off_unix() {
+        return;
+    }
+    let tree = mount_tree();
+    write(&tree, "project/tgt/fileX.txt", "decoy fileX\n");
+    let r = root_text(&tree);
+    let trace = format!(
+        "100 mount(\"tmpfs\", \"{r}/plain\", \"tmpfs\", 0, \"size=16m\") = 0\n\
+         100 mount(\"{r}/plain/sub\", \"{r}/tgt\", NULL, MS_BIND, NULL) = 0\n\
+         100 openat(AT_FDCWD, \"{r}/tgt/fileX.txt\", O_RDONLY) = 3"
+    );
+    let (reads, outside) = judge(&tree, &trace);
+    assert_eq!(reads, strings(&[]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_a_bind_of_a_shadows_root_names_nothing_below_its_point() {
+    if off_unix() {
+        return;
+    }
+    let tree = mount_tree();
+    let r = root_text(&tree);
+    let trace = format!(
+        "100 mount(\"tmpfs\", \"{r}/src\", \"tmpfs\", 0, \"size=16m\") = 0\n\
+         100 mount(\"{r}/src\", \"{r}/mnt\", NULL, MS_BIND, NULL) = 0\n\
+         100 openat(AT_FDCWD, \"{r}/mnt/w.txt\", O_RDONLY) = 3"
+    );
+    let (reads, outside) = judge(&tree, &trace);
+    assert_eq!(reads, strings(&[]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_a_recursive_bind_of_a_shadows_root_names_nothing_below_its_point() {
+    if off_unix() {
+        return;
+    }
+    let tree = mount_tree();
+    let r = root_text(&tree);
+    let trace = format!(
+        "100 mount(\"tmpfs\", \"{r}/src\", \"tmpfs\", 0, \"size=16m\") = 0\n\
+         100 mount(\"{r}/src\", \"{r}/mnt2\", NULL, MS_BIND|MS_REC, NULL) = 0\n\
+         100 openat(AT_FDCWD, \"{r}/mnt2/w.txt\", O_RDONLY) = 3"
+    );
+    let (reads, outside) = judge(&tree, &trace);
+    assert_eq!(reads, strings(&[]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_a_plain_bind_reads_the_source_directory_file_at_a_submount_point() {
+    if off_unix() {
+        return;
+    }
+    let tree = mount_tree();
+    write(&tree, "project/src/deep2/file2.txt", "source deep2 file2\n");
+    let r = root_text(&tree);
+    let trace = format!(
+        "100 mount(\"{r}/other\", \"{r}/src/deep2\", NULL, MS_BIND, NULL) = 0\n\
+         100 mount(\"{r}/src\", \"{r}/mnt\", NULL, MS_BIND, NULL) = 0\n\
+         100 openat(AT_FDCWD, \"{r}/mnt/deep2/file2.txt\", O_RDONLY) = 3"
+    );
+    let (reads, outside) = judge(&tree, &trace);
+    assert_eq!(reads, strings(&["src/deep2/file2.txt"]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_a_propagation_line_with_a_named_type_at_a_mount_point_arises_no_shadow() {
+    if off_unix() {
+        return;
+    }
+    let tree = mount_tree();
+    let r = root_text(&tree);
+    let trace = format!(
+        "100 mount(\"{r}/src\", \"{r}/mnt\", NULL, MS_BIND, NULL) = 0\n\
+         100 mount(\"none\", \"{r}/mnt\", \"tmpfs\", MS_PRIVATE, NULL) = 0\n\
+         100 openat(AT_FDCWD, \"{r}/mnt/fileS.txt\", O_RDONLY) = 3"
+    );
+    let (reads, outside) = judge(&tree, &trace);
+    assert_eq!(reads, strings(&["src/fileS.txt"]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_a_propagation_line_with_a_named_type_at_the_root_arises_no_shadow() {
+    if off_unix() {
+        return;
+    }
+    let tree = mount_tree();
+    let r = root_text(&tree);
+    let trace = format!(
+        "100 mount(\"none\", \"{r}\", \"tmpfs\", MS_PRIVATE, NULL) = 0\n\
+         100 openat(AT_FDCWD, \"{r}/file2.txt\", O_RDONLY) = 3"
+    );
+    let (reads, outside) = judge(&tree, &trace);
+    assert_eq!(reads, strings(&["file2.txt"]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_a_recursive_propagation_line_with_a_named_type_arises_no_shadow() {
+    if off_unix() {
+        return;
+    }
+    let tree = mount_tree();
+    let r = root_text(&tree);
+    let trace = format!(
+        "100 mount(\"{r}/src\", \"{r}/mnt\", NULL, MS_BIND, NULL) = 0\n\
+         100 mount(\"none\", \"{r}\", \"tmpfs\", MS_REC|MS_PRIVATE, NULL) = 0\n\
+         100 openat(AT_FDCWD, \"{r}/mnt/fileS.txt\", O_RDONLY) = 3"
+    );
+    let (reads, outside) = judge(&tree, &trace);
+    assert_eq!(reads, strings(&["src/fileS.txt"]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_a_pivot_after_a_self_bind_grafts_the_old_root() {
+    let tree = mount_tree();
+    let trace = "100 mount(\"sub\", \"sub\", NULL, MS_BIND, NULL) = 0\n\
+                 100 pivot_root(\"sub\", \"sub/old\") = 0\n\
+                 100 openat(AT_FDCWD, \"/file_new.txt\", O_RDONLY) = 3\n\
+                 100 openat(AT_FDCWD, \"/old/file2.txt\", O_RDONLY) = 4";
+    let (reads, outside) = judge(&tree, trace);
+    assert_eq!(reads, strings(&["file2.txt", "sub/file_new.txt"]));
+    assert_eq!(outside, strings(&[]));
+}
+
+#[test]
+fn test_a_second_pivot_whose_put_old_crosses_a_binding_grafts_the_old_root() {
+    let tree = mount_tree();
+    let trace = "100 pivot_root(\"sub\", \"sub/old\") = 0\n\
+                 100 mount(\"/old/other\", \"/old\", 0x0, MS_BIND, 0x0) = 0\n\
+                 100 pivot_root(\"/old\", \"/old/put\") = 0\n\
+                 100 openat(AT_FDCWD, \"/file2.txt\", O_RDONLY) = 3\n\
+                 100 openat(AT_FDCWD, \"/put/file_new.txt\", O_RDONLY) = 4\n\
+                 100 openat(AT_FDCWD, \"/put/old/file2.txt\", O_RDONLY) = 5\n\
+                 100 umount2(\"/put/old\", 0) = 0\n\
+                 100 openat(AT_FDCWD, \"/put/old/file2.txt\", O_RDONLY) = 6";
+    let (reads, outside) = judge(&tree, trace);
+    assert_eq!(
+        reads,
+        strings(&[
+            "file2.txt",
+            "other/file2.txt",
+            "sub/file_new.txt",
+            "sub/old/file2.txt"
+        ])
+    );
+    assert_eq!(outside, strings(&[]));
+}
