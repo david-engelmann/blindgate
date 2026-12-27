@@ -322,8 +322,7 @@ fn test_an_unspaced_flag_list_reads_as_it_reads_today() {
 fn test_the_example_reports_stand_byte_identical() {
     let root = repo_root();
     let expected_txt = fs::read_to_string(root.join("examples/report.txt")).expect("report.txt");
-    let expected_json =
-        fs::read_to_string(root.join("examples/report.json")).expect("report.json");
+    let expected_json = fs::read_to_string(root.join("examples/report.json")).expect("report.json");
     let run = |args: &[&str]| -> (i32, String) {
         let output = Command::new(env!("CARGO_BIN_EXE_blindgate"))
             .args(args)

@@ -1867,9 +1867,7 @@ fn root_cell(roots_by_pid: &mut HashMap<PidKey, RootCell>, pid: PidKey) -> RootC
 }
 
 fn root_standing(roots_by_pid: &HashMap<PidKey, RootCell>, pid: &PidKey) -> Option<String> {
-    roots_by_pid
-        .get(pid)
-        .and_then(|cell| cell.borrow().clone())
+    roots_by_pid.get(pid).and_then(|cell| cell.borrow().clone())
 }
 
 /// Set the root state of one process from the directory
@@ -2511,15 +2509,7 @@ pub fn parse_trace_with_fs(
                         }
                         _ => raw_text.clone(),
                     };
-                    record_opened_descriptor(
-                        &fds,
-                        &rebased,
-                        &base,
-                        &root_path,
-                        value,
-                        cloexec,
-                        fs,
-                    );
+                    record_opened_descriptor(&fds, &rebased, &base, &root_path, value, cloexec, fs);
                 }
             }
             continue;
