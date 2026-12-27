@@ -2049,6 +2049,7 @@ fn set_root_state(
 /// settled it on. Any other successful opening hands the
 /// number to something the map does not track, so any
 /// earlier entry for the number is dropped.
+#[allow(clippy::too_many_arguments)]
 fn record_opened_descriptor(
     fds: &FdMap,
     raw_path: &str,
