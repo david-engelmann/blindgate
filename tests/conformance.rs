@@ -1422,6 +1422,55 @@ fn slice43_root_change_cases_match_the_contract() {
     }
 }
 
+fn slice44_recordings() -> Vec<Json> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join("conformance")
+        .join("slice44_cases.json");
+    let text = fs::read_to_string(&path).expect("the slice 44 recordings file stands in the repo");
+    let parsed = JsonParser::new(&text).parse();
+    parsed
+        .get("cases")
+        .expect("the recordings carry cases")
+        .as_list()
+        .to_vec()
+}
+
+#[test]
+fn slice44_graft_cases_match_the_contract() {
+    let cases: Vec<Json> = slice44_recordings()
+        .into_iter()
+        .filter(|case| case.get("kind").map(|item| item.as_text()) == Some("graft"))
+        .collect();
+    assert!(!cases.is_empty(), "the recordings hold graft cases");
+    assert_eq!(
+        cases.len(),
+        37,
+        "the slice 44 battery holds its thirty seven cases"
+    );
+    for case in &cases {
+        let name = case.get("name").unwrap().as_text();
+        if !cfg!(unix) && case_carries_symlink(case) {
+            eprintln!("case {name} stands skipped off Unix, its fixtures stand through a symlink");
+            continue;
+        }
+        let run = run_case(case);
+        let read = parse_trace(&run.trace, &run.root)
+            .unwrap_or_else(|err| panic!("case {name} errors: {err}"));
+        assert_eq!(
+            read.reads,
+            expected(case, "expected_reads", &run),
+            "case {name} read set"
+        );
+        assert_eq!(
+            read.outside_reads,
+            expected(case, "expected_outside", &run),
+            "case {name} outside reads"
+        );
+        let _ = fs::remove_dir_all(&run.base);
+    }
+}
+
 #[test]
 fn slice16_exit_state_cases_match_the_contract() {
     let cases: Vec<Json> = slice16_recordings()

@@ -15,10 +15,11 @@ use crate::scope::{
 const READ_FLAGS: [&str; 2] = ["O_RDONLY", "O_RDWR"];
 const NON_CONTENT_FLAGS: [&str; 2] = ["O_PATH", "O_DIRECTORY"];
 const UNFINISHED_MARKER: &str = "<unfinished ...>";
-const SPLIT_CALLS: [&str; 13] = [
+const SPLIT_CALLS: [&str; 14] = [
     "chdir",
     "chroot",
     "pivot_root",
+    "umount2",
     "fchdir",
     "open",
     "openat",
@@ -552,16 +553,41 @@ fn match_chroot(line: &str) -> Option<(&str, usize)> {
 
 /// The whole line reading of a pivot_root line.
 ///
-/// The second argument is read with the first and spent,
-/// the root state set from the first alone under S43-2.
-fn match_pivot_root(line: &str) -> Option<(&str, usize)> {
+/// The second argument is read with the first, the root
+/// state set from the first alone under S43-2 and the
+/// graft standing set from the second under S44-2, so
+/// the reading hands both arguments back.
+fn match_pivot_root(line: &str) -> Option<(&str, &str, usize)> {
     let (raw, end) = args_quoted_path(line, named_call(line, "pivot_root")?)?;
     let at = skip_ws(line, end);
     if line.as_bytes().get(at) != Some(&b',') {
         return None;
     }
-    let (_, end) = args_quoted_path(line, at + 1)?;
-    Some((raw, close_paren(line, end)?))
+    let (second, end) = args_quoted_path(line, at + 1)?;
+    Some((raw, second, close_paren(line, end)?))
+}
+
+/// The whole line reading of an umount2 line.
+///
+/// The target is the quoted path the call carries and
+/// the flags stand after it as the run of flag
+/// characters the dup3 reading already measures, a zero
+/// standing as that run of one digit. The flags value
+/// itself is never judged, the drop of S44-6 standing
+/// under either flag form, so the reading hands back
+/// the target and the end alone.
+fn match_umount2(line: &str) -> Option<(&str, usize)> {
+    let (raw, end) = args_quoted_path(line, named_call(line, "umount2")?)?;
+    let at = skip_ws(line, end);
+    if line.as_bytes().get(at) != Some(&b',') {
+        return None;
+    }
+    let flags_start = skip_ws(line, at + 1);
+    let flags_end = flag_run_end(line, flags_start);
+    if flags_end == flags_start {
+        return None;
+    }
+    Some((raw, close_paren(line, flags_end)?))
 }
 
 /// The whole line reading of a one number call, by its name.
@@ -681,6 +707,38 @@ fn keep_pivot_root(prefix: &str) -> bool {
         Some((_, end)) => skip_ws(prefix, end) == prefix.len(),
         None => false,
     }
+}
+
+/// The keep reading of an umount2 half.
+///
+/// The footing is the one pivot_root stands on under
+/// S44-6. The judgement needs the target alone, so a
+/// split standing after the target is kept, with the
+/// comma standing or not, and a split standing after
+/// both arguments is kept as it always was, the flags
+/// standing as the run of flag characters the whole
+/// line reading measures and carrying no judgement of
+/// their own. A split inside the target's own string
+/// keeps nothing, the truncated line class of S6-5.
+fn keep_umount2(prefix: &str) -> bool {
+    let Some(after) = named_call(prefix, "umount2") else {
+        return false;
+    };
+    let Some((_, end)) = args_quoted_path(prefix, after) else {
+        return false;
+    };
+    let at = skip_ws(prefix, end);
+    if at == prefix.len() {
+        return true;
+    }
+    if prefix.as_bytes().get(at) != Some(&b',') {
+        return false;
+    }
+    let at = skip_ws(prefix, at + 1);
+    if at == prefix.len() {
+        return true;
+    }
+    flag_run_end(prefix, at) == prefix.len() && flag_run_end(prefix, at) > at
 }
 
 /// The keep reading of a chdir half.
@@ -1090,10 +1148,12 @@ fn settle_relative_under_root(
     standing_root: &str,
     raw: &str,
     fs: &dyn TraceFs,
+    walk: &Walk,
 ) -> (String, String) {
     let spelled = settle_clamped_from(base, standing_root, raw);
     let mut seen = HashMap::new();
-    let (walked, _) = join_beneath(standing_root, base, raw, &mut seen, fs);
+    let mut ctx = standing_root.to_string();
+    let (walked, _) = join_beneath(standing_root, base, raw, &mut seen, fs, walk, &mut ctx);
     (spelled, normpath(&walked))
 }
 
@@ -1115,8 +1175,9 @@ fn clamped_scoped(
     standing_root: &str,
     root: &str,
     fs: &dyn TraceFs,
+    walk: &Walk,
 ) -> (Option<String>, Option<String>) {
-    let (spelled, resolved) = settle_relative_under_root(base, standing_root, raw, fs);
+    let (spelled, resolved) = settle_relative_under_root(base, standing_root, raw, fs, walk);
     if resolved == root {
         return (None, None);
     }
@@ -1127,7 +1188,7 @@ fn clamped_scoped(
         return (Some(relative), None);
     }
     let parent = parent_spelling(&spelled);
-    let parent_resolved = realpath_beneath(&parent, standing_root, fs);
+    let parent_resolved = realpath_beneath(&parent, standing_root, fs, walk);
     if is_within(&spelled, root) || is_within(&parent_resolved, root) {
         return (None, Some(resolved));
     }
@@ -1165,7 +1226,7 @@ fn parent_spelling(path: &str) -> String {
 /// rests the way the standing walk rests, returning the link
 /// as it was spelled with the rest of the path joined
 /// unchanged behind it.
-fn realpath_beneath(spelled: &str, base: &str, fs: &dyn TraceFs) -> String {
+fn realpath_beneath(spelled: &str, base: &str, fs: &dyn TraceFs, walk: &Walk) -> String {
     let boundary = normpath(base);
     let tail = if boundary == "/" {
         spelled.trim_start_matches('/')
@@ -1178,8 +1239,119 @@ fn realpath_beneath(spelled: &str, base: &str, fs: &dyn TraceFs) -> String {
         }
     };
     let mut seen: HashMap<String, Option<String>> = HashMap::new();
-    let (resolved, _) = join_beneath(&boundary, &boundary, tail, &mut seen, fs);
+    let mut ctx = boundary.clone();
+    let (resolved, _) = join_beneath(&boundary, &boundary, tail, &mut seen, fs, walk, &mut ctx);
     normpath(&resolved)
+}
+
+/// One graft standing of a process under S44-2, a
+/// triple of settled host paths, the point the
+/// replaced root stands mounted on, the tree the
+/// replaced root settles to, and the carry, the root
+/// of the tree the point stands in, which is the
+/// directory the call rooted.
+type Graft = (String, String, String);
+
+/// The graft standing of one process.
+///
+/// The grafts stand in the order their calls set them,
+/// a later pivot stacking a graft on a point a
+/// standing graft already names with the newer mount
+/// shadowing the older whole, so the standing is read
+/// from its newest end. The detached roots are the
+/// trees of the grafts an umount2 line dropped,
+/// standing as floors for the bases the drop left
+/// inside them under S44-6, a parent step at a
+/// detached root settling as standing at it once the
+/// mount that carried the crossing is gone.
+#[derive(Clone, Default)]
+struct GraftStanding {
+    grafts: Vec<Graft>,
+    detached: Vec<String>,
+}
+
+/// The reading a settlement walk makes of the graft
+/// standing, with the walk's own switches.
+///
+/// The restart names the directory an absolute symlink
+/// target restarts at where one stands apart from the
+/// walk's own root, the namespace root of the process.
+/// The end crossing switch stands open on every
+/// reading but the unmount target's, whose last step
+/// comes to rest at the point it names rather than in
+/// the tree the point carries. The link switch stands
+/// open but where a resolve rule bars symlink
+/// traversal, the crossings still standing there
+/// because the bar binds links and not mounts.
+struct Walk<'a> {
+    standing: &'a GraftStanding,
+    restart: Option<&'a str>,
+    cross_at_end: bool,
+    follow_links: bool,
+}
+
+impl<'a> Walk<'a> {
+    fn plain(standing: &'a GraftStanding) -> Walk<'a> {
+        Walk {
+            standing,
+            restart: None,
+            cross_at_end: true,
+            follow_links: true,
+        }
+    }
+}
+
+/// The crossing a step arriving at a path makes.
+///
+/// The walk carries the root of the tree it stands in
+/// as its context, and an arrival at a graft point
+/// crosses into the grafted tree only where the
+/// context is that graft's carry, the arrival standing
+/// in the tree that carries the point. An arrival
+/// standing in any other tree names a plain directory
+/// of that tree and crosses nothing, so a spelling
+/// that reaches the point's own host path again from
+/// inside the grafted tree reads the directory
+/// standing there, the kernel reading the mount only
+/// in the tree that carries it. Returns the landing
+/// and the context the walk stands in from there.
+fn graft_arrival(standing: &GraftStanding, path: &str, ctx: &str) -> Option<(String, String)> {
+    standing
+        .grafts
+        .iter()
+        .rev()
+        .find(|(point, _, carry)| point == path && carry == ctx)
+        .map(|(_, tree, _)| (tree.clone(), tree.clone()))
+}
+
+/// The graft whose tree a step climbing out of a
+/// grafted tree departs from, where the walk stands
+/// in that tree, or nothing where the step departs no
+/// grafted tree the walk stands in.
+fn graft_departure<'a>(standing: &'a GraftStanding, path: &str, ctx: &str) -> Option<&'a Graft> {
+    standing
+        .grafts
+        .iter()
+        .rev()
+        .find(|(_, tree, _)| tree == path && ctx == tree)
+}
+
+/// Settle a position a step arrives at, crossing into
+/// a grafted tree where the arrival names a point the
+/// walk's context carries, and standing at the
+/// position itself where the step is the walk's last
+/// and the reading names its rest there.
+fn arrive(path: String, at_end: bool, walk: &Walk, ctx: &mut String) -> String {
+    if at_end {
+        return path;
+    }
+    match graft_arrival(walk.standing, &path, ctx) {
+        Some((landing, context)) => {
+            *ctx = context;
+            landing
+        }
+        None => path,
+    }
 }
 
 fn join_beneath(
@@ -1188,12 +1360,19 @@ fn join_beneath(
     rest: &str,
     seen: &mut HashMap<String, Option<String>>,
     fs: &dyn TraceFs,
+    walk: &Walk,
+    ctx: &mut String,
 ) -> (String, bool) {
-    let mut path = path.to_string();
     let mut rest = rest;
+    let mut path = path.to_string();
     if let Some(stripped) = rest.strip_prefix('/') {
         rest = stripped;
         path = boundary.to_string();
+        *ctx = boundary.to_string();
+    }
+    if let Some((landing, context)) = graft_arrival(walk.standing, &path, ctx) {
+        path = landing;
+        *ctx = context;
     }
     while !rest.is_empty() {
         let (name, remainder) = match rest.find('/') {
@@ -1204,36 +1383,84 @@ fn join_beneath(
         if name.is_empty() || name == "." {
             continue;
         }
+        // The last moving step of the walk, a trailing
+        // run of inert components moving nothing.
+        let at_end =
+            !walk.cross_at_end && rest.split('/').all(|part| part.is_empty() || part == ".");
         if name == ".." {
             if path != boundary {
-                path = parent_spelling(&path);
-                if path != boundary && !is_within(&path, boundary) {
-                    path = boundary.to_string();
+                if let Some(graft) = graft_departure(walk.standing, &path, ctx) {
+                    // A step taken at a grafted tree's root
+                    // crosses back to the point's place in
+                    // the tree that carries it.
+                    let point = graft.0.clone();
+                    let carry = graft.2.clone();
+                    path = parent_spelling(&point);
+                    *ctx = carry;
+                    if let Some((landing, context)) = graft_arrival(walk.standing, &path, ctx) {
+                        path = landing;
+                        *ctx = context;
+                    }
+                } else if walk.standing.detached.contains(&path) && *ctx == path {
+                    // A parent step at a detached tree's
+                    // root settles as standing at it, the
+                    // crossing the mount carried being
+                    // gone (S44-6).
+                } else {
+                    let stepped = parent_spelling(&path);
+                    path = arrive(stepped, at_end, walk, ctx);
+                    // The boundary clamp of the standing
+                    // walk binds only a step taken inside
+                    // the boundary's own tree, the context
+                    // standing at the boundary there,
+                    // exactly as it binds where no graft
+                    // stands.
+                    if *ctx == boundary && path != boundary && !is_within(&path, boundary) {
+                        path = boundary.to_string();
+                    }
                 }
             }
             continue;
         }
         let newpath = posix_join(&path, name);
-        let Some(raw_target) = fs.read_link(&newpath) else {
-            path = newpath;
-            continue;
-        };
-        match seen.get(&newpath) {
-            Some(Some(resolved)) => {
-                path = resolved.clone();
+        if walk.follow_links {
+            if let Some(raw_target) = fs.read_link(&newpath) {
+                match seen.get(&newpath) {
+                    Some(Some(resolved)) => {
+                        let resolved = resolved.clone();
+                        path = arrive(resolved, at_end, walk, ctx);
+                        continue;
+                    }
+                    Some(None) => return (posix_join(&newpath, rest), false),
+                    None => {}
+                }
+                seen.insert(newpath.clone(), None);
+                let target = slash_fold(&raw_target);
+                // An absolute target restarts at the
+                // restart root the walk carries, the
+                // namespace root of the process, its own
+                // context standing as that root's tree,
+                // and a relative target settles from the
+                // directory the link stands in.
+                let (start, start_ctx, tail) = if let Some(tail) = target.strip_prefix('/') {
+                    let root = walk.restart.unwrap_or(boundary);
+                    (root.to_string(), root.to_string(), tail.to_string())
+                } else {
+                    (path.clone(), ctx.clone(), target.clone())
+                };
+                let mut sub_ctx = start_ctx;
+                let (resolved, ok) =
+                    join_beneath(boundary, &start, &tail, seen, fs, walk, &mut sub_ctx);
+                if !ok {
+                    return (posix_join(&resolved, rest), false);
+                }
+                seen.insert(newpath, Some(resolved.clone()));
+                *ctx = sub_ctx;
+                path = arrive(resolved, at_end, walk, ctx);
                 continue;
             }
-            Some(None) => return (posix_join(&newpath, rest), false),
-            None => {}
         }
-        seen.insert(newpath.clone(), None);
-        let target = slash_fold(&raw_target);
-        let (resolved, ok) = join_beneath(boundary, &path, &target, seen, fs);
-        if !ok {
-            return (posix_join(&resolved, rest), false);
-        }
-        seen.insert(newpath, Some(resolved.clone()));
-        path = resolved;
+        path = arrive(newpath, at_end, walk, ctx);
     }
     (path, true)
 }
@@ -1247,15 +1474,17 @@ fn join_beneath(
 /// settlement is the lexical settlement the standing reading
 /// makes. The landing resolves by the bounded walk over
 /// the spelling's own components in the order they stand,
-/// or stands as the settlement itself where
-/// RESOLVE_NO_SYMLINKS stands, the recorded success stating
-/// that no symlink stood in the traversal. Returns the
+/// the walk following no link where RESOLVE_NO_SYMLINKS
+/// stands, the recorded success stating that no symlink
+/// stood in the traversal, and the graft crossings
+/// standing in either walk. Returns the
 /// settled absolute spelling and the landing it resolves to.
 fn modelled_landing(
     raw_path: &str,
     base: &str,
     rules: ResolveRules,
     fs: &dyn TraceFs,
+    walk: &Walk,
 ) -> (String, String) {
     let spelled = if rules.in_root {
         let rest = raw_path.strip_prefix('/').unwrap_or(raw_path);
@@ -1268,7 +1497,36 @@ fn modelled_landing(
         normpath(&posix_join(base, raw_path))
     };
     let resolved = if rules.no_symlinks {
-        spelled.clone()
+        // The landing comes from the walk over the
+        // spelling's own components with no link followed,
+        // the recorded success stating that no symlink
+        // stood in the traversal, while the graft
+        // crossings still stand in it, the bar of
+        // RESOLVE_NO_SYMLINKS binding links and not
+        // mounts. Where RESOLVE_BENEATH or RESOLVE_IN_ROOT
+        // stands beside it the walk is the bounded walk,
+        // clamped at the base as those rules state, and
+        // where neither stands the walk is the lexical
+        // walk, a parent step climbing as the spelling
+        // climbs. The settled spelling above serves the
+        // scoping alone.
+        let boundary = normpath(base);
+        let nofollow = Walk {
+            standing: walk.standing,
+            restart: walk.restart,
+            cross_at_end: walk.cross_at_end,
+            follow_links: false,
+        };
+        if rules.beneath || rules.in_root {
+            let mut seen: HashMap<String, Option<String>> = HashMap::new();
+            let mut ctx = boundary.clone();
+            let (walked, _) = join_beneath(
+                &boundary, &boundary, raw_path, &mut seen, fs, &nofollow, &mut ctx,
+            );
+            normpath(&walked)
+        } else {
+            settle_spelling_through_grafts(base, raw_path, &nofollow, Some(&boundary), fs)
+        }
     } else if rules.beneath || rules.in_root {
         // The landing comes from the bounded walk over the
         // spelling's own components, in the order they stand,
@@ -1278,10 +1536,13 @@ fn modelled_landing(
         // serves the scoping alone.
         let boundary = normpath(base);
         let mut seen: HashMap<String, Option<String>> = HashMap::new();
-        let (walked, _) = join_beneath(&boundary, &boundary, raw_path, &mut seen, fs);
+        let mut ctx = boundary.clone();
+        let (walked, _) = join_beneath(
+            &boundary, &boundary, raw_path, &mut seen, fs, walk, &mut ctx,
+        );
         normpath(&walked)
     } else {
-        realpath_beneath(&spelled, base, fs)
+        realpath_beneath(&spelled, base, fs, walk)
     };
     (spelled, resolved)
 }
@@ -1305,6 +1566,7 @@ fn modelled_scoped(
     base: &str,
     rules: ResolveRules,
     fs: &dyn TraceFs,
+    walk: &Walk,
 ) -> (Option<String>, Option<String>) {
     // The base the landing stands compared against stands in
     // the landing's own domain, the lexical base where
@@ -1325,7 +1587,7 @@ fn modelled_scoped(
     let parent_resolved = if rules.no_symlinks {
         normpath(&parent)
     } else {
-        realpath_beneath(&parent, base, fs)
+        realpath_beneath(&parent, base, fs, walk)
     };
     if is_within(spelled, root) || is_within(&parent_resolved, root) {
         return (None, Some(resolved.to_string()));
@@ -1397,6 +1659,7 @@ fn kept_unfinished(line: &str) -> Option<(String, String)> {
         "chdir" => keep_chdir(prefix),
         "chroot" => keep_chroot(prefix),
         "pivot_root" => keep_pivot_root(prefix),
+        "umount2" => keep_umount2(prefix),
         "fchdir" => keep_number_call(prefix, "fchdir"),
         "close" => keep_number_call(prefix, "close"),
         "close_range" => keep_close_range(prefix),
@@ -1992,47 +2255,181 @@ fn root_standing(roots_by_pid: &HashMap<PidKey, RootCell>, pid: &PidKey) -> Opti
     roots_by_pid.get(pid).and_then(|cell| cell.borrow().clone())
 }
 
+/// A graft cell, held in common where a clone shares it.
+///
+/// The cell is the sharing unit for the graft standing
+/// of a process, the set of grafts its pivot_root lines
+/// set under S44-2 and the roots of the trees its
+/// umount2 lines detached under S44-6. It stands in the
+/// filesystem state beside the root cell and is shared
+/// and copied under the same CLONE_FS rule the root
+/// cell follows (S44-7).
+type GraftCell = Rc<RefCell<GraftStanding>>;
+
+fn graft_cell(grafts_by_pid: &mut HashMap<PidKey, GraftCell>, pid: PidKey) -> GraftCell {
+    grafts_by_pid
+        .entry(pid)
+        .or_insert_with(|| Rc::new(RefCell::new(GraftStanding::default())))
+        .clone()
+}
+
+fn graft_standing(grafts_by_pid: &HashMap<PidKey, GraftCell>, pid: &PidKey) -> GraftStanding {
+    grafts_by_pid
+        .get(pid)
+        .map(|cell| cell.borrow().clone())
+        .unwrap_or_default()
+}
+
+/// The context a walk from a base starts in, the root
+/// of the tree the base stands in.
+///
+/// The innermost grafted tree standing over the base
+/// answers first, then the innermost detached root
+/// standing over it, and the standing root of the
+/// process answers where neither stands over the base.
+fn graft_context(standing: &GraftStanding, base: &str, standing_root: Option<&str>) -> String {
+    let mut best: Option<&str> = None;
+    for (_, tree, _) in &standing.grafts {
+        if is_within(base, tree) && best.is_none_or(|held| tree.len() > held.len()) {
+            best = Some(tree);
+        }
+    }
+    if let Some(tree) = best {
+        return tree.to_string();
+    }
+    let mut best: Option<&str> = None;
+    for floor in &standing.detached {
+        if is_within(base, floor) && best.is_none_or(|held| floor.len() > held.len()) {
+            best = Some(floor);
+        }
+    }
+    if let Some(floor) = best {
+        return floor.to_string();
+    }
+    standing_root.unwrap_or("/").to_string()
+}
+
+/// Settle a spelling through the grafts standing for a
+/// process, from a base the spelling reads against.
+///
+/// The shared walk runs unbounded at the filesystem
+/// root, so a spelling taken from a base standing in a
+/// grafted tree crosses at the point in both directions
+/// exactly as the bounded walks cross, an absolute
+/// spelling and an absolute symlink target alike
+/// settling under the standing root of the process,
+/// the namespace root its spellings name, and a
+/// spelling standing under no graft settles as the
+/// canonical resolution settles it. The reading stands
+/// only where a graft stands for the process, the
+/// callers keeping the standing resolution where none
+/// stands.
+fn settle_spelling_through_grafts(
+    base: &str,
+    raw: &str,
+    walk: &Walk,
+    standing_root: Option<&str>,
+    fs: &dyn TraceFs,
+) -> String {
+    let walk = Walk {
+        standing: walk.standing,
+        restart: standing_root,
+        cross_at_end: walk.cross_at_end,
+        follow_links: walk.follow_links,
+    };
+    let mut seen = HashMap::new();
+    if domain_absolute(raw) && raw.starts_with('/') {
+        let root = standing_root.unwrap_or("/");
+        let mut ctx = root.to_string();
+        let (walked, _) = join_beneath(root, root, raw, &mut seen, fs, &walk, &mut ctx);
+        return normpath(&walked);
+    }
+    let mut ctx = graft_context(walk.standing, base, standing_root);
+    let (walked, _) = join_beneath("/", base, raw, &mut seen, fs, &walk, &mut ctx);
+    normpath(&walked)
+}
+
+/// Settle the directory name a root change call or an
+/// unmount call carries, against the state standing at
+/// its line.
+///
+/// The name reads against the directory in force and
+/// against the root state standing at the line, an
+/// absolute name under a standing root settling under
+/// that root by the bounded walk, a relative name from
+/// a directory standing under that root settling by the
+/// same bounded walk so a parent step settles as
+/// standing at the root, a relative name taken from a
+/// directory a graft standing carries settling through
+/// the grafts, and any other name resolving against the
+/// filesystem as it stands. The settlement stands by
+/// its settled path even where the directory does not
+/// stand at read time, and an empty name settles to
+/// nothing. The end crossing switch stands as the
+/// caller passes it, open for a root change call and
+/// shut for an unmount call, whose target comes to
+/// rest at the point it names.
+fn settle_root_name(
+    name: &str,
+    cwd: &str,
+    standing_root: Option<&str>,
+    standing: &GraftStanding,
+    cross_at_end: bool,
+    fs: &dyn TraceFs,
+) -> Option<String> {
+    let target = slash_fold(name);
+    if target.is_empty() {
+        return None;
+    }
+    let walk = Walk {
+        standing,
+        restart: None,
+        cross_at_end,
+        follow_links: true,
+    };
+    let settled = if domain_absolute(&target) {
+        match standing_root {
+            Some(base) => modelled_landing(&target, base, ROOT_RULES, fs, &walk).1,
+            None => realpath_with_fs(&target, fs),
+        }
+    } else {
+        match standing_root {
+            Some(base) if is_within(cwd, base) => {
+                let mut seen = HashMap::new();
+                let mut ctx = base.to_string();
+                let (resolved, _) =
+                    join_beneath(base, cwd, &target, &mut seen, fs, &walk, &mut ctx);
+                normpath(&resolved)
+            }
+            _ if !standing.grafts.is_empty() || !standing.detached.is_empty() => {
+                settle_spelling_through_grafts(cwd, &target, &walk, standing_root, fs)
+            }
+            _ => realpath_with_fs(&posix_join(cwd, &target), fs),
+        }
+    };
+    Some(settled)
+}
+
 /// Set the root state of one process from the directory
 /// name a root change call carries (S43-2).
 ///
-/// The name reads against the directory in force and
-/// against the root state standing at the line, an absolute
-/// name under a standing root settling under that root by
-/// the bounded walk, a relative name from a directory
-/// standing under that root settling by the same bounded
-/// walk so a parent step settles as standing at the root,
-/// and any other name resolving against the filesystem as
-/// it stands, and the state stands as
-/// the canonical resolution of the directory the name
-/// lands on, standing by its settled path even where the
-/// directory does not stand at read time.
+/// The state stands as the canonical resolution of the
+/// directory the name lands on under the settlement
+/// the shared name reading makes, standing by its
+/// settled path even where the directory does not
+/// stand at read time.
 fn set_root_state(
     roots_by_pid: &mut HashMap<PidKey, RootCell>,
     pid: PidKey,
     name: &str,
     cwd: &str,
+    standing: &GraftStanding,
     fs: &dyn TraceFs,
 ) {
-    let target = slash_fold(name);
-    if target.is_empty() {
-        return;
+    let root = root_standing(roots_by_pid, &pid);
+    if let Some(settled) = settle_root_name(name, cwd, root.as_deref(), standing, true, fs) {
+        *root_cell(roots_by_pid, pid).borrow_mut() = Some(settled);
     }
-    let settled = if domain_absolute(&target) {
-        match root_standing(roots_by_pid, &pid) {
-            Some(base) => modelled_landing(&target, &base, ROOT_RULES, fs).1,
-            None => realpath_with_fs(&target, fs),
-        }
-    } else {
-        match root_standing(roots_by_pid, &pid) {
-            Some(base) if is_within(cwd, &base) => {
-                let mut seen = HashMap::new();
-                let (resolved, _) = join_beneath(&base, cwd, &target, &mut seen, fs);
-                normpath(&resolved)
-            }
-            _ => realpath_with_fs(&posix_join(cwd, &target), fs),
-        }
-    };
-    *root_cell(roots_by_pid, pid).borrow_mut() = Some(settled);
 }
 
 /// Record what one successful open made of a descriptor number.
@@ -2046,8 +2443,10 @@ fn set_root_state(
 /// under a standing root settles under that root's clamp,
 /// the standing S43-3 states for the reading side, so the
 /// directory the number names is the directory the kernel
-/// settled it on. Any other successful opening hands the
-/// number to something the map does not track, so any
+/// settled it on, and a relative spelling taken from a
+/// base a graft standing carries settles through the
+/// grafts under S44-3. Any other successful opening hands
+/// the number to something the map does not track, so any
 /// earlier entry for the number is dropped.
 #[allow(clippy::too_many_arguments)]
 fn record_opened_descriptor(
@@ -2058,6 +2457,7 @@ fn record_opened_descriptor(
     fd: Num,
     cloexec: bool,
     standing_root: Option<&str>,
+    standing: &GraftStanding,
     fs: &dyn TraceFs,
 ) {
     let raw_path = slash_fold(raw_path);
@@ -2067,8 +2467,23 @@ fn record_opened_descriptor(
             (raw_path.clone(), resolved)
         } else {
             match standing_root {
-                Some(boundary) if is_within(base, boundary) => {
-                    settle_relative_under_root(base, boundary, &raw_path, fs)
+                Some(boundary) if is_within(base, boundary) => settle_relative_under_root(
+                    base,
+                    boundary,
+                    &raw_path,
+                    fs,
+                    &Walk::plain(standing),
+                ),
+                _ if !standing.grafts.is_empty() || !standing.detached.is_empty() => {
+                    let spelled = posix_join(base, &raw_path);
+                    let resolved = settle_spelling_through_grafts(
+                        base,
+                        &raw_path,
+                        &Walk::plain(standing),
+                        standing_root,
+                        fs,
+                    );
+                    (spelled, resolved)
                 }
                 _ => {
                     let spelled = posix_join(base, &raw_path);
@@ -2199,6 +2614,7 @@ fn adopt_starter_state(
     cwd_by_pid: &mut HashMap<PidKey, CwdCell>,
     fds_by_pid: &mut HashMap<PidKey, FdMap>,
     roots_by_pid: &mut HashMap<PidKey, RootCell>,
+    grafts_by_pid: &mut HashMap<PidKey, GraftCell>,
     survivor: PidKey,
     starter: PidKey,
     root_path: &str,
@@ -2217,7 +2633,12 @@ fn adopt_starter_state(
         Some(cell) => cell.clone(),
         None => Rc::new(RefCell::new(None)),
     };
-    roots_by_pid.insert(survivor, root_cell);
+    roots_by_pid.insert(survivor.clone(), root_cell);
+    let graft_cell = match grafts_by_pid.get(&starter) {
+        Some(cell) => cell.clone(),
+        None => Rc::new(RefCell::new(GraftStanding::default())),
+    };
+    grafts_by_pid.insert(survivor, graft_cell);
 }
 
 /// Clear the halves and links one process key carried.
@@ -2297,7 +2718,26 @@ fn absolute_root(root: &Path) -> String {
 /// at that line, shared and copied under the same CLONE_FS
 /// rule as the directory state and dropped at the same exit
 /// line, and an absolute spelling read while one stands is
-/// judged by its settlement under it. An open or openat line
+/// judged by its settlement under it. A graft standing
+/// stands beside the root state for each process, set at a
+/// pivot_root line with a recorded success from the second
+/// argument settled in the state standing before the call
+/// where that landing stands under the directory the first
+/// argument settles to and below it, each graft a pair of
+/// settled host paths, the point the replaced root stands
+/// mounted on and the tree the replaced root settles to,
+/// and the shared settlement walk consults the standing at
+/// every crossing in both directions, a step reaching a
+/// graft point continuing in the grafted tree and a step
+/// climbing to a grafted tree's root crossing back to the
+/// point's place in the tree that carries it. A later pivot
+/// whose first argument settles to a grafted tree's root
+/// spends that graft, and an umount2 line with a recorded
+/// success naming a graft point drops it, and the standing
+/// is shared and copied under the same CLONE_FS rule as the
+/// root state, adopted at starter lines in common with it,
+/// dropped at the same exit line, and unmoved by an exec
+/// line. An open or openat line
 /// that returns a
 /// descriptor for a path resolving to a directory on disk
 /// records that directory for the number, a close line with a
@@ -2353,6 +2793,7 @@ pub fn parse_trace_with_fs(
     let mut cwd_by_pid: HashMap<PidKey, CwdCell> = HashMap::new();
     let mut fds_by_pid: HashMap<PidKey, FdMap> = HashMap::new();
     let mut roots_by_pid: HashMap<PidKey, RootCell> = HashMap::new();
+    let mut grafts_by_pid: HashMap<PidKey, GraftCell> = HashMap::new();
     let mut pending: HashMap<(PidKey, String), String> = HashMap::new();
     let mut clone_halves: HashMap<(PidKey, String), (bool, bool)> = HashMap::new();
     let mut exec_halves: HashMap<(PidKey, String), PidKey> = HashMap::new();
@@ -2392,6 +2833,7 @@ pub fn parse_trace_with_fs(
                 cwd_by_pid.remove(&pid);
                 fds_by_pid.remove(&pid);
                 roots_by_pid.remove(&pid);
+                grafts_by_pid.remove(&pid);
             }
             continue;
         }
@@ -2403,6 +2845,7 @@ pub fn parse_trace_with_fs(
                 &mut cwd_by_pid,
                 &mut fds_by_pid,
                 &mut roots_by_pid,
+                &mut grafts_by_pid,
                 survivor_key.clone(),
                 starter_key,
                 &root_path,
@@ -2443,6 +2886,13 @@ pub fn parse_trace_with_fs(
                     let standing = parent_root.borrow().clone();
                     roots_by_pid.insert(child.clone(), Rc::new(RefCell::new(standing)));
                 }
+                let parent_grafts = graft_cell(&mut grafts_by_pid, pid.clone());
+                if share_fs {
+                    grafts_by_pid.insert(child.clone(), parent_grafts.clone());
+                } else {
+                    let standing = parent_grafts.borrow().clone();
+                    grafts_by_pid.insert(child.clone(), Rc::new(RefCell::new(standing)));
+                }
                 let parent_fds = fds_map(&mut fds_by_pid, pid);
                 if share_files {
                     fds_by_pid.insert(child.clone(), parent_fds.clone());
@@ -2477,6 +2927,7 @@ pub fn parse_trace_with_fs(
                                 &mut cwd_by_pid,
                                 &mut fds_by_pid,
                                 &mut roots_by_pid,
+                                &mut grafts_by_pid,
                                 pid.clone(),
                                 starter_key,
                                 &root_path,
@@ -2530,12 +2981,39 @@ pub fn parse_trace_with_fs(
                     if !target.is_empty() {
                         let cell = cwd_cell(&mut cwd_by_pid, pid.clone(), &root_path);
                         let standing = cell.borrow().clone();
-                        let settled = match root_standing(&roots_by_pid, &pid) {
+                        let grafting = graft_standing(&grafts_by_pid, &pid);
+                        let root_base = root_standing(&roots_by_pid, &pid);
+                        let settled = match &root_base {
                             Some(root_base) if domain_absolute(&target) => {
-                                modelled_landing(&target, &root_base, ROOT_RULES, fs).1
+                                modelled_landing(
+                                    &target,
+                                    root_base,
+                                    ROOT_RULES,
+                                    fs,
+                                    &Walk::plain(&grafting),
+                                )
+                                .1
                             }
-                            Some(root_base) if is_within(&standing, &root_base) => {
-                                settle_relative_under_root(&standing, &root_base, &target, fs).1
+                            Some(root_base) if is_within(&standing, root_base) => {
+                                settle_relative_under_root(
+                                    &standing,
+                                    root_base,
+                                    &target,
+                                    fs,
+                                    &Walk::plain(&grafting),
+                                )
+                                .1
+                            }
+                            _ if (!grafting.grafts.is_empty() || !grafting.detached.is_empty())
+                                && !domain_absolute(&target) =>
+                            {
+                                settle_spelling_through_grafts(
+                                    &standing,
+                                    &target,
+                                    &Walk::plain(&grafting),
+                                    root_base.as_deref(),
+                                    fs,
+                                )
                             }
                             _ => {
                                 let candidate = if domain_absolute(&target) {
@@ -2558,24 +3036,107 @@ pub fn parse_trace_with_fs(
                     let cwd = cwd_cell(&mut cwd_by_pid, pid.clone(), &root_path)
                         .borrow()
                         .clone();
-                    set_root_state(&mut roots_by_pid, pid, &unescape(raw), &cwd, fs);
+                    let grafting = graft_standing(&grafts_by_pid, &pid);
+                    set_root_state(&mut roots_by_pid, pid, &unescape(raw), &cwd, &grafting, fs);
                 }
             }
             continue;
         }
-        if let Some((raw, end)) = match_pivot_root(&line) {
+        if let Some((raw, second, end)) = match_pivot_root(&line) {
             if let Some(value) = find_return(&line[end..]) {
                 if !value.is_negative() {
                     let cwd = cwd_cell(&mut cwd_by_pid, pid.clone(), &root_path)
                         .borrow()
                         .clone();
-                    let old_root =
-                        root_standing(&roots_by_pid, &pid).unwrap_or_else(|| root_path.clone());
-                    set_root_state(&mut roots_by_pid, pid.clone(), &unescape(raw), &cwd, fs);
+                    let standing_root = root_standing(&roots_by_pid, &pid);
+                    let old_root = standing_root.clone().unwrap_or_else(|| root_path.clone());
+                    let grafting = graft_standing(&grafts_by_pid, &pid);
+                    let name = unescape(raw);
+                    // The second argument settles as a spelling
+                    // in the state standing before the call, and
+                    // the first argument's own landing names the
+                    // tree a graft the call spends stands in,
+                    // both read before the root state moves
+                    // (S44-2 and S44-5).
+                    let put_old_landing = settle_root_name(
+                        &unescape(second),
+                        &cwd,
+                        standing_root.as_deref(),
+                        &grafting,
+                        true,
+                        fs,
+                    );
+                    let first_landing = settle_root_name(
+                        &name,
+                        &cwd,
+                        standing_root.as_deref(),
+                        &grafting,
+                        true,
+                        fs,
+                    );
+                    if let Some(first_landing) = &first_landing {
+                        let cell = graft_cell(&mut grafts_by_pid, pid.clone());
+                        cell.borrow_mut()
+                            .grafts
+                            .retain(|(_, tree, _)| tree != first_landing);
+                    }
+                    set_root_state(&mut roots_by_pid, pid.clone(), &name, &cwd, &grafting, fs);
+                    if let (Some(point), Some(first_landing)) = (&put_old_landing, &first_landing) {
+                        if point != first_landing && is_within(point, first_landing) {
+                            let cell = graft_cell(&mut grafts_by_pid, pid.clone());
+                            cell.borrow_mut().grafts.push((
+                                point.clone(),
+                                old_root.clone(),
+                                first_landing.clone(),
+                            ));
+                        }
+                    }
                     if cwd == old_root {
                         if let Some(new_root) = root_standing(&roots_by_pid, &pid) {
                             let cell = cwd_cell(&mut cwd_by_pid, pid.clone(), &root_path);
                             *cell.borrow_mut() = new_root;
+                        }
+                    }
+                }
+            }
+            continue;
+        }
+        if let Some((raw, end)) = match_umount2(&line) {
+            if let Some(value) = find_return(&line[end..]) {
+                if !value.is_negative() {
+                    let cwd = cwd_cell(&mut cwd_by_pid, pid.clone(), &root_path)
+                        .borrow()
+                        .clone();
+                    let standing_root = root_standing(&roots_by_pid, &pid);
+                    let grafting = graft_standing(&grafts_by_pid, &pid);
+                    // The target settles through the grafts
+                    // standing with its last step coming to
+                    // rest at the point it names rather than
+                    // in the tree the point carries, and the
+                    // newest graft standing at the point the
+                    // settlement names drops, its tree
+                    // standing on as a detached floor for the
+                    // bases the drop leaves inside it
+                    // (S44-6).
+                    if let Some(point) = settle_root_name(
+                        &unescape(raw),
+                        &cwd,
+                        standing_root.as_deref(),
+                        &grafting,
+                        false,
+                        fs,
+                    ) {
+                        let cell = graft_cell(&mut grafts_by_pid, pid);
+                        let mut standing = cell.borrow_mut();
+                        if let Some(at) = standing
+                            .grafts
+                            .iter()
+                            .rposition(|(standing_point, _, _)| *standing_point == point)
+                        {
+                            let (_, tree, _) = standing.grafts.remove(at);
+                            if !standing.detached.contains(&tree) {
+                                standing.detached.push(tree);
+                            }
                         }
                     }
                 }
@@ -2670,9 +3231,17 @@ pub fn parse_trace_with_fs(
                     let cloexec = carries_cloexec(argument_flags_text(&line, end));
                     let raw_text = unescape(raw);
                     let standing = root_standing(&roots_by_pid, &pid);
+                    let grafting = graft_standing(&grafts_by_pid, &pid);
                     let rebased = match &standing {
                         Some(root_base) if slash_fold(&raw_text).starts_with('/') => {
-                            modelled_landing(&slash_fold(&raw_text), root_base, ROOT_RULES, fs).1
+                            modelled_landing(
+                                &slash_fold(&raw_text),
+                                root_base,
+                                ROOT_RULES,
+                                fs,
+                                &Walk::plain(&grafting),
+                            )
+                            .1
                         }
                         _ => raw_text.clone(),
                     };
@@ -2684,6 +3253,7 @@ pub fn parse_trace_with_fs(
                         value,
                         cloexec,
                         standing.as_deref(),
+                        &grafting,
                         fs,
                     );
                 }
@@ -2698,6 +3268,7 @@ pub fn parse_trace_with_fs(
                 &mut fds_by_pid,
                 &mut cwd_by_pid,
                 &mut roots_by_pid,
+                &mut grafts_by_pid,
                 &root_path,
                 &mut reads,
                 &mut outside,
@@ -2735,7 +3306,13 @@ pub fn parse_trace_with_fs(
 /// recorded from the same settlement, while an absolute
 /// spelling under RESOLVE_BENEATH alone and any spelling
 /// the slash domain does not settle stand under the standing
-/// reading as those obligations state.
+/// reading as those obligations state. Every settlement
+/// the judgement makes consults the graft standing of the
+/// process under S44-3, the modelled landing and the
+/// clamped settlement in the shared walk itself and a
+/// spelling taken from a base a graft carries in a
+/// settlement through the grafts before the standing
+/// scoping judges it.
 #[allow(clippy::too_many_arguments)]
 fn judge_open_call(
     matched: &OpenatMatch<'_>,
@@ -2744,6 +3321,7 @@ fn judge_open_call(
     fds_by_pid: &mut HashMap<PidKey, FdMap>,
     cwd_by_pid: &mut HashMap<PidKey, CwdCell>,
     roots_by_pid: &mut HashMap<PidKey, RootCell>,
+    grafts_by_pid: &mut HashMap<PidKey, GraftCell>,
     root_path: &str,
     reads: &mut BTreeSet<String>,
     outside: &mut BTreeSet<String>,
@@ -2752,6 +3330,8 @@ fn judge_open_call(
     let dirfd_token = matched.dirfd.trim_matches(is_ws);
     let raw_path = slash_fold(&unescape(matched.raw_path));
     let standing_root = root_standing(roots_by_pid, &pid);
+    let grafting = graft_standing(grafts_by_pid, &pid);
+    let walk = Walk::plain(&grafting);
     let fds = fds_map(fds_by_pid, pid.clone());
     let mut entry: Option<FdEntry> = None;
     let base = if dirfd_token == "AT_FDCWD" {
@@ -2783,20 +3363,20 @@ fn judge_open_call(
                         no_symlinks: rules.no_symlinks,
                     };
                     (
-                        Some(modelled_landing(&raw_path, root_base, composed, fs)),
+                        Some(modelled_landing(&raw_path, root_base, composed, fs, &walk)),
                         root_base.clone(),
                         composed,
                     )
                 }
                 None => (
-                    Some(modelled_landing(&raw_path, &base, rules, fs)),
+                    Some(modelled_landing(&raw_path, &base, rules, fs, &walk)),
                     base.clone(),
                     rules,
                 ),
             }
         } else {
             (
-                Some(modelled_landing(&raw_path, &base, rules, fs)),
+                Some(modelled_landing(&raw_path, &base, rules, fs, &walk)),
                 base.clone(),
                 rules,
             )
@@ -2804,7 +3384,9 @@ fn judge_open_call(
     } else if absolute && raw_path.starts_with('/') {
         match &standing_root {
             Some(root_base) => (
-                Some(modelled_landing(&raw_path, root_base, ROOT_RULES, fs)),
+                Some(modelled_landing(
+                    &raw_path, root_base, ROOT_RULES, fs, &walk,
+                )),
                 root_base.clone(),
                 ROOT_RULES,
             ),
@@ -2838,6 +3420,7 @@ fn judge_open_call(
                         value.clone(),
                         cloexec,
                         standing_root.as_deref(),
+                        &grafting,
                         fs,
                     );
                 }
@@ -2861,10 +3444,28 @@ fn judge_open_call(
             &landing_base,
             landing_rules,
             fs,
+            &walk,
         ),
         None => match &standing_root {
             Some(root_base) if !domain_absolute(&raw_path) && is_within(&base, root_base) => {
-                clamped_scoped(&raw_path, &base, root_base, root_path, fs)
+                clamped_scoped(&raw_path, &base, root_base, root_path, fs, &walk)
+            }
+            _ if (!grafting.grafts.is_empty() || !grafting.detached.is_empty())
+                && (!domain_absolute(&raw_path) || raw_path.starts_with('/')) =>
+            {
+                // A spelling taken from a base a graft standing
+                // carries settles through the grafts first, the
+                // settled host spelling then standing judged by
+                // the standing scoping exactly as a settled
+                // spelling is judged (S44-3).
+                let settled = settle_spelling_through_grafts(
+                    &base,
+                    &raw_path,
+                    &walk,
+                    standing_root.as_deref(),
+                    fs,
+                );
+                canonical_scoped_based_with_fs(&settled, root_path, Some(&base), fs)
             }
             _ => canonical_scoped_based_with_fs(&raw_path, root_path, Some(&base), fs),
         },
@@ -2883,7 +3484,16 @@ fn judge_open_call(
                     Some(root_base)
                         if !domain_absolute(&raw_path) && is_within(&base, root_base) =>
                     {
-                        settle_relative_under_root(&base, root_base, &raw_path, fs).1
+                        settle_relative_under_root(&base, root_base, &raw_path, fs, &walk).1
+                    }
+                    _ if !grafting.grafts.is_empty() || !grafting.detached.is_empty() => {
+                        settle_spelling_through_grafts(
+                            &base,
+                            &raw_path,
+                            &walk,
+                            standing_root.as_deref(),
+                            fs,
+                        )
                     }
                     _ => realpath_with_fs(&posix_join(&base, &raw_path), fs),
                 },
