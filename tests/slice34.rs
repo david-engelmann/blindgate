@@ -200,9 +200,10 @@ fn test_absolute_root_handles_domain_paths_without_cwd() {
     assert_eq!(parsed.reads, vec!["src/lib.rs".to_string()]);
 }
 
-// The crate version moved to 0.32.0 at the slice 43 closure, after moving
-// to 0.31.0 at the slice 42 closure, after moving to 0.30.0 at the slice 41
-// closure, after moving to 0.29.0 at the slice 40 closure, after moving to
+// The crate version moved to 0.33.0 at the slice 44 closure, after moving
+// to 0.32.0 at the slice 43 closure, after moving to 0.31.0 at the slice 42
+// closure, after moving to 0.30.0 at the slice 41 closure, after moving to
+// 0.29.0 at the slice 40 closure, after moving to
 // 0.28.0 at the slice 39 closure, after moving to 0.27.0 at the slice 38
 // closure, after moving to 0.26.0 at the slice 37 closure, after moving to
 // 0.25.0 at the slice 36 closure, after moving to 0.24.0 at the slice 35
@@ -215,8 +216,8 @@ fn test_absolute_root_handles_domain_paths_without_cwd() {
 fn test_crate_version_aligns_to_0_23_0_with_clean_excludes() {
     let manifest = read_repo_file("Cargo.toml");
     assert!(
-        manifest.contains("version = \"0.32.0\""),
-        "Cargo.toml version must stand at 0.32.0"
+        manifest.contains("version = \"0.33.0\""),
+        "Cargo.toml version must stand at 0.33.0"
     );
     for excluded in ["playground/**", "packaging/**", "scripts/**", "skills/**"] {
         assert!(
@@ -226,8 +227,8 @@ fn test_crate_version_aligns_to_0_23_0_with_clean_excludes() {
     }
     let lock = read_repo_file("Cargo.lock");
     assert!(
-        lock.contains("name = \"blindgate\"\nversion = \"0.32.0\""),
-        "Cargo.lock version must match 0.32.0"
+        lock.contains("name = \"blindgate\"\nversion = \"0.33.0\""),
+        "Cargo.lock version must match 0.33.0"
     );
 }
 
