@@ -385,6 +385,9 @@ fn flag_run_end(line: &str, index: usize) -> usize {
 fn flag_list_end(line: &str, index: usize) -> usize {
     let bytes = line.as_bytes();
     let mut end = flag_run_end(line, index);
+    if end > index && bytes[end - 1] == b'|' {
+        return end;
+    }
     loop {
         let mut at = end;
         while at < bytes.len() && is_ws(bytes[at] as char) {
@@ -400,6 +403,9 @@ fn flag_list_end(line: &str, index: usize) -> usize {
         match bytes.get(next) {
             Some(byte) if byte.is_ascii_alphanumeric() || *byte == b'_' => {
                 end = flag_run_end(line, next);
+                if bytes[end - 1] == b'|' {
+                    return end;
+                }
             }
             _ => return end,
         }
@@ -1876,8 +1882,11 @@ fn root_standing(roots_by_pid: &HashMap<PidKey, RootCell>, pid: &PidKey) -> Opti
 /// The name reads against the directory in force and
 /// against the root state standing at the line, an absolute
 /// name under a standing root settling under that root by
-/// the bounded walk and any other name resolving against
-/// the filesystem as it stands, and the state stands as
+/// the bounded walk, a relative name from a directory
+/// standing under that root settling by the same bounded
+/// walk so a parent step settles as standing at the root,
+/// and any other name resolving against the filesystem as
+/// it stands, and the state stands as
 /// the canonical resolution of the directory the name
 /// lands on, standing by its settled path even where the
 /// directory does not stand at read time.
@@ -1898,7 +1907,14 @@ fn set_root_state(
             None => realpath_with_fs(&target, fs),
         }
     } else {
-        realpath_with_fs(&posix_join(cwd, &target), fs)
+        match root_standing(roots_by_pid, &pid) {
+            Some(base) if is_within(cwd, &base) => {
+                let mut seen = HashMap::new();
+                let (resolved, _) = join_beneath(&base, cwd, &target, &mut seen, fs);
+                normpath(&resolved)
+            }
+            _ => realpath_with_fs(&posix_join(cwd, &target), fs),
+        }
     };
     *root_cell(roots_by_pid, pid).borrow_mut() = Some(settled);
 }
@@ -2591,14 +2607,45 @@ fn judge_open_call(
     let modelled = rules.governs()
         && !(absolute && !raw_path.starts_with('/'))
         && !(rules.beneath && !rules.in_root && absolute);
-    let landing = if modelled {
-        Some(modelled_landing(&raw_path, &base, rules, fs))
+    let (landing, landing_base, landing_rules) = if modelled {
+        if absolute && raw_path.starts_with('/') && !rules.in_root {
+            match &standing_root {
+                Some(root_base) => {
+                    let composed = ResolveRules {
+                        beneath: rules.beneath,
+                        in_root: true,
+                        no_symlinks: rules.no_symlinks,
+                    };
+                    (
+                        Some(modelled_landing(&raw_path, root_base, composed, fs)),
+                        root_base.clone(),
+                        composed,
+                    )
+                }
+                None => (
+                    Some(modelled_landing(&raw_path, &base, rules, fs)),
+                    base.clone(),
+                    rules,
+                ),
+            }
+        } else {
+            (
+                Some(modelled_landing(&raw_path, &base, rules, fs)),
+                base.clone(),
+                rules,
+            )
+        }
     } else if absolute && raw_path.starts_with('/') {
-        standing_root
-            .as_deref()
-            .map(|root_base| modelled_landing(&raw_path, root_base, ROOT_RULES, fs))
+        match &standing_root {
+            Some(root_base) => (
+                Some(modelled_landing(&raw_path, root_base, ROOT_RULES, fs)),
+                root_base.clone(),
+                ROOT_RULES,
+            ),
+            None => (None, base.clone(), rules),
+        }
     } else {
-        None
+        (None, base.clone(), rules)
     };
     let returned = find_return(&line[matched.end..]);
     if let Some(value) = &returned {
@@ -2641,14 +2688,7 @@ fn judge_open_call(
     }
     let (relative, outside_path) = match &landing {
         Some((spelled, resolved)) => {
-            if modelled {
-                modelled_scoped(spelled, resolved, root_path, &base, rules, fs)
-            } else {
-                let root_base = standing_root
-                    .as_deref()
-                    .expect("a rooted landing stands only under a root state");
-                modelled_scoped(spelled, resolved, root_path, root_base, ROOT_RULES, fs)
-            }
+            modelled_scoped(spelled, resolved, root_path, &landing_base, landing_rules, fs)
         }
         None => canonical_scoped_based_with_fs(&raw_path, root_path, Some(&base), fs),
     };
