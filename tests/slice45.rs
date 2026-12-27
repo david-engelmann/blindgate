@@ -112,8 +112,20 @@ fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
+/// Spell a path the way a trace log spells it.
+///
+/// A trace log quotes its path strings, and a backslash
+/// or a quote inside one stands escaped there, so a root
+/// spelled with backslashes enters the recorded trace
+/// text doubled, and the reading decodes it back to the
+/// path itself. On a slash platform the spelling is the
+/// path unchanged.
+fn escape_for_trace(path: &str) -> String {
+    path.replace('\\', "\\\\").replace('"', "\\\"")
+}
+
 fn root_text(tree: &Tree) -> String {
-    tree.root.to_string_lossy().into_owned()
+    escape_for_trace(&tree.root.to_string_lossy())
 }
 
 #[test]
