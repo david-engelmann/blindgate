@@ -2687,9 +2687,14 @@ fn judge_open_call(
         return;
     }
     let (relative, outside_path) = match &landing {
-        Some((spelled, resolved)) => {
-            modelled_scoped(spelled, resolved, root_path, &landing_base, landing_rules, fs)
-        }
+        Some((spelled, resolved)) => modelled_scoped(
+            spelled,
+            resolved,
+            root_path,
+            &landing_base,
+            landing_rules,
+            fs,
+        ),
         None => canonical_scoped_based_with_fs(&raw_path, root_path, Some(&base), fs),
     };
     if let Some(relative) = relative {
